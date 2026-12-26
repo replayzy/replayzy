@@ -1,0 +1,17 @@
+/* Carta celeste grabada: azul noche, oro y filetes finos. */
+@import '@fontsource/im-fell-english-sc/latin-400.css';
+
+:is(.stage, .game-page)[data-game='constelario'] {
+  --kit-display: 'IM Fell English SC', serif;
+  --kit-panel: #16324d;
+  --kit-line: #e6c67a;
+  --kit-hud: #0f2438d9;
+  --kit-hot: #e6c67a;
+  --kit-on-hot: #0f2438;
+  --kit-radius: 999px;
+
+  & .kit-play { border-width: 1px; box-shadow: 0 0 0 5px #0f2438, 0 0 0 6px #e6c67a; font-size: 1.8rem; }
+  & .kit-panel { border-radius: 4px; border-width: 1px; outline: 1px solid #e6c67a; outline-offset: -10px; }
+  & .kit-hud dl div, & .kit-round { border-width: 1.5px; }
+  & .kit-title { font-size: 2.1rem; }
+}

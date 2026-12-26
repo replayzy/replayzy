@@ -1,0 +1,14 @@
+/* Manual de montaje: línea negra, papel y un par de colores planos. */
+@import '@fontsource/londrina-solid/latin-400.css';
+
+:is(.stage, .game-page)[data-game='mudanza'] {
+  --kit-display: 'Londrina Solid', serif;
+  --kit-panel: #fff;
+  --kit-hud: #fff;
+  --kit-hot: #ffcc00;
+  --kit-on-hot: #1b1b1b;
+  --kit-radius: 999px;
+
+  & .kit-play { font-size: 2rem; border-width: 4px; letter-spacing: .03em; }
+  & .kit-panel { border-radius: 0; border-width: 4px; background-image: radial-gradient(circle at 26px 26px, #1b1b1b 7px, transparent 8px), radial-gradient(circle at calc(100% - 26px) 26px, #1b1b1b 7px, transparent 8px); }
+}

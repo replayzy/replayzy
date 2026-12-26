@@ -1,0 +1,20 @@
+import { createCanvasGame } from '@/game-kit';
+import { MatrioskaScene } from './scene';
+import './theme.css';
+
+export default createCanvasGame({
+  view: { landscape: { width: 760, height: 620 }, portrait: { width: 460, height: 700 } },
+  background: '#a81f33',
+  font: '\'Ruslan Display\'',
+  gesture: 'swipe',
+  calm: false,
+  voice: { wave: 'triangle', pitch: 1.1 },
+  music: {
+    bpm: 120, root: 110, scale: [0, 2, 3, 5, 7, 8, 11],
+    bass: '0...4...0...4...3...0...4...0...',
+    lead: '4...5.4.3...2...4.4.3.2.0.......7...7.5.4...3...4.3.2.1.0.......',
+    drum: 'x..xx...x..xx...',
+  },
+  keys: { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', KeyA: 'left', KeyD: 'right', KeyW: 'up', KeyS: 'down' },
+  create: (api) => new MatrioskaScene(api),
+});

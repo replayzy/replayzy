@@ -1,0 +1,15 @@
+/* Etiqueta de tarro de miel: hexágonos y color espeso. */
+@import '@fontsource/modak/latin-400.css';
+
+:is(.stage, .game-page)[data-game='panal'] {
+  --kit-display: 'Modak', serif;
+  --kit-panel: #fff4d2;
+  --kit-hud: #fff4d2;
+  --kit-hot: #7a3f00;
+  --kit-on-hot: #fff;
+  --kit-radius: 16px;
+
+  & .kit-play { clip-path: polygon(22px 0, calc(100% - 22px) 0, 100% 50%, calc(100% - 22px) 100%, 22px 100%, 0 50%); border: 0; padding: 6px 52px 0; font-size: 2rem; letter-spacing: .04em; }
+  & .kit-panel { border-width: 6px; border-radius: 46px; box-shadow: 0 0 0 7px #ffb81c, 0 0 0 12px #3d2205; }
+  & .kit-hud dd, & .kit-title { padding-top: 4px; letter-spacing: .03em; }
+}

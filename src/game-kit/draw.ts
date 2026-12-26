@@ -57,3 +57,54 @@ export function glow(ctx: CanvasRenderingContext2D, x: number, y: number, radius
   ctx.drawImage(sprite, x - radius, y - radius, radius * 2, radius * 2);
   ctx.globalAlpha = previous;
 }
+
+export type Point = readonly [number, number];
+
+/** Polígono cerrado, con relleno y contorno opcionales. */
+export function poly(ctx: CanvasRenderingContext2D, points: readonly Point[], fill: string | null, stroke?: string, width = 3) {
+  ctx.beginPath();
+  for (const [x, y] of points) ctx.lineTo(x, y);
+  ctx.closePath();
+  paint(ctx, fill, stroke, width);
+}
+
+/** Línea quebrada con extremos redondos. */
+export function line(ctx: CanvasRenderingContext2D, points: readonly Point[], stroke: string, width = 3) {
+  ctx.beginPath();
+  for (const [x, y] of points) ctx.lineTo(x, y);
+  ctx.lineCap = 'round';
+  paint(ctx, null, stroke, width);
+}
+
+export function ellipse(
+  ctx: CanvasRenderingContext2D, x: number, y: number, rx: number, ry: number, fill: string | null,
+  stroke?: string, width = 3, rotation = 0,
+) {
+  ctx.beginPath();
+  ctx.ellipse(x, y, Math.max(0, rx), Math.max(0, ry), rotation, 0, TAU);
+  paint(ctx, fill, stroke, width);
+}
+
+/** Rellena y contornea el trazado actual. */
+export function paint(ctx: CanvasRenderingContext2D, fill: string | null, stroke?: string, width = 3) {
+  if (fill) {
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+  if (stroke) {
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = width;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+  }
+}
+
+/** Dibuja con el origen en un punto, con giro y escala. */
+export function at(ctx: CanvasRenderingContext2D, x: number, y: number, draw: () => void, rotation = 0, sx = 1, sy = sx) {
+  ctx.save();
+  ctx.translate(x, y);
+  if (rotation) ctx.rotate(rotation);
+  if (sx !== 1 || sy !== 1) ctx.scale(sx, sy);
+  draw();
+  ctx.restore();
+}

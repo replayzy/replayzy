@@ -1,0 +1,17 @@
+/* Sala de museo cerrada: marcos dorados y cartela. */
+@import '@fontsource/abril-fatface/latin-400.css';
+
+:is(.stage, .game-page)[data-game='museo-de-noche'] {
+  --kit-display: 'Abril Fatface', serif;
+  --kit-panel: #2a1d2c;
+  --kit-line: #c9a04e;
+  --kit-hud: #10131fd9;
+  --kit-hot: #ffd97a;
+  --kit-on-hot: #10131f;
+  --kit-radius: 2px;
+
+  & .kit-play { border: 5px double #10131f; box-shadow: 0 0 0 3px #c9a04e; }
+  & .kit-panel { border: 14px ridge #c9a04e; box-shadow: 0 0 0 3px #10131f, 0 0 90px #ffe29633; }
+  & .kit-hud dl div { border-width: 1px; }
+  & .kit-round { border-radius: 50%; border-width: 2px; }
+}

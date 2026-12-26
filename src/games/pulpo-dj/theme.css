@@ -1,0 +1,17 @@
+/* Club submarino: tubos de neón sobre agua negra. */
+@import '@fontsource/tilt-neon/latin-400.css';
+
+:is(.stage, .game-page)[data-game='pulpo-dj'] {
+  --kit-display: 'Tilt Neon', serif;
+  --kit-panel: #141a48;
+  --kit-line: #3de0c8;
+  --kit-hud: #0b0f2ecc;
+  --kit-hot: #ffd23f;
+  --kit-on-hot: #0b0f2e;
+  --kit-radius: 999px;
+
+  & .kit-play { border-color: #ffd1e3; box-shadow: 0 0 0 5px #0b0f2e, 0 0 0 9px #ff3d8b, 0 0 40px #ff3d8b99; }
+  & .kit-panel { border-radius: 40px; box-shadow: 0 0 0 6px #141a48, 0 0 0 9px #ff3d8b; }
+  & .kit-hud dl div { border-width: 2px; padding: 0 18px; }
+  & .kit-hud dl div:nth-child(2) { border-color: #ff3d8b; }
+}

@@ -23,12 +23,13 @@ interface Taste {
 export function recommendGames<T extends GameDefinition>(games: readonly T[], taste: Taste, limit = 4): T[] {
   const liked = games.filter((game) => taste.favorites.includes(game.id) || (taste.plays[game.id] ?? 0) > 0);
   const weight = (id: string) => (taste.favorites.includes(id) ? 3 : 0) + Math.min(taste.plays[id] ?? 0, 5);
+  const total = liked.reduce((sum, game) => sum + weight(game.id), 0) || 1;
   return games
     .map((game) => {
       const affinity = liked
         .filter((other) => other.id !== game.id)
-        .reduce((sum, other) => sum + similarity(game, other) * weight(other.id), 0);
-      const novelty = (taste.plays[game.id] ?? 0) === 0 ? 20 : 0;
+        .reduce((sum, other) => sum + similarity(game, other) * weight(other.id), 0) / total;
+      const novelty = (taste.plays[game.id] ?? 0) === 0 ? 12 : 0;
       return { game, score: affinity + novelty + game.popularity / 100 };
     })
     .sort((a, b) => b.score - a.score)

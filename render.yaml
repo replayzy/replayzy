@@ -67,6 +67,57 @@ services:
       - type: rewrite
         source: /privacy
         destination: /privacy/index.html
+      - type: rewrite
+        source: /games/torre-pastelera
+        destination: /games/torre-pastelera/index.html
+      - type: rewrite
+        source: /games/corta-rollo
+        destination: /games/corta-rollo/index.html
+      - type: rewrite
+        source: /games/duelo-al-sol
+        destination: /games/duelo-al-sol/index.html
+      - type: rewrite
+        source: /games/buzon-express
+        destination: /games/buzon-express/index.html
+      - type: rewrite
+        source: /games/eco-estanque
+        destination: /games/eco-estanque/index.html
+      - type: rewrite
+        source: /games/pulpo-dj
+        destination: /games/pulpo-dj/index.html
+      - type: rewrite
+        source: /games/gotera
+        destination: /games/gotera/index.html
+      - type: rewrite
+        source: /games/matrioska
+        destination: /games/matrioska/index.html
+      - type: rewrite
+        source: /games/museo-de-noche
+        destination: /games/museo-de-noche/index.html
+      - type: rewrite
+        source: /games/mudanza
+        destination: /games/mudanza/index.html
+      - type: rewrite
+        source: /games/tesela
+        destination: /games/tesela/index.html
+      - type: rewrite
+        source: /games/patio-de-vecinos
+        destination: /games/patio-de-vecinos/index.html
+      - type: rewrite
+        source: /games/constelario
+        destination: /games/constelario/index.html
+      - type: rewrite
+        source: /games/alquimia
+        destination: /games/alquimia/index.html
+      - type: rewrite
+        source: /games/azulejo
+        destination: /games/azulejo/index.html
+      - type: rewrite
+        source: /games/panal
+        destination: /games/panal/index.html
+      - type: rewrite
+        source: /categories/arcade
+        destination: /categories/arcade/index.html
       # Siempre las últimas. Cualquier otra dirección la resuelve React Router.
       # Render conserva las reglas que se borran de aquí: para anular una, cambia su destino.
       - type: rewrite

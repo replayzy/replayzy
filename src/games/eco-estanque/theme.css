@@ -1,0 +1,16 @@
+/* Acuarela de noche: bordes de agua y luz de luciérnaga. */
+@import '@fontsource/kavoon/latin-400.css';
+
+:is(.stage, .game-page)[data-game='eco-estanque'] {
+  --kit-display: 'Kavoon', serif;
+  --kit-panel: #1b4a55;
+  --kit-line: #8fd0bf;
+  --kit-hud: #1b4a55;
+  --kit-hot: #fff3a8;
+  --kit-on-hot: #12343f;
+  --kit-radius: 26px;
+
+  & .kit-play { border-color: #eaf6e0; border-radius: 58% 42% 55% 45% / 60% 55% 45% 40%; min-height: 84px; }
+  & .kit-panel { border-radius: 60px 44px 66px 40px; }
+  & .kit-hud dl div { border-width: 2px; border-radius: 22px 18px 24px 16px; }
+}

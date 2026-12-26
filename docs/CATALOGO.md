@@ -1,0 +1,56 @@
+# Catálogo: el mundo de cada juego
+
+Cada juego tiene una mecánica, una época gráfica y una letra que no repite ningún otro. Antes de añadir uno, comprueba que su idea no esté ya aquí.
+
+| Juego | Mecánica | Mundo |
+| --- | --- | --- |
+| Goma Quemada | Carreras con derrape | Cartel de rally |
+| Última Órbita | Saltar de planeta en planeta | Póster espacial de los 70 |
+| Paso Doble | Plataformas de dos colores | Serigrafía a dos tintas |
+| Botarín | Dibujar camas elásticas | Cuaderno de cuadros |
+| Prismalia | Espejos y luz | Vidriera art déco |
+| Micelio | Conquista de nodos | Bosque ilustrado |
+| Torre Pastelera | Apilar pisos | Escaparate de pastelería |
+| Corta Rollo | Cortar al vuelo | Estampa japonesa |
+| Duelo al Sol | Desenfundar a tiempo | Cartel de se busca |
+| Buzón Express | Clasificar cartas | Sellos y sobres de avión |
+| Eco Estanque | Repetir la secuencia | Acuarela nocturna |
+| Pulpo DJ | Ritmo | Neón submarino |
+| Gotera | Girar tuberías | Plano de ingeniero |
+| Matrioska | Fusionar muñecas | Madera pintada popular |
+| Museo de Noche | Parejas con linterna | Museo a oscuras |
+| Mudanza | Empujar cajas | Manual de montaje |
+| Tesela | Nonograma | Mosaico romano |
+| Patio de Vecinos | Apagar todas las luces | Fachada de noche |
+| Constelario | Dibujar de un solo trazo | Carta celeste grabada |
+| Alquimia | Ordenar líquidos | Manuscrito miniado |
+| Azulejo | Encajar piezas y completar líneas | Azulejo portugués |
+| Panal | Deducir dónde están las avispas | Etiqueta de miel |
+| Canoa Brava | Bajar rápidos | Xilografía |
+| Bajada Blanca | Eslalon | Cartel alpino |
+| Gran Premio Caracol | Ritmo de zancada | Huerto de feria |
+| Carrito Loco | Tres carriles y lista de la compra | Folleto de ofertas |
+| Autopista 84 | Carretera en perspectiva | Cinta de vídeo de los 80 |
+| Castillo de Arena | Defensa por torres | Cubo y pala |
+| Cuatro Lunas | Cuatro en línea contra la máquina | Astrología |
+| Gato Blanco, Gato Negro | Voltear fichas contra la máquina | Blanco y negro absoluto |
+| Taquería | Montar pedidos con prisa | Papel picado |
+| Gallina Bala | Lanzar lo más lejos posible | Cartel de circo |
+| Minigolf Marciano | Golf en pocos golpes | Revista de ciencia ficción |
+| Liana | Balancearse | Selva de papel recortado |
+| Volcán | Pinball | Bar tiki |
+| Chapas | Fútbol por turnos | Mesa de bar |
+| Alunizaje | Aterrizar con poco combustible | Monitor de fósforo |
+| Gato de Azotea | Correr y saltar | Siluetas al atardecer |
+| Hondo | Submarino en cuevas | Bioluminiscencia |
+| Cabeza Abajo | Invertir la gravedad | Mansión de murciélagos |
+| Tren de la Tarde | El tren que crece | Cartel de ferrocarril |
+| Rompehielos | Pala, bola y bloques | Ártico |
+| Cruza, Pato | Cruzar calles y ríos | Señales de tráfico |
+| Lluvia de Croquetas | Atrapar lo que cae | Tebeo |
+| La Gran Pesca | Bajar esquivando, subir pescando | Tatuaje marinero |
+| ¡Buuu! | Laberinto | Cine de terror mudo |
+| Fábrica de Chicles | Disparar y juntar colores | Máquina de bolas |
+| Huerto Asediado | Defender disparando | Sobres de semillas |
+| Noche de Calabazas | Sobrevivir mejorando | Recortes de Halloween |
+| Mosquito | Esquivar manotazos | Periódico antiguo |

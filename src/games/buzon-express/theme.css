@@ -1,0 +1,16 @@
+/* Correo aéreo: sobres rayados, matasellos y máquina de escribir. */
+@import '@fontsource/special-elite/latin-400.css';
+
+:is(.stage, .game-page)[data-game='buzon-express'] {
+  --kit-display: 'Special Elite', serif;
+  --kit-panel: #fdf3dc;
+  --kit-hud: #fdf3dc;
+  --kit-hot: #ffcf4a;
+  --kit-on-hot: #23304a;
+  --kit-radius: 6px;
+
+  & .kit-play { padding-top: 6px; border-style: dashed; border-color: #fff; outline: 5px solid #b8301f; }
+  & .kit-play:focus-visible { outline: 5px solid #23304a; }
+  & .kit-panel { border: 14px solid; border-image: repeating-linear-gradient(-45deg, #d8412f 0 16px, #fdf3dc 16px 32px, #2f6db5 32px 48px, #fdf3dc 48px 64px) 14; }
+  & .kit-hud dd, & .kit-title { padding-top: 5px; }
+}

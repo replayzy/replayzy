@@ -1,0 +1,15 @@
+/* Fachada de Lisboa: cal, cobalto y ribete amarillo. */
+@import '@fontsource/yeseva-one/latin-400.css';
+
+:is(.stage, .game-page)[data-game='azulejo'] {
+  --kit-display: 'Yeseva One', serif;
+  --kit-panel: #fdf8ec;
+  --kit-hud: #fdf8ec;
+  --kit-hot: #f0b52b;
+  --kit-on-hot: #15315f;
+  --kit-radius: 4px;
+
+  & .kit-play { border-color: #f0b52b; border-width: 5px; outline: 3px solid #15315f; }
+  & .kit-panel { border: 16px solid #1a4a9c; border-image: conic-gradient(from 45deg, #1a4a9c 25%, #8fb6e8 0 50%, #1a4a9c 0 75%, #f0b52b 0) 16; }
+  & .kit-round { border-radius: 50%; }
+}

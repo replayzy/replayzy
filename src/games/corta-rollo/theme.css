@@ -1,0 +1,17 @@
+/* Estampa japonesa: tinta añil, rojo sello y papel crudo. */
+@import '@fontsource/dela-gothic-one/latin-400.css';
+
+:is(.stage, .game-page)[data-game='corta-rollo'] {
+  --kit-display: 'Dela Gothic One', serif;
+  --kit-panel: #fffaf0;
+  --kit-hud: #fffaf0;
+  --kit-hot: #c23525;
+  --kit-on-hot: #fff;
+  --kit-radius: 3px;
+
+  & .kit-play { clip-path: polygon(0 0, 100% 0, 94% 100%, 4% 100%); padding-inline: 48px; border: 0; }
+  & .kit-round { border-radius: 50%; background: #fffaf0; }
+  & .kit-hud dd { font-size: 1rem; }
+  & .kit-title { font-size: 1.8rem; }
+  & .kit-panel { border-width: 4px 4px 16px; }
+}

@@ -1,0 +1,15 @@
+/* Mosaico romano: piedra, terracota y letra de lápida. */
+@import '@fontsource/cinzel-decorative/latin-400.css';
+
+:is(.stage, .game-page)[data-game='tesela'] {
+  --kit-display: 'Cinzel Decorative', serif;
+  --kit-panel: #f7eeda;
+  --kit-hud: #f7eeda;
+  --kit-hot: #a5482a;
+  --kit-on-hot: #fff;
+  --kit-radius: 0px;
+
+  & .kit-play { clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 12px, 100% calc(100% - 12px), calc(100% - 12px) 100%, 12px 100%, 0 calc(100% - 12px), 0 12px); border: 0; padding: 0 40px; }
+  & .kit-panel { border: 10px solid #a5482a; outline: 4px solid #4b2e1e; box-shadow: inset 0 0 0 4px #e3b341; }
+  & .kit-title { font-size: 1.6rem; }
+}

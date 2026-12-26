@@ -1,0 +1,16 @@
+/* Manuscrito miniado: pergamino, rojo cinabrio y orlas. */
+@import '@fontsource/metamorphous/latin-400.css';
+
+:is(.stage, .game-page)[data-game='alquimia'] {
+  --kit-display: 'Metamorphous', serif;
+  --kit-panel: #f8edce;
+  --kit-hud: #f8edce;
+  --kit-hot: #a3271f;
+  --kit-on-hot: #fff;
+  --kit-radius: 10px;
+
+  & .kit-play { border-radius: 40px 10px 40px 10px; border-width: 3px; box-shadow: inset 0 0 0 4px #e0a526; }
+  & .kit-panel { border-width: 3px; box-shadow: inset 0 0 0 6px #f8edce, inset 0 0 0 9px #a3271f; border-radius: 4px 60px 4px 60px; }
+  & .kit-title { font-size: 1.6rem; }
+  & .kit-hud dd { font-size: 1rem; }
+}

@@ -1,0 +1,17 @@
+/* Fachada de noche: ladrillo, toldo y ventanas encendidas. */
+@import '@fontsource/bowlby-one/latin-400.css';
+
+:is(.stage, .game-page)[data-game='patio-de-vecinos'] {
+  --kit-display: 'Bowlby One', serif;
+  --kit-panel: #b5523b;
+  --kit-line: #141733;
+  --kit-hud: #2b3260;
+  --kit-hot: #ffd76a;
+  --kit-on-hot: #141733;
+  --kit-radius: 8px;
+
+  & .kit-play { border-radius: 8px 8px 0 0; border-bottom-width: 14px; box-shadow: 0 0 34px #ffd76a88; }
+  & .kit-panel { color: #fff; background-image: repeating-linear-gradient(0deg, transparent 0 15px, #a04632 15px 17px); border-top: 18px solid #e4b58c; }
+  & .kit-title { font-size: 1.6rem; }
+  & .kit-hud dd { font-size: .95rem; }
+}

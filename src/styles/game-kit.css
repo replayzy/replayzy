@@ -62,6 +62,7 @@
 .kit-level[aria-pressed='true'] { background: var(--primary); color: var(--on-primary); }
 .kit-level:disabled { cursor: not-allowed; opacity: .6; }
 .kit-level__name { font-family: var(--kit-display); font-size: 1.2rem; }
+.kit-levels__name { margin: 0; font-family: var(--kit-display); font-size: 1.15rem; line-height: 1.2; }
 .kit-level__hint { font-size: .84rem; }
 .kit-level__mark { font-weight: 700; font-size: .92rem; font-variant-numeric: tabular-nums; }
 .kit-level__shape { width: 74px; height: 44px; overflow: visible; }
