@@ -3,7 +3,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 
 const FILE = new URL('../render.yaml', import.meta.url);
 const RULE = /- type: rewrite\s+source: (\S+)\s+destination: (\S+)/g;
-const LAST = '      # Siempre la última.';
+const LAST = '      # Siempre las últimas.';
 
 export async function readRewrites() {
   const yaml = await readFile(FILE, 'utf8');

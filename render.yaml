@@ -11,7 +11,7 @@ services:
       # Con dominio propio, define aquí SITE_URL (https://tudominio.com).
     routes:
       # Render solo busca index.html si la dirección acaba en barra: cada página lleva su regla.
-      # No uses parámetros (:slug): si el archivo no existe, Render responde con una página vacía.
+      # El destino debe existir: si no, Render responde con una página vacía.
       - type: rewrite
         source: /games
         destination: /games/index.html
@@ -60,7 +60,14 @@ services:
       - type: rewrite
         source: /games/ultima-orbita
         destination: /games/ultima-orbita/index.html
-      # Siempre la última. Cualquier otra dirección la resuelve React Router.
+      # Siempre las últimas. Cualquier otra dirección la resuelve React Router.
+      # Render conserva las reglas que se borran de aquí: para anular una, cambia su destino.
+      - type: rewrite
+        source: /games/:slug
+        destination: /app.html
+      - type: rewrite
+        source: /categories/:id
+        destination: /app.html
       - type: rewrite
         source: /*
         destination: /app.html

@@ -108,4 +108,4 @@ Pasa el lint, los tests y el build. Además, a mano:
 2. Sube tu rama y abre un pull request.
 3. Al unirlo a `main`, Render publica la web.
 
-Para retirarlo, vuelve a `status: 'draft'` y quita su regla de `render.yaml`. No borres la carpeta si quieres conservar los récords de la gente.
+Para retirarlo, vuelve a `status: 'draft'` y, en `render.yaml`, cambia el destino de su regla a `/app.html` (Render conserva las reglas borradas). No borres la carpeta si quieres conservar los récords de la gente.

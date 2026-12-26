@@ -10,5 +10,5 @@ it('render.yaml sirve el HTML propio de cada página', async () => {
   expect(rewrite(rules, '/no/existe')).toBe('/app.html');
   // Una regla sin página detrás se vería en blanco.
   const pages = new Set(staticRoutes().map(({ path }) => path));
-  for (const { source } of rules.slice(0, -1)) expect(pages, source).toContain(source);
+  for (const { source, destination } of rules) if (destination !== '/app.html') expect(pages, source).toContain(source);
 });
