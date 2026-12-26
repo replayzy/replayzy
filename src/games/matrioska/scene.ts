@@ -1,7 +1,6 @@
 import { at, BaseScene, circle, damp, ellipse, fitBoard, paint, roundRect, text } from '@/game-kit';
 import type { PointerInput, SceneApi, View } from '@/game-kit';
 
-const SIZE = 4;
 const LINE = '#2b1a2e';
 const GOLD = '#f6c445';
 /** Pañuelo, vestido y flor de cada muñeca, de la más pequeña a la más grande. */
@@ -16,6 +15,7 @@ interface Doll { id: number; level: number; x: number; y: number; px: number; py
 
 /** Desliza: dos muñecas iguales se guardan una dentro de otra y sale la siguiente. */
 export class MatrioskaScene extends BaseScene {
+  private readonly size = this.mode('vitrina') ? 5 : this.mode('estante') ? 3 : 4;
   private dolls: Doll[] = [];
   private ids = 0;
   private from: { x: number; y: number } | null = null;
@@ -30,7 +30,7 @@ export class MatrioskaScene extends BaseScene {
 
   private spawn() {
     const free: [number, number][] = [];
-    for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) if (!this.find(x, y)) free.push([x, y]);
+    for (let y = 0; y < this.size; y++) for (let x = 0; x < this.size; x++) if (!this.find(x, y)) free.push([x, y]);
     const cell = free[Math.floor(this.rng() * free.length)];
     if (!cell) return;
     const [x, y] = cell;
@@ -65,7 +65,7 @@ export class MatrioskaScene extends BaseScene {
     for (const doll of order) {
       for (;;) {
         const [x, y] = [doll.x + dx, doll.y + dy];
-        if (x < 0 || y < 0 || x >= SIZE || y >= SIZE) break;
+        if (x < 0 || y < 0 || x >= this.size || y >= this.size) break;
         const other = this.find(x, y);
         if (!other) {
           doll.x = x;
@@ -104,7 +104,7 @@ export class MatrioskaScene extends BaseScene {
   }
 
   private canMove() {
-    for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
+    for (let y = 0; y < this.size; y++) for (let x = 0; x < this.size; x++) {
       const doll = this.find(x, y);
       if (!doll) return true;
       if (this.find(x + 1, y)?.level === doll.level || this.find(x, y + 1)?.level === doll.level) return true;
@@ -125,7 +125,7 @@ export class MatrioskaScene extends BaseScene {
   }
 
   private board() {
-    return fitBoard(this.api.view, SIZE, SIZE, { margin: 36, max: 140 });
+    return fitBoard(this.api.view, this.size, this.size, { margin: 36, max: 140 });
   }
 
   protected draw(ctx: CanvasRenderingContext2D, view: View) {
@@ -139,11 +139,11 @@ export class MatrioskaScene extends BaseScene {
       this.flower(ctx, x, y, 13 + (i % 3) * 7, i % 2 ? '#c23a44' : '#8e1529', '#a81f33');
     }
     const { cell, left, top, at: center } = this.board();
-    const side = cell * SIZE;
+    const side = cell * this.size;
     roundRect(ctx, left - 26, top - 26, side + 52, side + 52, 30, LINE);
     roundRect(ctx, left - 21, top - 21, side + 42, side + 42, 26, GOLD);
     roundRect(ctx, left - 11, top - 11, side + 22, side + 22, 18, LINE);
-    for (let i = 0; i < SIZE * SIZE; i++) roundRect(ctx, left + (i % SIZE) * cell + 4, top + Math.floor(i / SIZE) * cell + 4, cell - 8, cell - 8, 14, '#4a2f4d');
+    for (let i = 0; i < this.size * this.size; i++) roundRect(ctx, left + (i % this.size) * cell + 4, top + Math.floor(i / this.size) * cell + 4, cell - 8, cell - 8, 14, '#4a2f4d');
     for (const doll of [...this.dolls].sort((a, b) => Number(b.gone) - Number(a.gone))) {
       const { x, y } = center(doll.px, doll.py);
       const size = (cell / 100) * (0.72 + Math.min(doll.level, 10) * 0.026) * (1 + doll.pop * (doll.pop > 0 ? 0.22 : 0.9));

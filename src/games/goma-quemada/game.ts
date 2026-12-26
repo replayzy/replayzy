@@ -38,4 +38,8 @@ export default defineGame({
     format: 'time',
     boards: { herradura: 'Herradura', colmillo: 'Colmillo', serpentina: 'Serpentina', medianoche: 'Medianoche' },
   },
+  awards: {
+    score: [[45, 'Goma caliente'], [35, 'Piloto oficial'], [28, 'Humo negro']],
+    party: 'Champán en el podio', daily: 'Rodaje diario',
+  },
 });

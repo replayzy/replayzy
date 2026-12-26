@@ -27,4 +27,12 @@ export default defineGame({
     touch: [{ input: 'Arrastra el dedo', action: 'Dibujar una cama elástica' }],
   },
   score: { label: 'Altura', order: 'desc', format: 'meters' },
+  variants: [
+    { id: 'erizos', name: 'Nido de erizos', hint: 'Erizos por todas partes, desde el principio.' },
+    { id: 'marea-viva', name: 'Marea viva', hint: 'Todo va un tercio más deprisa.', speed: 1.33 },
+  ],
+  awards: {
+    score: [[100, 'Primer brinco'], [300, 'Fuera del margen'], [800, 'Se acabó el cuaderno']],
+    party: 'Matrícula de honor', daily: 'Deberes al día',
+  },
 });

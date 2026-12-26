@@ -27,4 +27,12 @@ export default defineGame({
     touch: [{ input: 'Toca la pantalla', action: 'Cambiar de dirección' }],
   },
   score: { label: 'Puntos', order: 'desc', format: 'points' },
+  variants: [
+    { id: 'bosque', name: 'Bosque cerrado', hint: 'Tres veces más abetos.' },
+    { id: 'final', name: 'La final', hint: 'Un solo fallo y cada puerta vale el doble.' },
+  ],
+  awards: {
+    score: [[20, 'Pista verde'], [60, 'Pista roja'], [150, 'Pista negra']],
+    party: 'Oro en el podio', daily: 'Forfait de temporada',
+  },
 });

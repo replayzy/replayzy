@@ -27,4 +27,12 @@ export default defineGame({
     touch: [{ input: 'Toca una rana', action: 'Cantar' }],
   },
   score: { label: 'Rondas', order: 'desc', format: 'points' },
+  variants: [
+    { id: 'al-reves', name: 'Al revés', hint: 'Repite la canción empezando por el final.' },
+    { id: 'de-oido', name: 'Solo de oído', hint: 'Las ranas cantan sin moverse.' },
+  ],
+  awards: {
+    score: [[5, 'Buen oído'], [10, 'Voz del coro'], [18, 'Director del estanque']],
+    party: 'Solista', daily: 'Ensayo diario',
+  },
 });

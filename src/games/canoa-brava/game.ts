@@ -27,4 +27,12 @@ export default defineGame({
     touch: [{ input: 'Mantén y mueve el dedo', action: 'Dirigir la canoa' }],
   },
   score: { label: 'Puntos', order: 'desc', format: 'points' },
+  variants: [
+    { id: 'rapidos', name: 'Los rápidos', hint: 'El río baja crecido desde el principio.' },
+    { id: 'truchas', name: 'Día de pesca', hint: 'Un minuto y solo cuentan las truchas.', limit: 60 },
+  ],
+  awards: {
+    score: [[100, 'Remero de domingo'], [300, 'Lobo de río'], [700, 'Señor de los rápidos']],
+    party: 'Remo de honor', daily: 'Río de cada día',
+  },
 });

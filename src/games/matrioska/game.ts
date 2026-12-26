@@ -27,4 +27,12 @@ export default defineGame({
     touch: [{ input: 'Desliza el dedo', action: 'Mover todas' }],
   },
   score: { label: 'Puntos', order: 'desc', format: 'points' },
+  variants: [
+    { id: 'vitrina', name: 'La vitrina', hint: 'Un tablero de cinco por cinco para llegar más lejos.' },
+    { id: 'estante', name: 'El estante', hint: 'Tres por tres. No cabe casi nada.' },
+  ],
+  awards: {
+    score: [[500, 'Muñeca nueva'], [2500, 'Coleccionista'], [8000, 'Alma de madera']],
+    party: 'Pieza de museo', daily: 'Barniz diario',
+  },
 });

@@ -27,4 +27,8 @@ export default defineGame({
     touch: [{ input: 'Toca', action: 'Destapar' }, { input: 'Mantén pulsado', action: 'Marcar con una hoja' }],
   },
   score: { label: 'Estrellas', order: 'desc', format: 'points' },
+  awards: {
+    stars: [[6, 'Primera miel'], [13, 'Apicultora'], [21, 'Reina del enjambre']],
+    party: 'Zángano no', daily: 'Flor de cada día',
+  },
 });

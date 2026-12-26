@@ -27,4 +27,12 @@ export default defineGame({
     touch: [{ input: 'Desliza o toca un lado', action: 'Cambiar de pasillo' }],
   },
   score: { label: 'Puntos', order: 'desc', format: 'points' },
+  variants: [
+    { id: 'compra-del-mes', name: 'Compra del mes', hint: 'Listas de seis productos que se pagan al triple.' },
+    { id: 'rebajas', name: 'Primer día de rebajas', hint: 'Pasillos llenos y puntos dobles.' },
+  ],
+  awards: {
+    score: [[100, 'Lista hecha'], [400, 'Cliente del mes'], [1000, 'Rey del pasillo tres']],
+    party: 'Primero en la caja', daily: 'Compra diaria',
+  },
 });

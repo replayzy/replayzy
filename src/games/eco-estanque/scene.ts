@@ -67,10 +67,12 @@ export class EcoEstanqueScene extends BaseScene {
   }
 
   private croak(index: number) {
-    this.puff[index] = 1;
-    this.hop[index] = 1;
     const { x, y } = this.pad(index);
-    this.ripples.push({ x, y: y + 20, r: 60 });
+    if (!(this.listening && this.mode('de-oido'))) {
+      this.puff[index] = 1;
+      this.hop[index] = 1;
+      this.ripples.push({ x, y: y + 20, r: 60 });
+    }
     this.api.play('catch', FROGS[index]!.pitch);
   }
 
@@ -78,7 +80,7 @@ export class EcoEstanqueScene extends BaseScene {
     if (this.listening) return;
     this.croak(index);
     const { x, y } = this.pad(index);
-    if (index !== this.song[this.cursor]) {
+    if (index !== this.song[this.mode('al-reves') ? this.song.length - 1 - this.cursor : this.cursor]) {
       this.api.play('hit', 0.8);
       this.shake.add(7);
       if (this.mistakes > 0) {
@@ -122,7 +124,7 @@ export class EcoEstanqueScene extends BaseScene {
   }
 
   override hud() {
-    return [...this.scoreHud('Rondas'), { label: 'Turno', value: this.listening ? 'Escucha' : 'Te toca', hot: !this.listening }];
+    return [...this.scoreHud('Rondas'), { label: 'Turno', value: this.listening ? 'Escucha' : this.mode('al-reves') ? 'Al revés' : 'Te toca', hot: !this.listening }];
   }
 
   protected draw(ctx: CanvasRenderingContext2D, { width, height }: View) {

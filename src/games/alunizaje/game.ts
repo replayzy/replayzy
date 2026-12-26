@@ -27,4 +27,8 @@ export default defineGame({
     touch: [{ input: 'Mantén', action: 'Motor; la nave se inclina hacia el dedo' }],
   },
   score: { label: 'Estrellas', order: 'desc', format: 'points' },
+  awards: {
+    stars: [[6, 'Primer paso'], [13, 'Piloto de pruebas'], [21, 'Mar de la Tranquilidad']],
+    party: 'Gran salto para la Party', daily: 'Control de misión',
+  },
 });

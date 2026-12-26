@@ -110,9 +110,9 @@ export class TaqueriaScene extends BaseScene {
       const size = 1 + Math.floor(this.rng() * Math.min(3, 1.6 + pace * 2.4)) + (pace > 0.6 && this.rng() < 0.4 ? 1 : 0);
       const pool = [...FILLINGS];
       const order = Array.from({ length: Math.min(4, size) }, () => pool.splice(Math.floor(this.rng() * pool.length), 1)[0]!);
-      const full = 17 - pace * 6 + order.length * 1.5;
+      const full = 17 - pace * 6 + order.length * 1.5 + (this.mode('de-memoria') ? 4 : 0);
       this.guests[seat] = { order, patience: full, full, look: Math.floor(this.rng() * 1000), enter: 0, mood: 'wait', leave: 0 };
-      this.nextGuest = 3.4 - pace * 1.7;
+      this.nextGuest = (3.4 - pace * 1.7) * (this.mode('dia-de-feria') ? 0.4 : 1);
     }
     this.guests.forEach((guest, i) => {
       if (!guest) return;
@@ -247,7 +247,9 @@ export class TaqueriaScene extends BaseScene {
     ctx.roundRect(x - w / 2, by - 28, w, 54, 16);
     paint(ctx, '#fff', INK, 4);
     poly(ctx, [[x - 8, by + 24], [x + 10, by + 24], [x + 2, by + 38]], '#fff');
-    order.forEach((filling, i) => at(ctx, x + (i - (order.length - 1) / 2) * 34, by - 5, () => food(ctx, filling), 0, 0.82));
+    // De memoria: la comanda se lee unos segundos y luego solo queda cuántos ingredientes eran.
+    const hidden = this.mode('de-memoria') && guest.full - guest.patience > 2.2 + order.length * 0.5;
+    order.forEach((filling, i) => at(ctx, x + (i - (order.length - 1) / 2) * 34, by - 5, () => (hidden ? text(ctx, '?', 0, 2, 32, PINK) : food(ctx, filling)), 0, 0.82));
     const left = guest.patience / guest.full;
     roundRect(ctx, x - w / 2 + 10, by + 13, w - 20, 7, 3.5, '#e6dccb');
     roundRect(ctx, x - w / 2 + 10, by + 13, Math.max(0, (w - 20) * left), 7, 3.5, left < 0.35 ? '#e5262b' : TEAL);

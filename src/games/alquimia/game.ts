@@ -27,4 +27,8 @@ export default defineGame({
     touch: [{ input: 'Toca dos matraces', action: 'Verter de uno a otro' }],
   },
   score: { label: 'Estrellas', order: 'desc', format: 'points' },
+  awards: {
+    stars: [[6, 'Aprendiz de brujo'], [22, 'Oro puro'], [36, 'Piedra filosofal']],
+    party: 'El brebaje ganador', daily: 'Laboratorio abierto',
+  },
 });

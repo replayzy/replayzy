@@ -14,6 +14,9 @@ export function PrivacyPage() {
       <Section title="Si juegas sin cuenta">
         <p>Tus récords, favoritos, nombre y avatar se guardan solo en tu navegador. No nos llegan. Puedes borrarlos desde tu perfil.</p>
       </Section>
+      <Section title="Si juegas una Party en línea">
+        <p>El nombre y el avatar que elijas, y tus puntos, pasan por nuestro servidor y los ve quien esté en la sala. Solo se entra con el código o el enlace. No hay chat, solo reacciones. No se guarda nada: la sala desaparece al terminar.</p>
+      </Section>
       {ACCOUNTS_ENABLED && (
         <>
           <Section title="Si creas una cuenta">

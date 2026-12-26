@@ -32,7 +32,7 @@ export class HuertoAsediadoScene extends BaseScene {
   private angle = -Math.PI / 2;
   private aim: { x: number; y: number } | null = null;
   private wait = 0;
-  private wave = 0;
+  private wave = this.mode('semillas') ? 3 : 0;
   private queue: Kind[] = [];
   private gap = 1.4;
   private power = { triple: 0, fast: 0, big: 0 };
@@ -128,7 +128,7 @@ export class HuertoAsediadoScene extends BaseScene {
       this.gap = Math.max(0.32, 1.25 - this.wave * 0.07) * between(this.rng, 0.7, 1.3);
     } else if (this.pests.length === 0) {
       this.wave += 1;
-      const kinds = (Object.keys(PESTS) as Kind[]).filter((kind) => PESTS[kind].from <= this.wave);
+      const kinds = (Object.keys(PESTS) as Kind[]).filter((kind) => (this.mode('topos') ? kind === 'mole' : PESTS[kind].from <= this.wave));
       this.queue = Array.from({ length: 4 + this.wave * 2 }, () => kinds[Math.floor(this.rng() ** 1.3 * kinds.length)]!);
       if (this.wave % 4 === 0) this.queue.push('beetle');
       this.card = 1.6;
@@ -185,7 +185,7 @@ export class HuertoAsediadoScene extends BaseScene {
     this.popups.add(pest.x, pest.y - 20, `+${points}`, INK, 24);
     this.particles.burst(pest.x, pest.y, { count: 14, color: [CREAM, YELLOW, '#fff'], speed: 220, size: 7 });
     this.api.play('catch', 0.8 + this.rng() * 0.4);
-    if (this.rng() < 0.13 + (pest.kind === 'beetle' ? 0.9 : 0)) {
+    if (this.rng() < (this.mode('semillas') ? 0.4 : 0.13) + (pest.kind === 'beetle' ? 0.9 : 0)) {
       const hole = this.plots.some((plot) => !plot.alive);
       this.seeds.push({ x: clamp(pest.x, 40, this.wide - 40), y: pest.y, kind: hole && this.rng() < 0.4 ? 'water' : (['triple', 'fast', 'big'] as const)[Math.floor(this.rng() * 3)]! });
     }

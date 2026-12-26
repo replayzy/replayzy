@@ -27,4 +27,12 @@ export default defineGame({
     touch: [{ input: 'Arrastra', action: 'Volar' }],
   },
   score: { label: 'Puntos', order: 'desc', format: 'points' },
+  variants: [
+    { id: 'hambre', name: 'Mucha hambre', hint: 'Las gotas duran la mitad y valen el doble.' },
+    { id: 'fumigacion', name: 'Fumigación', hint: 'Todo es insecticida, y de dos en dos.' },
+  ],
+  awards: {
+    score: [[80, 'Zumbido molesto'], [250, 'Insomnio general'], [600, 'Enemigo público']],
+    party: 'Picotazo final', daily: 'Noche tras noche',
+  },
 });

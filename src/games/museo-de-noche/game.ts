@@ -27,4 +27,8 @@ export default defineGame({
     touch: [{ input: 'Toca un cuadro', action: 'Destaparlo' }],
   },
   score: { label: 'Estrellas', order: 'desc', format: 'points' },
+  awards: {
+    stars: [[6, 'Vigilante novato'], [13, 'Ojo de experto'], [21, 'Toda la colección']],
+    party: 'Obra maestra', daily: 'Tres guardias',
+  },
 });

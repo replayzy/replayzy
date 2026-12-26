@@ -33,4 +33,8 @@ export default defineGame({
     ],
   },
   score: { label: 'Estrellas', order: 'desc', format: 'stars' },
+  awards: {
+    stars: [[6, 'Primera espora'], [22, 'Corro de brujas'], [36, 'Todo el bosque']],
+    party: 'Rey seta', daily: 'Lluvia de otoño',
+  },
 });

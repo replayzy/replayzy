@@ -34,7 +34,8 @@ export class FabricaDeChiclesScene extends BaseScene {
   private streak = 0;
   private slide = 0;
   private load = 1;
-  private colors = 4;
+  private colors = this.mode('seis-sabores') ? 6 : 4;
+  private press = 9;
 
   constructor(api: SceneApi) {
     super(api);
@@ -102,7 +103,15 @@ export class FabricaDeChiclesScene extends BaseScene {
   protected step(dt: number) {
     this.angle = clamp(this.angle + (Number(this.api.isHeld('right')) - Number(this.api.isHeld('left'))) * 1.5 * dt, -Math.PI + 0.16, -0.16);
     const { shot } = this;
-    if (!shot) return;
+    if (this.mode('prensa')) this.press -= dt;
+    if (!shot) {
+      if (this.press <= 0) {
+        this.press = Math.max(4.5, 9 - this.popped / 60);
+        this.lower();
+        this.check();
+      }
+      return;
+    }
     for (let i = 0; i < 3 && this.shot; i++) {
       shot.x += (shot.vx * dt) / 3;
       shot.y += (shot.vy * dt) / 3;
@@ -141,7 +150,7 @@ export class FabricaDeChiclesScene extends BaseScene {
       this.streak = 0;
       this.misses += 1;
       this.api.play('bounce', 0.8);
-      if (this.misses >= 5) this.lower();
+      if (this.misses >= 5 && !this.mode('prensa')) this.lower();
     } else {
       this.streak += 1;
       this.popped += group.length + loose.length;
@@ -159,7 +168,7 @@ export class FabricaDeChiclesScene extends BaseScene {
       const p = this.spot(best.row, best.col);
       this.popups.add(clamp(p.x, 60, WIDE - 60), p.y, `+${gain}`, INK, 26 + Math.min(20, group.length + loose.length * 2));
       if (loose.length > 5) this.shake.add(10);
-      this.colors = this.popped > 160 ? 6 : this.popped > 60 ? 5 : 4;
+      this.colors = this.popped > 160 || this.mode('seis-sabores') ? 6 : this.popped > 60 ? 5 : 4;
       // Vaciar la máquina tiene premio y trae más chicles.
       if (this.hive.flat().filter((cell) => cell >= 0).length < 8) {
         this.score += 200;
@@ -198,7 +207,7 @@ export class FabricaDeChiclesScene extends BaseScene {
   }
 
   override hud() {
-    return [...this.scoreHud(), { label: 'Fallos', value: `${this.misses}/5`, hot: this.misses === 4 }, ...(this.streak > 1 ? [{ label: 'Racha', value: `×${Math.min(5, this.streak)}`, hot: true }] : [])];
+    return [...this.scoreHud(), this.mode('prensa') ? { label: 'Prensa', value: `${Math.max(0, Math.ceil(this.press))} s`, hot: this.press < 3 } : { label: 'Fallos', value: `${this.misses}/5`, hot: this.misses === 4 }, ...(this.streak > 1 ? [{ label: 'Racha', value: `×${Math.min(5, this.streak)}`, hot: true }] : [])];
   }
 
   protected draw(ctx: CanvasRenderingContext2D, { width, height }: View) {

@@ -34,7 +34,7 @@ export class BotarinScene implements Scene {
 
   constructor(api: SceneApi) {
     this.api = api;
-    this.sim = new BotarinSim(api.seed);
+    this.sim = new BotarinSim(api.seed, api.variant === 'erizos');
     this.shake = new Shake(!api.reducedMotion);
   }
 

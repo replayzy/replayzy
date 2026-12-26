@@ -27,4 +27,8 @@ export default defineGame({
     touch: [{ input: 'Desliza el dedo', action: 'Moverse' }, { input: 'Toca una casilla', action: 'Ir hasta allí' }],
   },
   score: { label: 'Estrellas', order: 'desc', format: 'points' },
+  awards: {
+    stars: [[6, 'Primera caja'], [18, 'Espalda de acero'], [30, 'Casa puesta']],
+    party: 'Sofá ganado', daily: 'Furgoneta al día',
+  },
 });

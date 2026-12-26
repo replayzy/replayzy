@@ -27,4 +27,12 @@ export default defineGame({
     touch: [{ input: 'Toca o mantén', action: 'Saltar y doble salto' }],
   },
   score: { label: 'Puntos', order: 'desc', format: 'points' },
+  variants: [
+    { id: 'gato-viejo', name: 'Gato viejo', hint: 'Sin doble salto.' },
+    { id: 'sardinada', name: 'Sardinada', hint: 'Un minuto y solo cuentan las sardinas.', limit: 60 },
+  ],
+  awards: {
+    score: [[100, 'Gato callejero'], [300, 'Gato con botas'], [700, 'Sombra del atardecer']],
+    party: 'Jefe del tejado', daily: 'Ronda nocturna',
+  },
 });

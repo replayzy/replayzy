@@ -27,4 +27,12 @@ export default defineGame({
     touch: [{ input: 'Arrastra', action: 'Mover el anzuelo' }],
   },
   score: { label: 'Botín', order: 'desc', format: 'points' },
+  variants: [
+    { id: 'un-lance', name: 'Un solo lance', hint: 'Todo a una: la pesca vale el triple.' },
+    { id: 'aguas-bravas', name: 'Aguas bravas', hint: 'Los peces van como locos y valen el doble.' },
+  ],
+  awards: {
+    score: [[150, 'Buena mano'], [500, 'Lobo de mar'], [1200, 'El viejo y el mar']],
+    party: 'La captura del día', daily: 'A pescar cada mañana',
+  },
 });

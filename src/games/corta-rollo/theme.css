@@ -10,6 +10,7 @@
   --kit-radius: 3px;
 
   & .kit-play { clip-path: polygon(0 0, 100% 0, 94% 100%, 4% 100%); padding-inline: 48px; border: 0; }
+  & .kit-play--party { box-shadow: inset 0 0 0 3px currentColor; }
   & .kit-round { border-radius: 50%; background: #fffaf0; }
   & .kit-hud dd { font-size: 1rem; }
   & .kit-title { font-size: 1.8rem; }

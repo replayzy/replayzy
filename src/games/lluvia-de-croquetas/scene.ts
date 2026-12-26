@@ -62,17 +62,19 @@ export class LluviaDeCroquetasScene extends BaseScene {
     else if (this.goal !== null) this.x += clamp(this.goal - this.x, -1100 * slow * dt, 1100 * slow * dt);
     this.x = clamp(this.x, 46, this.wide - 46);
     this.lean = damp(this.lean, clamp((this.x - before) / dt / 2400, -0.22, 0.22), 9, dt);
-    const hard = clamp(this.time / 90, 0, 1);
+    const hard = this.mode('dia-de-fiesta') ? clamp(0.5 + this.time / 120, 0, 1) : clamp(this.time / 90, 0, 1);
+    const gold = this.mode('dia-de-fiesta') ? 0.3 : 0.05;
+    const angry = this.mode('abuela-enfadada') ? 0.42 : 0.07 + hard * 0.2;
     this.granny = damp(this.granny, 0.5 + Math.sin(this.time * 0.9) * 0.38, 3, dt);
     this.next -= dt;
     if (this.next <= 0) {
       const roll = this.rng();
-      const kind: Kind = roll < 0.05 ? 'golden' : roll < 0.05 + 0.07 + hard * 0.2 ? (this.rng() < 0.55 ? 'shoe' : 'cactus') : roll > 0.95 && this.lives < 3 ? 'cloth' : 'croqueta';
+      const kind: Kind = roll < gold ? 'golden' : roll < gold + angry ? (this.rng() < 0.55 ? 'shoe' : 'cactus') : roll > 0.95 && this.lives < 3 ? 'cloth' : 'croqueta';
       const last = this.drops.at(-1);
       // Nunca más lejos de lo que da tiempo a correr.
       const x = clamp((last?.x ?? this.wide / 2) + between(this.rng, -1, 1) * (150 + hard * 130), 40, this.wide - 40);
       this.drops.push({ x, y: 70, vy: 60 + hard * 70, kind, spin: between(this.rng, -4, 4), angle: 0 });
-      this.next = 1.02 - hard * 0.5 + this.rng() * 0.25;
+      this.next = (1.02 - hard * 0.5 + this.rng() * 0.25) * (this.mode('abuela-enfadada') ? 0.75 : 1);
     }
     const { floor } = this.fit();
     const plate = floor - 96 - Math.min(this.pile, 8) * 5;

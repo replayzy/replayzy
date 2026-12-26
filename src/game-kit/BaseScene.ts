@@ -72,6 +72,11 @@ export abstract class BaseScene implements Scene {
     this.inbox.push(move);
   }
 
+  /** ¿Se juega a este modo propio del juego? */
+  protected mode(id: string): boolean {
+    return this.api.variant === id;
+  }
+
   /** ¿Puede mover este bando quien está delante de la pantalla? Contra la máquina, siempre es el 1. */
   protected mine(side: Side): boolean {
     const { versus } = this.api;

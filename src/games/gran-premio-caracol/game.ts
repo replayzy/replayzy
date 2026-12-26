@@ -27,4 +27,8 @@ export default defineGame({
     touch: [{ input: 'Mantén el dedo', action: 'Estirarse' }, { input: 'Suelta', action: 'Dar el tirón' }],
   },
   score: { label: 'Estrellas', order: 'desc', format: 'points' },
+  awards: {
+    stars: [[6, 'Baba veloz'], [11, 'Concha de plata'], [18, 'Gran premio']],
+    party: 'Foto finish', daily: 'Entrenamiento lento',
+  },
 });

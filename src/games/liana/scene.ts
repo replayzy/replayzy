@@ -34,10 +34,10 @@ export class LianaScene extends BaseScene {
   private grow(until: number) {
     while (this.hooks.at(-1)!.x < until) {
       const last = this.hooks.at(-1)!;
-      const hard = clamp(last.x / 16000, 0, 1);
+      const hard = this.mode('lianas-escasas') ? 0.9 : clamp(last.x / 16000, 0, 1);
       const x = last.x + between(this.rng, 230 + hard * 50, 300 + hard * 80);
       this.hooks.push({ x, y: -330 + between(this.rng, -40, 50), rope: 0, used: false });
-      if (this.rng() < 0.7) this.fruits.push({ x: x - 130, y: between(this.rng, -150, 40), taken: false });
+      if (this.mode('macedonia') || this.rng() < 0.7) this.fruits.push({ x: x - 130, y: between(this.rng, -150, 40), taken: false });
     }
   }
 
@@ -122,7 +122,7 @@ export class LianaScene extends BaseScene {
       this.api.play('coin', 0.9 + (this.fruit % 7) * 0.07);
       this.particles.burst(fruit.x, fruit.y, { count: 10, color: ['#e2492f', '#f7c46c'], speed: 180, size: 6 });
     }
-    this.score = Math.max(this.score, Math.max(0, Math.floor(this.x / METER)) + this.fruit * 5);
+    this.score = Math.max(this.score, this.mode('macedonia') ? this.fruit : Math.max(0, Math.floor(this.x / METER)) + this.fruit * 5);
     if (this.y < 320) return;
     this.particles.burst(this.x, 260, { count: 26, color: ['#8fd3c4', '#fff'], speed: 320, size: 8 });
     this.api.play('hit', 0.7);

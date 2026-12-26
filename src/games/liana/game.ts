@@ -27,4 +27,12 @@ export default defineGame({
     touch: [{ input: 'Mantén', action: 'Agarrarse' }, { input: 'Suelta', action: 'Saltar' }],
   },
   score: { label: 'Puntos', order: 'desc', format: 'points' },
+  variants: [
+    { id: 'lianas-escasas', name: 'Lianas escasas', hint: 'Cada salto, al límite.' },
+    { id: 'macedonia', name: 'Macedonia', hint: 'Un minuto y solo cuenta la fruta.', limit: 60 },
+  ],
+  awards: {
+    score: [[50, 'Perezosa despierta'], [150, 'Reina de la selva'], [400, 'Sin tocar el agua']],
+    party: 'Mono de feria', daily: 'Siesta aplazada',
+  },
 });

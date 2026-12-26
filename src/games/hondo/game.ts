@@ -27,4 +27,12 @@ export default defineGame({
     touch: [{ input: 'Mantén', action: 'Subir' }, { input: 'Suelta', action: 'Bajar' }],
   },
   score: { label: 'Puntos', order: 'desc', format: 'points' },
+  variants: [
+    { id: 'a-pulmon', name: 'A pulmón', hint: 'El aire dura siete segundos. Busca los tanques.' },
+    { id: 'medusas', name: 'Banco de medusas', hint: 'Medusas por todas partes y perlas al triple.' },
+  ],
+  awards: {
+    score: [[80, 'Primera inmersión'], [250, 'Capitán'], [600, 'Donde no llega la luz']],
+    party: 'Tesoro compartido', daily: 'Marea diaria',
+  },
 });

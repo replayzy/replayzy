@@ -27,4 +27,8 @@ export default defineGame({
     touch: [{ input: 'Toca o arrastra', action: 'Colocar teselas' }],
   },
   score: { label: 'Estrellas', order: 'desc', format: 'points' },
+  awards: {
+    stars: [[6, 'Primer mosaico'], [22, 'Artesano romano'], [36, 'Villa completa']],
+    party: 'Ave, César', daily: 'Tesela diaria',
+  },
 });

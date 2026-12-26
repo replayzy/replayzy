@@ -28,4 +28,8 @@ export default defineGame({
     touch: [{ input: 'Arrastra y suelta', action: 'Tirar una chapa' }],
   },
   score: { label: 'Estrellas', order: 'desc', format: 'points' },
+  awards: {
+    stars: [[5, 'Chapa suelta'], [9, 'Titular del barrio'], [15, 'Balón de oro']],
+    party: 'Campeón del bar', daily: 'Partido de cada tarde',
+  },
 });

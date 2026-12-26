@@ -27,4 +27,8 @@ export default defineGame({
     touch: [{ input: 'Arrastra', action: 'Mover el barco' }, { input: 'Suelta', action: 'Lanzar' }],
   },
   score: { label: 'Estrellas', order: 'desc', format: 'points' },
+  awards: {
+    stars: [[6, 'Primera grieta'], [14, 'Capitán polar'], [24, 'Paso del Noroeste']],
+    party: 'Oso con medalla', daily: 'Parte del tiempo',
+  },
 });

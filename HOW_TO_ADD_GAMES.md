@@ -86,6 +86,15 @@ export class GameScene implements Scene {
 
 `BaseScene` ya trae el reloj (`time`), los puntos, las partículas, la sacudida y el final (`end`). Tú escribes `step` (mover) y `draw` (dibujar). Para tableros, `fitBoard` calcula el tamaño de la casilla y qué casilla se ha tocado.
 
+### Party, modos y logros
+
+La Party funciona sin tocar nada: todos reciben la misma semilla y se comparan las marcas. Por eso no uses `Math.random()`, solo `this.rng`. Lo demás es opcional, y es lo que hace que un juego se sienta completo:
+
+- **Modos propios.** En `game.ts`, `variants: [{ id, name, hint }]`. En la escena, `this.mode('id')` dice si se está jugando a ese. Con `speed` y `limit` (segundos) hay modos sin escribir código. Cada uno tiene su récord. No cambies el `id` después de publicar.
+- **Logros.** `awards`, con tres marcas en `score` o en `stars`, de fácil a difícil, y los nombres de ganar una Party y de jugar tres días el reto del día.
+- **Rivales a la vista.** En juegos de recorrido, `ghost()` devuelve dónde estás y `this.api.rivals()` dónde van los demás; píntalos con `rivalFace`.
+- **Duelo en el mismo tablero.** `versus: true` en `game.ts`. Mueve solo si `this.mine(bando)`, manda la jugada con `this.sendMove(jugada)` y aplícala cuando llegue por `this.nextMove()`, comprobando que sea válida. Las dos pantallas pueden medir distinto: no mandes píxeles. `src/games/versus.test.ts` comprueba que las dos acaban igual.
+
 ### Con tu propio motor
 
 `index.tsx` puede exportar cualquier componente de React. Recibe `{ game, session }`. Llama a `session.start()` al empezar cada partida y a `session.submit(puntos)` al acabar. No uses `localStorage` directamente: guarda con `session.writeSave(datos)` y lee con `session.readSave()`. El contrato completo está en `src/platform/session/types.ts`.

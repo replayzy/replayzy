@@ -32,8 +32,9 @@ export class BuzonExpressScene extends BaseScene {
 
   constructor(...args: ConstructorParameters<typeof BaseScene>) {
     super(...args);
-    const [a, b] = this.deal(2);
-    this.boxes = { left: a!, right: b! };
+    const three = this.mode('tres-buzones');
+    const [a, b, c] = this.deal(three ? 3 : 2);
+    this.boxes = { left: a!, right: b!, ...(three ? { up: c! } : {}) };
     while (this.letters.length < 4) this.letters.push(this.write());
   }
 
@@ -86,7 +87,7 @@ export class BuzonExpressScene extends BaseScene {
       this.bestStreak = Math.max(this.bestStreak, this.streak);
       const bonus = Math.min(5, 1 + Math.floor(this.streak / 8));
       this.score += bonus;
-      this.fuel = Math.min(1, this.fuel + 0.085);
+      this.fuel = Math.min(1, this.fuel + (this.mode('reparto-urgente') ? 0.13 : 0.085));
       this.api.play('tap', 1 + Math.min(this.streak, 16) * 0.04);
       if (this.streak % 8 === 0) {
         this.popups.add(width / 2, height * 0.42, `¡Racha! ×${bonus}`, RED, 34);
@@ -100,8 +101,8 @@ export class BuzonExpressScene extends BaseScene {
       this.popups.add(width / 2, height * 0.42, '¡Devuelta!', RED, 34);
     }
     // Los buzones cambian de sello cada quince cartas.
-    if (this.sorted > 0 && ok && this.sorted % 15 === 0) {
-      const three = this.sorted >= 30;
+    if (this.sorted > 0 && ok && this.sorted % (this.mode('tres-buzones') ? 10 : 15) === 0) {
+      const three = this.sorted >= 30 || this.mode('tres-buzones');
       const [a, b, c] = this.deal(three ? 3 : 2);
       this.boxes = { left: a!, right: b!, ...(three ? { up: c! } : {}) };
       this.letters = [];
@@ -113,7 +114,7 @@ export class BuzonExpressScene extends BaseScene {
   }
 
   protected step(dt: number) {
-    this.fuel -= dt * (0.075 + Math.min(this.sorted, 150) * 0.0011);
+    this.fuel -= dt * (this.mode('reparto-urgente') ? 2 : 1) * (0.075 + Math.min(this.sorted, 150) * 0.0011);
     this.slot = damp(this.slot, 0, 12, dt);
     for (const side of ['left', 'right', 'up'] as const) this.wobble[side] = damp(this.wobble[side], 0, 5, dt);
     for (const item of this.flying) item.t += dt * 4.2;

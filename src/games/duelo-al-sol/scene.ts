@@ -19,7 +19,7 @@ export class DueloAlSolScene extends BaseScene {
   private limit = 1;
   private sign: Sign | null = null;
   private signs: { at: number; sign: Sign }[] = [];
-  private lives = 3;
+  private lives = this.mode('un-tiro') ? 1 : 3;
   private round = 0;
   private rival!: Rival;
   private outcome: 'won' | 'lost' | 'early' | null = null;
@@ -36,7 +36,7 @@ export class DueloAlSolScene extends BaseScene {
     this.rival = {
       name: NAMES[this.round % NAMES.length]!, hat: Math.floor(rng() * 4), face: pick(rng, ['#e8b088', '#c98658', '#f1c7a0', '#9c623f']),
       shirt: pick(rng, ['#2f6f73', '#b5472a', '#6b4a7c', '#4f6b2e']), beard: Math.floor(rng() * 4),
-      time: Math.max(0.3, 0.95 * 0.93 ** this.round),
+      time: Math.max(0.3, 0.95 * 0.93 ** (this.round + (this.mode('un-tiro') ? 3 : 0))),
     };
     this.phase = 'enter';
     this.clock = 0;
@@ -51,7 +51,8 @@ export class DueloAlSolScene extends BaseScene {
     this.signs = [];
     let when = between(this.rng, 1.1, 2.6);
     // Carteles de despiste: no son la tarta.
-    for (let i = 0; i < 2 && this.round > 1 && this.rng() < 0.55; i++) {
+    const liars = this.mode('farsantes');
+    for (let i = 0; i < (liars ? 4 : 2) && (liars || this.round > 1) && this.rng() < (liars ? 0.8 : 0.55); i++) {
       this.signs.push({ at: when, sign: pick(this.rng, DECOYS) });
       when += between(this.rng, 0.9, 1.9);
     }

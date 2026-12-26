@@ -35,7 +35,8 @@ npm run dev
 | Los 50 juegos, en ordenador y táctil | Con las cuentas apagadas: lista de amigos, presencia, solicitudes y sus marcas |
 | Buscador, categorías, juego del día y recomendaciones | |
 | Favoritos, récords, recientes y perfil | |
-| Retos por enlace | |
+| Retos por enlace, reto del día, logros y modos propios de cada juego | |
+| Party: partidas entre personas, en línea o en el mismo dispositivo | |
 | Cuentas, amigos y progreso en la nube, al activar `VITE_ACCOUNTS=on` | |
 
 Matices:
@@ -44,7 +45,8 @@ Matices:
 - **Los retos viajan en la URL**, así que se pueden editar a mano. Valen para picarse, no para un ranking oficial.
 - **Sin cuenta, el perfil vive en `localStorage`.** Con cuenta se sincroniza entre dispositivos.
 - **Las marcas de los amigos no se comprueban en el servidor.** Alguien con conocimientos podría falsear las suyas.
-- **Las salas** tienen protocolo y tests en memoria, pero ninguna pantalla las usa todavía.
+- **Las salas de Party viven en la memoria del servidor.** Si se reinicia, se pierden las que estén abiertas. En el plan gratis de Render, la primera sala tras un rato sin uso tarda hasta un minuto en abrirse.
+- **En una Party cada navegador cuenta sus puntos.** Vale para jugar con conocidos, no para un torneo.
 
 ## Estructura
 
@@ -59,12 +61,12 @@ src/
     account/      Sesión y sincronización del progreso.
     challenge/    Retos por enlace.
     social/       Contrato de Friends, versión real y demostración.
-    multiplayer/  Salas, códigos y mensajes.
+    multiplayer/  Party: reglas, códigos, mensajes y conexión.
     seo/          Títulos, metadatos y datos estructurados.
   components/  Interfaz reutilizable.
   pages/       Una por ruta.
   styles/      CSS por zonas; los colores están en base.css.
-server/        API de cuentas y amigos.
+server/        API de cuentas y amigos, y salas de Party.
 scripts/       Prerender, servidor de prueba y generador de juegos.
 ```
 

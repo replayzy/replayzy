@@ -27,4 +27,8 @@ export default defineGame({
     touch: [{ input: 'Arrastra el dedo', action: 'Dibujar' }],
   },
   score: { label: 'Estrellas', order: 'desc', format: 'points' },
+  awards: {
+    stars: [[6, 'Primera estrella'], [22, 'Astrónomo'], [36, 'El cielo entero']],
+    party: 'Estrella fugaz', daily: 'Tres noches claras',
+  },
 });

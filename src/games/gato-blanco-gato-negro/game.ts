@@ -28,4 +28,8 @@ export default defineGame({
     touch: [{ input: 'Toca una huella', action: 'Colocar un gato' }],
   },
   score: { label: 'Estrellas', order: 'desc', format: 'points' },
+  awards: {
+    stars: [[6, 'Bigotes'], [11, 'Siete vidas'], [18, 'Todos los gatos']],
+    party: 'La noche es tuya', daily: 'Ronda de tejados',
+  },
 });

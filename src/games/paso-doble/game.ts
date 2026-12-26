@@ -33,4 +33,8 @@ export default defineGame({
     ],
   },
   score: { label: 'Estrellas', order: 'desc', format: 'stars' },
+  awards: {
+    stars: [[6, 'Primer salto'], [18, 'Dos caras'], [30, 'Los dos mundos']],
+    party: 'El último baile', daily: 'Paso diario',
+  },
 });

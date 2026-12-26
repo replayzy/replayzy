@@ -48,7 +48,9 @@
 
 /* Modos: chapas pequeñas */
 .kit-modes { display: flex; flex-wrap: wrap; gap: 7px; max-width: 100%; }
-.kit-mode { min-height: 44px; padding: 4px 14px; border: 3px solid var(--kit-line); border-radius: var(--kit-radius); background: var(--paper); color: var(--ink); font-weight: 700; line-height: 1.1; }
+@container (max-width: 640px) { .kit-modes { justify-content: center; } }
+@container (max-height: 400px) { .kit-modes { flex: none; flex-wrap: nowrap; overflow: auto hidden; scrollbar-width: none; } }
+.kit-mode { flex: none; min-height: 44px; padding: 4px 14px; border: 3px solid var(--kit-line); border-radius: var(--kit-radius); background: var(--paper); color: var(--ink); font-weight: 700; line-height: 1.1; }
 .kit-mode[aria-pressed='true'] { background: var(--ink); color: var(--paper); }
 
 /* Durante la ronda */

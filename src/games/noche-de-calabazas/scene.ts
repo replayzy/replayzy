@@ -45,18 +45,18 @@ export class NocheDeCalabazasScene extends BaseScene {
   private foes: Foe[] = [];
   private shots: Shot[] = [];
   private gems: Gem[] = [];
-  private clock = 0;
+  private clock = this.mode('madrugada') ? 70 : 0;
   private next = 1;
   private wait = 0.4;
-  private xp = 0;
+  private xp = this.mode('madrugada') ? 33 : 0;
   private level = 1;
   private down = 0;
   private stick: { x: number; y: number; dx: number; dy: number } | null = null;
-  private readonly powers: Record<Power, number> = { candy: 0, speed: 0, broom: 0, lantern: 0, boots: 0, sour: 0, magnet: 0, heart: 0 };
+  private readonly powers: Record<Power, number> = { candy: 0, speed: 0, broom: this.mode('escobas') ? 2 : 0, lantern: 0, boots: 0, sour: 0, magnet: 0, heart: 0 };
   private choices: Power[] = [];
   private pick = 0;
   private lamp = 0;
-  private kings = 0;
+  private kings = this.mode('madrugada') ? 1 : 0;
   private tick = 0;
 
   constructor(api: SceneApi) {
@@ -187,7 +187,7 @@ export class NocheDeCalabazasScene extends BaseScene {
 
   private attack(dt: number) {
     this.wait -= dt;
-    if (this.wait <= 0) {
+    if (this.wait <= 0 && !this.mode('escobas')) {
       const near = this.foes.map((foe) => ({ foe, d: Math.hypot(foe.x - this.x, foe.y - this.y) })).filter(({ d }) => d < 380).toSorted((a, b) => a.d - b.d);
       const count = 1 + this.powers.candy;
       if (near.length > 0) {

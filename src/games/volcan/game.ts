@@ -27,4 +27,12 @@ export default defineGame({
     touch: [{ input: 'Lado izquierdo o derecho', action: 'Mover esa pala' }],
   },
   score: { label: 'Puntos', order: 'desc', format: 'points' },
+  variants: [
+    { id: 'erupcion-eterna', name: 'Erupción eterna', hint: 'Una sola bola y todo vale el doble.' },
+    { id: 'lluvia-de-ceniza', name: 'Lluvia de ceniza', hint: 'La bola flota: pesa la mitad.' },
+  ],
+  awards: {
+    score: [[1000, 'Primeras chispas'], [5000, 'Bola de fuego'], [20000, 'Dios del volcán']],
+    party: 'Ofrenda aceptada', daily: 'Humo cada día',
+  },
 });

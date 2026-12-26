@@ -27,4 +27,8 @@ export default defineGame({
     touch: [{ input: 'Toca una ventana', action: 'Llamar' }],
   },
   score: { label: 'Estrellas', order: 'desc', format: 'points' },
+  awards: {
+    stars: [[6, 'Buenas noches'], [22, 'Presidente de escalera'], [36, 'Silencio total']],
+    party: 'Junta ganada', daily: 'Ronda del portero',
+  },
 });

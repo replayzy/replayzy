@@ -9,6 +9,7 @@ type SceneClass = new (api: SceneApi) => Scene;
 const scenes = import.meta.glob<Record<string, SceneClass>>('./*/scene.ts', { eager: true });
 const levels = import.meta.glob<{ LEVELS?: readonly { id: string }[] }>('./*/levels.ts', { eager: true });
 const tracks = import.meta.glob<{ TRACKS?: readonly { id: string }[] }>('./*/tracks.ts', { eager: true });
+const variants = import.meta.glob<{ default: { variants?: { id: string }[] } }>('./*/game.ts', { eager: true });
 const ACTIONS = ['left', 'right', 'up', 'down', 'jump', 'fire', 'tap', 'launch', 'brake', 'flip', 'a', 'b', 'c', 'd'];
 const SECONDS = 45;
 
@@ -23,9 +24,11 @@ describe('partidas al azar', () => {
     const Scene = Object.entries(module).find(([name]) => name.endsWith('Scene'))![1];
     const ids = levels[`./${folder}/levels.ts`]?.LEVELS ?? tracks[`./${folder}/tracks.ts`]?.TRACKS ?? [{ id: '' }];
     it(folder, () => {
-      for (const [n, { id }] of [ids[0]!, ids.at(-1)!].entries()) {
-        const view = n ? { width: 500, height: 800, top: 70, bottom: 110 } : { width: 900, height: 600, top: 60, bottom: 0 };
-        const { api, held, results } = fakeApi({ level: id, seed: 7 + n, view, best: 5 });
+      const modes = variants[`./${folder}/game.ts`]!.default.variants ?? [];
+      const runs = [{ id: ids[0]!.id, variant: null }, { id: ids.at(-1)!.id, variant: null }, ...modes.map((mode) => ({ id: '', variant: mode.id }))];
+      for (const [n, { id, variant }] of runs.entries()) {
+        const view = n % 2 ? { width: 500, height: 800, top: 70, bottom: 110 } : { width: 900, height: 600, top: 60, bottom: 0 };
+        const { api, held, results } = fakeApi({ level: id, seed: 7 + n, view, best: 5, ...(variant ? { variant } : {}) });
         const scene = new Scene(api);
         const rng = createRng(99 + n);
         const ctx = fakeContext();
@@ -40,7 +43,7 @@ describe('partidas al azar', () => {
             const type = pressed ? (rng() < 0.5 ? 'move' : 'up') : rng() < 0.6 ? 'down' : 'move';
             if (type === 'down') pressed = true;
             if (type === 'up') pressed = false;
-            scene.onPointer?.({ type, x: rng() * view.width, y: rng() * view.height, touch: n === 1 });
+            scene.onPointer?.({ type, x: rng() * view.width, y: rng() * view.height, touch: n % 2 === 1 });
           }
           scene.update(STEP);
           if (i % 60 === 0) {

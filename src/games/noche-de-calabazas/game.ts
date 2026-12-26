@@ -27,4 +27,12 @@ export default defineGame({
     touch: [{ input: 'Arrastra', action: 'Moverse' }, { input: 'Toca', action: 'Elegir mejora' }],
   },
   score: { label: 'Puntos', order: 'desc', format: 'points' },
+  variants: [
+    { id: 'madrugada', name: 'De madrugada', hint: 'Empiezas a mitad de noche, con tres mejoras.' },
+    { id: 'escobas', name: 'Noche de escobas', hint: 'Sin caramelos: dos escobas y mucho baile.' },
+  ],
+  awards: {
+    score: [[60, 'Truco'], [200, 'Trato'], [450, 'Hasta el amanecer']],
+    party: 'Disfraz ganador', daily: 'Tres noches de octubre',
+  },
 });

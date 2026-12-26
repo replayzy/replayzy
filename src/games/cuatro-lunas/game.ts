@@ -28,4 +28,8 @@ export default defineGame({
     touch: [{ input: 'Toca una columna', action: 'Soltar tu sol' }],
   },
   score: { label: 'Estrellas', order: 'desc', format: 'points' },
+  awards: {
+    stars: [[6, 'Luna nueva'], [11, 'Media luna'], [18, 'Luna llena']],
+    party: 'Eclipse total', daily: 'Horóscopo diario',
+  },
 });

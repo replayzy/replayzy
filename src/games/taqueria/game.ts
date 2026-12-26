@@ -27,4 +27,12 @@ export default defineGame({
     touch: [{ input: 'Toca', action: 'Ingredientes y clientes' }],
   },
   score: { label: 'Pesos', order: 'desc', format: 'points' },
+  variants: [
+    { id: 'de-memoria', name: 'De memoria', hint: 'Las comandas se borran a los pocos segundos.' },
+    { id: 'dia-de-feria', name: 'Día de feria', hint: 'La cola no para ni un momento.' },
+  ],
+  awards: {
+    score: [[120, 'Primer turno'], [260, 'Con todo y salsa'], [450, 'La mejor del barrio']],
+    party: 'Taco de oro', daily: 'Cliente de siempre',
+  },
 });

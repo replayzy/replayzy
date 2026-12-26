@@ -38,7 +38,7 @@ export class GatoDeAzoteaScene extends BaseScene {
     for (let last = this.roofs.at(-1)!; last.x + last.w < until; last = this.roofs.at(-1)!) {
       const hard = clamp(last.x / 22_000, 0, 1);
       const rise = between(this.rng, -70, 80);
-      const gap = between(this.rng, 90, 170 + hard * 90) - Math.max(0, -rise) * 0.5;
+      const gap = between(this.rng, 90, 170 + hard * (this.mode('gato-viejo') ? 20 : 90)) - Math.max(0, -rise) * 0.5;
       const y = clamp(last.y + rise, -130, 110);
       const w = between(this.rng, 420, 820 - hard * 220);
       const x = last.x + last.w + gap;
@@ -46,7 +46,7 @@ export class GatoDeAzoteaScene extends BaseScene {
       // Los obstáculos dejan siempre sitio para caer y volver a saltar.
       for (let px = 230; px < w - 130; px += between(this.rng, 300, 460)) if (this.rng() < 0.45 + hard * 0.35) roof.props.push({ x: px, h: between(this.rng, 34, 58 + hard * 18), kind: this.rng() < 0.7 ? 'chimney' : 'aerial' });
       this.roofs.push(roof);
-      const arc = this.rng() < 0.6;
+      const arc = this.rng() < (this.mode('sardinada') ? 1 : 0.6);
       if (arc) for (let i = 0; i < 4; i++) this.fish.push({ x: x - gap + (i + 0.5) * (gap / 4), y: Math.min(y, last.y) - 88 - Math.sin(((i + 0.5) / 4) * Math.PI) * 52, taken: false });
       else for (const prop of roof.props.slice(0, 1)) this.fish.push({ x: x + prop.x, y: y - prop.h - 92, taken: false });
       if (this.rng() < 0.5) for (let i = 0; i < 3; i++) this.doves.push({ x: x + w * 0.4 + i * 26, y, fly: 0 });
@@ -78,7 +78,7 @@ export class GatoDeAzoteaScene extends BaseScene {
     this.x += this.speed * dt;
     this.buffer -= dt;
     this.coyote -= dt;
-    if (this.buffer > 0 && (this.coyote > 0 || this.jumps === 1)) {
+    if (this.buffer > 0 && (this.coyote > 0 || (this.jumps === 1 && !this.mode('gato-viejo')))) {
       const second = this.coyote <= 0;
       this.jumps = second ? 2 : 1;
       this.vy = second ? -650 : -700;
@@ -122,7 +122,7 @@ export class GatoDeAzoteaScene extends BaseScene {
       this.particles.burst(fish.x, fish.y, { count: 8, color: LIGHT, speed: 150, size: 5 });
     }
     for (const dove of this.doves) if (dove.fly > 0 || dove.x - this.x < 170) dove.fly += dt;
-    this.score = Math.floor(this.x / METER) + this.eaten * 4;
+    this.score = this.mode('sardinada') ? this.eaten : Math.floor(this.x / METER) + this.eaten * 4;
     this.grow(this.x + 2600);
     this.roofs = this.roofs.filter((item) => item.x + item.w > this.x - 900);
     this.fish = this.fish.filter((item) => item.x > this.x - 900);

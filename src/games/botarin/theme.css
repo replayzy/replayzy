@@ -17,6 +17,7 @@
   & .kit-hud [data-hot] { background: linear-gradient(transparent 45%, #ffe27a 0 92%, transparent 0); }
   & .kit-hud__button { border-radius: 50% 44% 52% 46%; }
   & .kit-play { padding-inline: 46px; border-radius: var(--scribble); background: #2f6fd0; border-color: var(--ink); font-size: 2.3rem; transform: rotate(-2deg); }
+  & .kit-play--party { background: var(--paper); color: var(--ink); }
   & .kit-play:hover { transform: rotate(2deg) scale(1.06); }
   & .kit-round { border-radius: 48% 52% 45% 55%; }
   & .kit-panel { overflow: visible auto; border-width: 3px; border-radius: 4px; background: linear-gradient(90deg, transparent 38px, #f59aa8 38px 40px, transparent 40px), repeating-linear-gradient(transparent 0 31px, #cfe3f2 31px 32px), #fdf9ec; box-shadow: 8px 10px 0 rgb(39 51 107 / .25); rotate: -1deg; padding-left: 58px; }

@@ -64,7 +64,7 @@ export class Autopista84Scene extends BaseScene {
   }
 
   protected step(dt: number) {
-    const top = 62 + Math.min(this.stage, 8) * 2.5;
+    const top = (this.mode('libre') ? 76 : 62) + Math.min(this.stage, 8) * 2.5;
     const held = Number(this.api.isHeld('right')) - Number(this.api.isHeld('left'));
     const turn = held || (this.aim === null ? 0 : clamp(this.aim * 3.2, -1, 1));
     this.turn = damp(this.turn, turn, 9, dt);
@@ -81,7 +81,7 @@ export class Autopista84Scene extends BaseScene {
     if (off && Math.floor(this.time * 14) % 2 === 0) this.shake.add(1.2);
     this.traffic(dt);
     this.clock -= dt;
-    this.score = Math.floor(this.z) + this.overtakes * 50;
+    this.score = Math.floor(this.z) + this.overtakes * (this.mode('hora-punta') ? 100 : 50);
     if (this.z > this.stage * STAGE) {
       this.stage += 1;
       const extra = Math.max(17.5, 24 - this.stage * 0.8);
@@ -99,10 +99,10 @@ export class Autopista84Scene extends BaseScene {
   }
 
   private traffic(dt: number) {
-    if (this.z + 360 > this.nextCar) {
+    if (!this.mode('libre') && this.z + 360 > this.nextCar) {
       const lane = Math.floor(this.rng() * 3) - 1;
       this.cars.push({ z: this.nextCar + 40, x: lane * 0.62, speed: 24 + this.rng() * 16, color: STRIPES[Math.floor(this.rng() * 5)]!, kind: Math.floor(this.rng() * 3), passed: false });
-      this.nextCar += 70 + this.rng() * 90 - Math.min(this.stage * 5, 35);
+      this.nextCar += (70 + this.rng() * 90 - Math.min(this.stage * 5, 35)) * (this.mode('hora-punta') ? 0.5 : 1);
     }
     for (const car of this.cars) {
       car.z += car.speed * dt;

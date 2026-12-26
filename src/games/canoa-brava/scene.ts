@@ -29,7 +29,7 @@ export class CanoaBravaScene extends BaseScene {
   }
 
   private get speed() {
-    return 210 + Math.min(this.distance / 90, 230);
+    return (this.mode('rapidos') ? 340 : 210) + Math.min(this.distance / 90, 230);
   }
 
   /** El cauce se retuerce más cuanto más abajo. */
@@ -67,7 +67,7 @@ export class CanoaBravaScene extends BaseScene {
           thing('rock', gap + side * (56 + r + this.rng() * Math.max(0, room - r * 2)), r);
         }
       }
-      if (this.rng() < 0.45) thing('fish', gap, 16);
+      if (this.rng() < (this.mode('truchas') ? 0.95 : 0.45)) thing('fish', gap, 16);
     }
     this.next += between(this.rng, 150, 215) + this.speed * 0.12;
   }
@@ -108,7 +108,7 @@ export class CanoaBravaScene extends BaseScene {
       } else this.hit(thing.kind === 'rock' ? 'Mira lejos: las rocas se ven venir.' : 'Los troncos rebotan de orilla a orilla.');
     }
     this.things = this.things.filter((thing) => thing.d > this.distance - 300);
-    this.score = Math.floor(this.distance / METER) + this.fish * 10;
+    this.score = (this.mode('truchas') ? 0 : Math.floor(this.distance / METER)) + this.fish * 10;
   }
 
   private hit(detail: string) {

@@ -27,4 +27,8 @@ export default defineGame({
     touch: [{ input: 'Toca un tubo', action: 'Girarlo' }],
   },
   score: { label: 'Estrellas', order: 'desc', format: 'points' },
+  awards: {
+    stars: [[6, 'Llave de paso'], [22, 'Fontanera de guardia'], [36, 'Ni una gota']],
+    party: 'Agua va', daily: 'Revisión diaria',
+  },
 });

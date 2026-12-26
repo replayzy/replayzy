@@ -29,7 +29,7 @@ export class CabezaAbajoScene extends BaseScene {
   private side = false;
   private turn = 0;
   private blink = 0;
-  private lives = 3;
+  private lives = this.mode('funambulo') ? 1 : 3;
   private flips = 0;
 
   constructor(api: SceneApi) {
@@ -41,13 +41,13 @@ export class CabezaAbajoScene extends BaseScene {
     while (this.next < until) {
       const hard = clamp(this.next / 20_000, 0, 1);
       // Casi siempre alterna de lado: el pasillo contrario queda libre.
-      this.side = this.rng() < 0.72 ? !this.side : this.side;
+      this.side = this.rng() < (this.mode('funambulo') ? 0.95 : 0.72) ? !this.side : this.side;
       const kinds: Kind[] = this.side ? ['spikes', 'lamp', 'pit'] : ['spikes', 'table', 'pit', 'clock'];
       const kind = kinds[Math.floor(this.rng() * kinds.length)]!;
       const w = kind === 'pit' ? between(this.rng, 120, 190 + hard * 90) : kind === 'spikes' ? 40 * (1 + Math.floor(this.rng() * (2 + hard * 2))) : kind === 'table' ? 110 : 54;
       const h = kind === 'pit' ? 0 : kind === 'spikes' ? 36 : kind === 'table' ? 58 : kind === 'clock' ? 128 : 104;
       this.traps.push({ x: this.next, w, h, roof: this.side, kind });
-      for (let i = 0; i < 3; i++) if (this.rng() < 0.75) this.candies.push({ x: this.next + w / 2 + (i - 1) * 46, roof: !this.side, taken: false });
+      for (let i = 0; i < 3; i++) if (this.mode('golosinas') || this.rng() < 0.75) this.candies.push({ x: this.next + w / 2 + (i - 1) * 46, roof: !this.side, taken: false });
       this.next += w + between(this.rng, 250 - hard * 20, 420 - hard * 110) + this.next * 0.004;
     }
   }
@@ -95,7 +95,7 @@ export class CabezaAbajoScene extends BaseScene {
       this.api.play('coin', 0.9 + (this.sweets % 6) * 0.08);
       this.particles.burst(candy.x, candy.roof ? -HALL + 30 : -30, { count: 8, color: [LIME, '#ff8a3c'], speed: 150, size: 5 });
     }
-    this.score = Math.floor(this.x / METER) + this.sweets * 2;
+    this.score = this.mode('golosinas') ? this.sweets : Math.floor(this.x / METER) + this.sweets * 2;
     this.grow(this.x + 2200);
     this.traps = this.traps.filter((trap) => trap.x + trap.w > this.x - 700);
     this.candies = this.candies.filter((candy) => candy.x > this.x - 700);

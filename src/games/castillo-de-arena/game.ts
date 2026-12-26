@@ -27,4 +27,8 @@ export default defineGame({
     touch: [{ input: 'Toca la arena', action: 'Construir y mejorar' }],
   },
   score: { label: 'Estrellas', order: 'desc', format: 'points' },
+  awards: {
+    stars: [[5, 'Cubo y pala'], [9, 'Arquitecto de playa'], [15, 'Contra viento y marea']],
+    party: 'Bandera más alta', daily: 'Sombrilla fija',
+  },
 });

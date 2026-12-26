@@ -27,4 +27,12 @@ export default defineGame({
     touch: [{ input: 'Desliza la carta', action: 'Lanzarla a un buzón' }],
   },
   score: { label: 'Puntos', order: 'desc', format: 'points' },
+  variants: [
+    { id: 'tres-buzones', name: 'Tres buzones', hint: 'Tres destinos desde la primera carta y ruta nueva cada diez.' },
+    { id: 'reparto-urgente', name: 'Reparto urgente', hint: 'El camión se va el doble de rápido.' },
+  ],
+  awards: {
+    score: [[40, 'Cartero en prácticas'], [150, 'Correo certificado'], [400, 'Leyenda postal']],
+    party: 'Sello de oro', daily: 'Reparto diario',
+  },
 });

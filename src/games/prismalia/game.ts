@@ -30,4 +30,8 @@ export default defineGame({
     touch: [{ input: 'Toca un espejo', action: 'Girarlo' }],
   },
   score: { label: 'Estrellas', order: 'desc', format: 'stars' },
+  awards: {
+    stars: [[6, 'Primer rayo'], [65, 'Maestro vidriero'], [108, 'Luz perfecta']],
+    party: 'Foco principal', daily: 'Luz de cada día',
+  },
 });

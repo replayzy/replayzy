@@ -14,7 +14,7 @@ import { socialService, useSocial } from '@/platform/social/useSocial';
 const NEXT = [
   { title: 'Cuentas y amigos de verdad', text: 'Tu perfil en cualquier dispositivo, solicitudes reales y quién está conectado.', done: socialService.mode === 'live' },
   { title: 'Rankings comprobados', text: 'Marcas que el servidor verifica, sin trampas.', done: false },
-  { title: 'Salas privadas', text: 'Un código de seis caracteres y a jugar la misma partida a la vez.', done: false },
+  { title: 'Salas privadas', text: 'Pulsa Party en cualquier juego, comparte el código y jugad a la vez.', done: true },
 ];
 const REFRESH_MS = 45_000;
 

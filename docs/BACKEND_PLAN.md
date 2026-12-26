@@ -9,7 +9,7 @@ La web puede seguir siendo un Static Site. Amigos y multijugador necesitan pieza
 | API | Cuentas, amigos y marcas | Web Service en Render |
 | Base de datos relacional | Usuarios, amistades, bloqueos y récords | Postgres |
 | Upstash Redis | Presencia con caducidad, rankings, límites de peticiones y salas efímeras | Upstash |
-| WebSocket | Salas en vivo | La misma API, siempre encendida |
+| WebSocket | Salas de Party | La misma API |
 
 La clave de Upstash vive **solo** en el servidor. El navegador nunca habla con Redis.
 
@@ -21,12 +21,12 @@ La clave de Upstash vive **solo** en el servidor. El navegador nunca habla con R
 2. ✅ **Progreso en la nube.** En `src/platform/account/progressSync.ts`.
 3. ✅ **Amigos**, con bloqueo. Falta poder denunciar un nombre.
 4. **Rankings.** El servidor no debe creerse la puntuación que recibe. Los juegos son deterministas (paso fijo y semilla): se puede enviar semilla y entradas, y repetir la partida en el servidor. Falta grabar esas entradas.
-5. **Salas.** Implementar `RoomTransport` (`src/platform/multiplayer/types.ts`) sobre WebSocket. `RoomClient` ya cubre código, jugadores, listos, semilla común y estado. El servidor debe asignar la identidad, limitar el tamaño y la frecuencia de los mensajes y decidir quién puede empezar.
-6. **Primer juego en vivo.** Goma Quemada: cada jugador simula su coche y dibuja los demás como fantasmas. Tolera bien el retraso porque los coches no chocan.
+5. ✅ **Salas (Party).** `server/rooms.ts` y `server/sockets.ts`, con las reglas en `src/platform/multiplayer/party.ts`. El servidor asigna la identidad, limita el tamaño y la frecuencia de los mensajes, comprueba el origen y decide quién puede empezar.
+6. ✅ **Juego en vivo.** Todos comparten semilla. En las carreras se ve a los rivales como fantasmas y en cuatro juegos de tablero dos personas comparten partida.
 
-## Contratos ya preparados
+## Cómo funciona una Party
 
-| Contrato | Hoy | Mañana |
-| --- | --- | --- |
-| `RoomTransport` | Memoria | WebSocket |
-| `GameSession.room` | Siempre `null` | Sala conectada |
+- La web abre un WebSocket a `/api/party`, directamente en Render: el proxy de Cloudflare Pages no interviene.
+- Las salas están en memoria y en un solo proceso. Para usar varias instancias habría que llevarlas a Redis.
+- `PARTY_ORIGINS` añade webs permitidas además de `SITE_URL`.
+- Los puntos los manda cada navegador. Para un torneo de verdad hace falta el paso 4.

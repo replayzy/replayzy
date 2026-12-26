@@ -28,4 +28,8 @@ export default defineGame({
     touch: [{ input: 'Arrastra y suelta', action: 'Golpear' }],
   },
   score: { label: 'Estrellas', order: 'desc', format: 'points' },
+  awards: {
+    stars: [[6, 'Bajo par'], [16, 'Swing sin aire'], [27, 'Nueve de nueve']],
+    party: 'Chaqueta verde', daily: 'Hoyo diario',
+  },
 });

@@ -18,6 +18,7 @@
   & .kit-hud__button { border-width: 1.5px; }
   & .kit-start__cover { object-position: 78% 50%; }
   & .kit-play { padding: 4px 48px 0; border: 0; clip-path: var(--cut); font-size: 1.7rem; background: linear-gradient(#fff3cf, #e2b659 60%, #c98f35); }
+  & .kit-play--party { background: none; color: #f6e7c1; box-shadow: inset 0 0 0 3px #d9b566; }
   /* El recorte se come el contorno: el foco se marca por dentro. */
   & :is(.kit-play, .kit-level):focus-visible { box-shadow: inset 0 0 0 5px #fff, inset 0 0 0 9px #1c0f33; }
   & .kit-round { border-width: 2px; }

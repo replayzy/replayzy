@@ -21,7 +21,7 @@ export class BajadaBlancaScene extends BaseScene {
   private trail: { d: number; x: number }[] = [];
   private made = { d: 260, x: 0 };
   private camera = 0;
-  private lives = 3;
+  private lives = this.mode('final') ? 1 : 3;
   private safe = 0;
   private streak = 0;
   private passed = 0;
@@ -54,10 +54,11 @@ export class BajadaBlancaScene extends BaseScene {
     const shift = between(this.rng, 40, gap * 0.62) * (this.rng() < 0.5 ? -1 : 1);
     const x = clamp(this.made.x + shift, -340, 340);
     this.gates.push({ d, x, half: Math.max(46, 76 - this.passed * 0.7), state: 'ahead' });
-    for (let i = 0; i < 9; i++) {
+    const wild = this.mode('bosque');
+    for (let i = 0; i < (wild ? 26 : 9); i++) {
       const td = d - this.rng() * gap;
       const on = this.made.x + (x - this.made.x) * ((td - this.made.d) / gap);
-      const away = between(this.rng, 165, 620) * (this.rng() < 0.5 ? -1 : 1);
+      const away = between(this.rng, wild ? 125 : 165, wild ? 460 : 620) * (this.rng() < 0.5 ? -1 : 1);
       this.trees.push({ d: td, x: on + away, s: between(this.rng, 0.8, 1.3), hit: false });
     }
     this.trees.sort((a, b) => a.d - b.d);
@@ -82,7 +83,7 @@ export class BajadaBlancaScene extends BaseScene {
         this.passed += 1;
         this.streak += 1;
         const clean = off < gate.half * 0.35;
-        const points = (clean ? 2 : 1) * (1 + Math.floor(this.streak / 5));
+        const points = (clean ? 2 : 1) * (this.mode('final') ? 2 : 1) * (1 + Math.floor(this.streak / 5));
         this.score += points;
         this.api.play('coin', 0.85 + (this.streak % 8) * 0.06);
         this.popups.add(x, y - 50, clean ? `¡Por el centro! +${points}` : `+${points}`, clean ? RED : NAVY, clean ? 30 : 26);
