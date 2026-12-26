@@ -1,0 +1,18 @@
+/* Tebeo: tinta gorda, trama de puntos y viñetas torcidas. */
+@import '@fontsource/bangers/latin-400.css';
+
+:is(.stage, .game-page)[data-game='lluvia-de-croquetas'] {
+  --kit-display: 'Bangers', serif;
+  --kit-panel: #ffffff;
+  --kit-hud: #ffffff;
+  --kit-hot: #ef2b2d;
+  --kit-on-hot: #fff;
+  --kit-radius: 0px;
+
+  & .kit-play { border: 5px solid #141414; border-radius: 0; transform: rotate(-2deg) skewX(-5deg); box-shadow: 9px 9px 0 #141414; font-size: 2.2rem; letter-spacing: .04em; }
+  & .kit-panel { border: 7px solid #141414; border-radius: 0; transform: rotate(-.8deg); box-shadow: 14px 14px 0 #141414; background-image: radial-gradient(#ffd21f 28%, #0000 30%); background-size: 14px 14px; background-color: #fff; }
+  & .kit-panel > * { background-color: #fff; box-shadow: 0 0 0 7px #fff; }
+  & .kit-panel :is(button, a) { box-shadow: 5px 5px 0 #141414; }
+  & .kit-title { font-size: 2.7rem; }
+  & .kit-hud dd { font-size: 1.6rem; }
+}

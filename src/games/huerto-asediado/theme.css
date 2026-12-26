@@ -1,0 +1,16 @@
+/* Sobre de semillas antiguo: marco verde y papel crema. */
+@import '@fontsource/slackey/latin-400.css';
+
+:is(.stage, .game-page)[data-game='huerto-asediado'] {
+  --kit-display: 'Slackey', serif;
+  --kit-panel: #fffaf0;
+  --kit-hud: #fffaf0;
+  --kit-hot: #d9402b;
+  --kit-on-hot: #fff;
+  --kit-radius: 6px;
+
+  & .kit-play { border: 5px solid #2e2413; border-radius: 8px; box-shadow: 0 0 0 5px #f2bf33, 0 0 0 10px #2e2413; font-size: 1.6rem; }
+  & .kit-panel { border: 14px solid #3f7022; border-radius: 6px; outline: 4px solid #2e2413; box-shadow: inset 0 0 0 4px #f2bf33; padding: 34px; }
+  & .kit-title { font-size: 1.8rem; color: #b52c1a; }
+  & .kit-hud dd { font-size: 1rem; }
+}

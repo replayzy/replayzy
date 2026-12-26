@@ -1,0 +1,17 @@
+/* Cine mudo: cartelas, plata y una sola gota de rojo. */
+@import '@fontsource/creepster/latin-400.css';
+
+:is(.stage, .game-page)[data-game='buuu'] {
+  --kit-display: 'Creepster', serif;
+  --kit-panel: #0e0d0b;
+  --kit-line: #e9e3d2;
+  --kit-hud: #0e0d0be6;
+  --kit-hot: #e33b2e;
+  --kit-on-hot: #0e0d0b;
+  --kit-radius: 2px;
+
+  & .kit-play { border: 0; border-radius: 2px; outline: 2px solid #e9e3d2; outline-offset: 6px; font-size: 2rem; letter-spacing: .06em; }
+  & .kit-panel { border: 3px solid #e9e3d2; border-radius: 2px; outline: 2px solid #e9e3d2; outline-offset: -14px; padding: 42px; }
+  & .kit-title { font-size: 2.6rem; }
+  & .kit-hud dd { font-size: 1.5rem; }
+}

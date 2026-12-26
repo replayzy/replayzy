@@ -1,0 +1,16 @@
+/* Tatuaje marinero: tinta, crema y rojo desvaído. */
+@import '@fontsource/trade-winds/latin-400.css';
+
+:is(.stage, .game-page)[data-game='la-gran-pesca'] {
+  --kit-display: 'Trade Winds', serif;
+  --kit-panel: #f1e3c2;
+  --kit-hud: #f1e3c2;
+  --kit-hot: #b02e20;
+  --kit-on-hot: #fff;
+  --kit-radius: 20px;
+
+  & .kit-play { border: 4px solid #17303c; border-radius: 12px 12px 30px 30px; box-shadow: 0 0 0 4px #f1e3c2, 0 0 0 8px #17303c; font-size: 1.6rem; }
+  & .kit-panel { border: 5px solid #17303c; border-radius: 26px; outline: 5px dotted #3e8f8c; outline-offset: -18px; padding: 40px; }
+  & .kit-title { font-size: 1.8rem; color: #b02e20; }
+  & .kit-hud dd { font-size: 1.1rem; }
+}

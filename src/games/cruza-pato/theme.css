@@ -1,0 +1,18 @@
+/* Señales de tráfico: amarillo, negro y bandas de obra. */
+@import '@fontsource/sigmar-one/latin-400.css';
+
+:is(.stage, .game-page)[data-game='cruza-pato'] {
+  --kit-display: 'Sigmar One', serif;
+  --kit-panel: #ffcd00;
+  --kit-hud: #17181a;
+  --kit-hud-ink: #ffcd00;
+  --kit-line: #17181a;
+  --kit-hot: #e02b20;
+  --kit-on-hot: #fff;
+  --kit-radius: 8px;
+
+  & .kit-play { border: 0; border-radius: 10px; outline: 4px solid #ffcd00; outline-offset: -10px; padding: 22px 38px; font-size: 1.6rem; }
+  & .kit-panel { border: 7px solid #17181a; border-radius: 22px; outline: 5px solid #ffcd00; padding-bottom: 48px; background-image: repeating-linear-gradient(-45deg, #17181a 0 18px, #ffcd00 18px 36px); background-size: 100% 20px; background-position: bottom; background-repeat: no-repeat; }
+  & .kit-title { font-size: 1.7rem; }
+  & .kit-hud dd { font-size: 1rem; }
+}

@@ -172,6 +172,39 @@ services:
       - type: rewrite
         source: /games/cabeza-abajo
         destination: /games/cabeza-abajo/index.html
+      - type: rewrite
+        source: /games/tren-de-la-tarde
+        destination: /games/tren-de-la-tarde/index.html
+      - type: rewrite
+        source: /games/rompehielos
+        destination: /games/rompehielos/index.html
+      - type: rewrite
+        source: /games/cruza-pato
+        destination: /games/cruza-pato/index.html
+      - type: rewrite
+        source: /games/lluvia-de-croquetas
+        destination: /games/lluvia-de-croquetas/index.html
+      - type: rewrite
+        source: /games/la-gran-pesca
+        destination: /games/la-gran-pesca/index.html
+      - type: rewrite
+        source: /games/buuu
+        destination: /games/buuu/index.html
+      - type: rewrite
+        source: /games/fabrica-de-chicles
+        destination: /games/fabrica-de-chicles/index.html
+      - type: rewrite
+        source: /games/huerto-asediado
+        destination: /games/huerto-asediado/index.html
+      - type: rewrite
+        source: /games/noche-de-calabazas
+        destination: /games/noche-de-calabazas/index.html
+      - type: rewrite
+        source: /games/mosquito
+        destination: /games/mosquito/index.html
+      - type: rewrite
+        source: /categories/accion
+        destination: /categories/accion/index.html
       # Siempre las últimas. Cualquier otra dirección la resuelve React Router.
       # Render conserva las reglas que se borran de aquí: para anular una, cambia su destino.
       - type: rewrite

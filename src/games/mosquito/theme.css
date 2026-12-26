@@ -1,0 +1,16 @@
+/* Periódico de 1900: tipos gruesos, filetes y tinta roja. */
+@import '@fontsource/ultra/latin-400.css';
+
+:is(.stage, .game-page)[data-game='mosquito'] {
+  --kit-display: 'Ultra', serif;
+  --kit-panel: #ece2c9;
+  --kit-hud: #ece2c9;
+  --kit-hot: #b3261e;
+  --kit-on-hot: #fff;
+  --kit-radius: 0px;
+
+  & .kit-play { border: 0; border-radius: 0; box-shadow: 0 -5px 0 -1px #ece2c9, 0 -8px 0 #1f1c17, 0 5px 0 -1px #ece2c9, 0 8px 0 #1f1c17; font-size: 1.6rem; }
+  & .kit-panel { border: 0; border-radius: 0; border-block: 8px double #1f1c17; box-shadow: 0 0 0 10px #ece2c9, 10px 12px 0 10px #1f1c17; }
+  & .kit-title { font-size: 1.7rem; border-bottom: 2px solid #1f1c17; padding-bottom: 10px; }
+  & .kit-hud dd { font-size: 1rem; }
+}
