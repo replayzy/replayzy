@@ -49,7 +49,7 @@ Para probar dos personas a la vez, abre una ventana normal y otra privada.
 3. En **Clientes**, crea uno de tipo **Aplicación web**. En *URI de redireccionamiento autorizados* pon exactamente:
 
    ```
-   https://replayzy-itex.onrender.com/api/auth/callback
+   https://replayzy.pages.dev/api/auth/callback
    ```
 
 4. Copia el ID y el secreto en Render, servicio `replayzy-api` → **Environment**, como `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`. No los mandes por chat ni los subas a GitHub.

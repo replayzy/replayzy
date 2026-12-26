@@ -8,7 +8,9 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
-      # Con dominio propio, define aquí SITE_URL (https://tudominio.com).
+      # La dirección principal está en Cloudflare Pages: esta copia apunta a ella para los buscadores.
+      - key: SITE_URL
+        value: https://replayzy.pages.dev
     routes:
       # Cuentas y amigos: el navegador solo ve este dominio. Debe ser la primera regla.
       - type: rewrite
@@ -243,7 +245,7 @@ services:
       - key: NODE_VERSION
         value: "22"
       - key: SITE_URL
-        value: https://replayzy-itex.onrender.com
+        value: https://replayzy.pages.dev
       # Secretos: se escriben en el panel de Render, nunca aquí.
       - key: UPSTASH_REDIS_REST_URL
         sync: false

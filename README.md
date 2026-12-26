@@ -188,7 +188,7 @@ Tras el primer despliegue, abre `/games/botarin` directamente y recárgala.
 
 ## Publicar en Cloudflare Pages
 
-Sirve para tener una dirección corta y gratis (`<proyecto>.pages.dev`). La API sigue en Render.
+**La web principal es https://replayzy.pages.dev.** Se publica sola al actualizar `main`. La API sigue en Render, que también guarda una copia de la web en la dirección antigua.
 
 | Ajuste | Valor |
 | --- | --- |

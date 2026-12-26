@@ -5,7 +5,7 @@ import { defineConfig } from 'vitest/config';
 // Render y Cloudflare dan su dirección durante el build; con dominio propio, define SITE_URL.
 // La de Cloudflare es la de cada despliegue (https://a1b2c3.proyecto.pages.dev): se le quita el prefijo.
 const pagesUrl = process.env.CF_PAGES_URL?.replace(/^https:\/\/[^.]+\.(?=[^.]+\.pages\.dev)/, 'https://');
-const siteUrl = (process.env.SITE_URL || pagesUrl || process.env.RENDER_EXTERNAL_URL || 'https://replayzy-itex.onrender.com').replace(/\/+$/, '');
+const siteUrl = (process.env.SITE_URL || pagesUrl || process.env.RENDER_EXTERNAL_URL || 'https://replayzy.pages.dev').replace(/\/+$/, '');
 
 export default defineConfig({
   plugins: [react()],
