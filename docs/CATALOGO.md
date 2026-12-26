@@ -27,11 +27,11 @@ Cada juego tiene una mecánica, una época gráfica y una letra que no repite ni
 | Azulejo | Encajar piezas y completar líneas | Azulejo portugués |
 | Panal | Deducir dónde están las avispas | Etiqueta de miel |
 | Canoa Brava | Bajar rápidos | Xilografía |
-| Bajada Blanca | Eslalon | Cartel alpino |
+| Bajada Blanca | Esquí con piruetas y alud | Montaña en 3D y cartel alpino |
 | Gran Premio Caracol | Ritmo de zancada | Huerto de feria |
 | Carrito Loco | Tres carriles y lista de la compra | Folleto de ofertas |
 | Autopista 84 | Carretera en perspectiva | Cinta de vídeo de los 80 |
-| Castillo de Arena | Defensa por torres | Cubo y pala |
+| Castillo de Arena | Defensa de torres | Playa de juguete en 3D |
 | Cuatro Lunas | Cuatro en línea contra la máquina | Astrología |
 | Gato Blanco, Gato Negro | Voltear fichas contra la máquina | Blanco y negro absoluto |
 | Taquería | Montar pedidos con prisa | Papel picado |

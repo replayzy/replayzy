@@ -75,6 +75,14 @@ export class World {
     this.camera.updateMatrixWorld();
   }
 
+  /** Punto del suelo (a la altura `level`) que hay debajo de un punto de la pantalla. */
+  floorAt(view: View, x: number, y: number, level = 0) {
+    this.spot.set((x / view.width) * 2 - 1, 1 - (y / view.height) * 2, 0.5).unproject(this.camera).sub(this.camera.position);
+    if (this.spot.y > -1e-4) return null;
+    const t = (level - this.camera.position.y) / this.spot.y;
+    return { x: this.camera.position.x + this.spot.x * t, z: this.camera.position.z + this.spot.z * t };
+  }
+
   private readonly spot = new Vector3();
   /** Dónde cae en la pantalla un punto del mundo. */
   project(view: View, x: number, y: number, z: number) {

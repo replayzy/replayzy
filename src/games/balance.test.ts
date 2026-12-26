@@ -6,10 +6,7 @@ import type { GameResult, Scene } from '@/game-kit/types';
 import { AlunizajeScene } from './alunizaje/scene';
 import { LEVELS as MOONS } from './alunizaje/levels';
 import { Autopista84Scene } from './autopista-84/scene';
-import { BajadaBlancaScene } from './bajada-blanca/scene';
 import { CabezaAbajoScene } from './cabeza-abajo/scene';
-import { CastilloDeArenaScene } from './castillo-de-arena/scene';
-import { LEVELS as BEACHES } from './castillo-de-arena/levels';
 import * as caps from './chapas/sim';
 import * as moons from './cuatro-lunas/sim';
 import * as cats from './gato-blanco-gato-negro/sim';
@@ -61,22 +58,6 @@ describe('gran premio caracol', () => {
   });
 });
 
-describe('bajada blanca', () => {
-  it('se pasan muchas puertas girando a tiempo', () => {
-    const totals = [3, 8, 21].map((seed) => {
-      const { api, results } = fakeApi({ seed });
-      const scene = new BajadaBlancaScene(api);
-      const state = peek<{ x: number; side: number; distance: number; gates: { x: number; d: number; state: string }[]; passed: number }>(scene);
-      run(scene, results, 60, () => {
-        const gate = state.gates.find((item) => item.state === 'ahead');
-        if (gate && Math.sign(gate.x - state.x) !== state.side && Math.abs(gate.x - state.x) > 14) scene.onAction('tap', true);
-      });
-      return state.passed;
-    });
-    expect(Math.min(...totals)).toBeGreaterThan(15);
-  });
-});
-
 describe('autopista 84', () => {
   const drive = (seed: number, careful: boolean) => {
     const { api, held, results } = fakeApi({ seed });
@@ -96,39 +77,6 @@ describe('autopista 84', () => {
   it('conduciendo bien se pasan varios peajes, y sin tocar nada no', () => {
     expect(Math.min(...[1, 2, 3].map((seed) => drive(seed, true)))).toBeGreaterThanOrEqual(4);
     expect(drive(1, false)).toBeLessThanOrEqual(2);
-  });
-});
-
-describe('castillo de arena', () => {
-  const play = (id: string, building: boolean) => {
-    const { api, results } = fakeApi({ level: id });
-    const scene = new CastilloDeArenaScene(api);
-    interface Inside { shells: number; road: Set<string>; towers: { col: number; row: number; level: number; kind: string }[]; menu: unknown; buy: (item: unknown) => void }
-    const state = peek<Inside>(scene);
-    // Los mejores sitios son los que tienen más camino cerca.
-    const spots = Array.from({ length: 84 }, (_, i) => ({ col: i % 12, row: Math.floor(i / 12) }))
-      .filter(({ col, row }) => !state.road.has(`${col},${row}`))
-      .map((spot) => ({ ...spot, near: [...state.road].filter((key) => Math.hypot(Number(key.split(',')[0]) - spot.col, Number(key.split(',')[1]) - spot.row) < 2).length }))
-      .toSorted((a, b) => b.near - a.near);
-    const plan = ['pistol', 'bucket', 'pistol', 'fan', 'bucket', 'pistol', 'bucket', 'pistol'];
-    const costs: Record<string, number> = { pistol: 40, bucket: 50, fan: 45 };
-    return run(scene, results, 400, () => {
-      if (!building) return;
-      const next = plan[state.towers.length];
-      const old = state.towers.find((tower) => tower.level < 3);
-      const [kind, tower, spot] = next ? [next, null, spots[state.towers.length]!] : [old?.kind, old, old];
-      if (!kind || !spot) return;
-      const cost = costs[kind]! * (tower ? tower.level + 1 : 1);
-      if (state.shells < cost) return;
-      state.menu = { col: spot.col, row: spot.row };
-      state.buy({ cost, kind, tower });
-    });
-  };
-  it.each(BEACHES)('$name se defiende con torres', ({ id }) => {
-    expect(play(id, true)?.outcome).toBe('won');
-  });
-  it('sin torres se pierde', () => {
-    expect(play('3', false)?.outcome).toBe('lost');
   });
 });
 

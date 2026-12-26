@@ -1,0 +1,42 @@
+import type { BagConfig } from '@/game-kit';
+
+export const BAG: BagConfig = {
+  title: 'El refugio',
+  coin: { name: 'copos', color: '#8fdcff' },
+  skinNoun: 'Esquiadores',
+  skins: [
+    { id: 'clasico', name: 'Lola', hint: 'Gorro rojo, cero miedo', price: 0, colors: ['#f3b63a', '#d5372c'] },
+    { id: 'pinguino', name: 'Pingu', hint: 'Baja de tripa si le dejan', price: 150, colors: ['#22262f', '#ff9a1f'] },
+    { id: 'yeti', name: 'Yeti', hint: 'Es de aquí de toda la vida', price: 350, colors: ['#dff1fb', '#5aa0d8'] },
+    { id: 'oso', name: 'Oso', hint: 'Debería estar hibernando', price: 650, colors: ['#9a6236', '#2f9e6a'] },
+    { id: 'abuela', name: 'Abuela Nieves', hint: 'Campeona del 64', price: 1000, colors: ['#9a56d8', '#f4f4f8'] },
+    { id: 'reno', name: 'Reno', hint: 'Hoy no trabaja', price: 1500, colors: ['#b5774a', '#d5372c'] },
+    { id: 'astronauta', name: 'Comandante', hint: 'Salta como en la Luna', price: 2300, colors: ['#ffffff', '#ff7a1f'] },
+    { id: 'dorado', name: 'Campeón', hint: 'El oro, de la cabeza a los pies', price: 4000, colors: ['#ffc93a', '#ffffff'] },
+  ],
+  upgrades: [
+    { id: 'helmet', name: 'Casco', hint: 'Más veces empiezas con casco', prices: [150, 350, 700, 1200] },
+    { id: 'speed', name: 'Cera', hint: 'Los esquís corren más', prices: [120, 260, 480, 800, 1300] },
+    { id: 'magnet', name: 'Imán', hint: 'Atrae copos más tiempo', prices: [80, 180, 360, 650, 1000] },
+    { id: 'rocket', name: 'Cohete', hint: 'Vuelas más rato', prices: [100, 220, 420, 750, 1200] },
+    { id: 'double', name: 'Doble', hint: 'Puntos dobles más tiempo', prices: [100, 220, 420, 750, 1200] },
+    { id: 'flakes', name: 'Nevada', hint: 'Más copos gigantes', prices: [120, 280, 550, 950, 1600] },
+  ],
+  missions: [
+    { id: 'm1', text: 'Junta 40 copos', stat: 'flakes', goal: 40, reward: 30 },
+    { id: 'm2', text: 'Pasa 10 puertas', stat: 'gates', goal: 10, reward: 40 },
+    { id: 'm3', text: 'Haz una pirueta', stat: 'tricks', goal: 1, reward: 50 },
+    { id: 'm4', text: 'Baja 700 metros de un tirón', stat: 'meters', goal: 700, reward: 60, once: true },
+    { id: 'm5', text: 'Derriba 5 muñecos de nieve', stat: 'smashes', goal: 5, reward: 60 },
+    { id: 'm6', text: 'Llega al pueblo', stat: 'zone', goal: 1, reward: 80, once: true },
+    { id: 'm7', text: '4 piruetas en una bajada', stat: 'tricks', goal: 4, reward: 100, once: true },
+    { id: 'm8', text: 'Usa 6 potenciadores', stat: 'powers', goal: 6, reward: 100 },
+    { id: 'm9', text: 'Llega al glaciar', stat: 'zone', goal: 2, reward: 160, once: true },
+    { id: 'm10', text: 'Pasa 100 puertas', stat: 'gates', goal: 100, reward: 200 },
+    { id: 'm11', text: 'Un minuto en el aire en total', stat: 'air', goal: 60, reward: 200 },
+    { id: 'm12', text: 'Llega a la noche de auroras', stat: 'zone', goal: 3, reward: 260, once: true },
+    { id: 'm13', text: 'Junta 800 copos', stat: 'flakes', goal: 800, reward: 400 },
+    { id: 'm14', text: '12 piruetas en una bajada', stat: 'tricks', goal: 12, reward: 500, once: true },
+    { id: 'm15', text: 'Baja 4000 metros de un tirón', stat: 'meters', goal: 4000, reward: 700, once: true },
+  ],
+};

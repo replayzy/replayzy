@@ -1,6 +1,8 @@
 import { createCanvasGame } from '@/game-kit';
+import { createStage } from '@/game-kit/three';
+import { BAG } from './bag';
 import { LEVELS } from './levels';
-import { CastilloDeArenaScene } from './scene';
+import { CastilloDeArenaScene, CastilloShowcase } from './scene';
 import './theme.css';
 
 export default createCanvasGame({
@@ -16,5 +18,9 @@ export default createCanvasGame({
     drum: 'x..x..x.x..x..xx',
   },
   levels: { noun: 'Playa', unlock: 'sequential', scoring: 'stars', items: LEVELS.map(({ id, name }) => ({ id, name })) },
+  keys: { KeyQ: 'tide', KeyE: 'ice', Space: 'call', KeyF: 'fast' },
+  bag: BAG,
+  stage: createStage,
+  showcase: (api) => new CastilloShowcase(api),
   create: (api) => new CastilloDeArenaScene(api),
 });
