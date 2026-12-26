@@ -7,7 +7,7 @@ Navegador ── replayzy (Static Site) ── regla /api/* ── replayzy-api 
                                                               └── Google (solo para entrar)
 ```
 
-La web envía `/api/*` a la API con una regla de Render. El navegador solo ve un dominio, así que la cookie de sesión es propia y funciona también en Safari.
+La web envía `/api/*` a la API con `functions/api/` en Cloudflare Pages (y una regla en la copia de Render). El navegador solo ve un dominio, así que la cookie de sesión es propia y funciona también en Safari.
 
 | Archivo de `server/` | Qué hace |
 | --- | --- |
@@ -62,7 +62,7 @@ Si cambiáis de dominio, añadid la nueva dirección en el paso 3 y cambiad `SIT
 El servicio `replayzy-api` y la regla `/api/*` ya están en `render.yaml`. Falta:
 
 1. Rellenar los cuatro secretos de `replayzy-api` en Render: dos de Upstash y dos de Google.
-2. Añadir a `replayzy` las variables `VITE_ACCOUNTS=on` y `VITE_CONTACT_EMAIL`.
+2. Añadir en Cloudflare Pages (proyecto `replayzy` → **Settings → Variables**) las variables `VITE_ACCOUNTS=on` y `VITE_CONTACT_EMAIL`.
 
 Para apagarlo, quita `VITE_ACCOUNTS`: vuelve la demostración y no se borra ningún dato.
 
