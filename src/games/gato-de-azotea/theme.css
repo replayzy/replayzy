@@ -1,0 +1,17 @@
+/* Cartel modernista al atardecer: siluetas, arcos y oro viejo. */
+@import '@fontsource/amarante/latin-400.css';
+
+:is(.stage, .game-page)[data-game='gato-de-azotea'] {
+  --kit-display: 'Amarante', serif;
+  --kit-panel: #3a1c43;
+  --kit-line: #ff9e5e;
+  --kit-hud: #1d1026d9;
+  --kit-hot: #ff9e5e;
+  --kit-on-hot: #1d1026;
+  --kit-radius: 18px 18px 4px 4px;
+
+  & .kit-play { border-radius: 60px 60px 10px 10px; border: 0; box-shadow: 0 0 0 4px #1d1026, 0 0 0 7px #ff9e5e; font-size: 1.8rem; padding-top: 22px; }
+  & .kit-panel { border-width: 3px; border-radius: 180px 180px 14px 14px; padding-top: 64px; }
+  & .kit-title { font-size: 1.9rem; }
+  & .kit-hud dd { font-size: 1.2rem; }
+}

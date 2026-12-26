@@ -10,7 +10,7 @@
   --kit-on-hot: #3a1330;
   --kit-radius: 16px;
 
-  & .kit-panel { color: #3a1330; border-color: #3a1330; }
+  & .kit-panel { --ink: #3a1330; color: #3a1330; border-color: #3a1330; }
   & .kit-play { border-color: #3a1330; border-width: 5px; border-radius: 14px; box-shadow: 0 0 0 5px #00a19a, 0 0 0 9px #3a1330; }
   & .kit-panel { border-width: 6px; box-shadow: 0 0 0 8px #ff6a2b, 0 0 0 14px #3a1330; }
   & .kit-title { font-size: 1.7rem; }

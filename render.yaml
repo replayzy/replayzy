@@ -145,6 +145,33 @@ services:
       - type: rewrite
         source: /games/taqueria
         destination: /games/taqueria/index.html
+      - type: rewrite
+        source: /games/gallina-bala
+        destination: /games/gallina-bala/index.html
+      - type: rewrite
+        source: /games/minigolf-marciano
+        destination: /games/minigolf-marciano/index.html
+      - type: rewrite
+        source: /games/liana
+        destination: /games/liana/index.html
+      - type: rewrite
+        source: /games/volcan
+        destination: /games/volcan/index.html
+      - type: rewrite
+        source: /games/chapas
+        destination: /games/chapas/index.html
+      - type: rewrite
+        source: /games/alunizaje
+        destination: /games/alunizaje/index.html
+      - type: rewrite
+        source: /games/gato-de-azotea
+        destination: /games/gato-de-azotea/index.html
+      - type: rewrite
+        source: /games/hondo
+        destination: /games/hondo/index.html
+      - type: rewrite
+        source: /games/cabeza-abajo
+        destination: /games/cabeza-abajo/index.html
       # Siempre las últimas. Cualquier otra dirección la resuelve React Router.
       # Render conserva las reglas que se borran de aquí: para anular una, cambia su destino.
       - type: rewrite

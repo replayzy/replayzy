@@ -3,14 +3,24 @@ import { fakeApi } from '@/game-kit/testing';
 import { createRng } from '@/game-kit/math';
 import { STEP } from '@/game-kit/types';
 import type { GameResult, Scene } from '@/game-kit/types';
+import { AlunizajeScene } from './alunizaje/scene';
+import { LEVELS as MOONS } from './alunizaje/levels';
 import { Autopista84Scene } from './autopista-84/scene';
 import { BajadaBlancaScene } from './bajada-blanca/scene';
+import { CabezaAbajoScene } from './cabeza-abajo/scene';
 import { CastilloDeArenaScene } from './castillo-de-arena/scene';
 import { LEVELS as BEACHES } from './castillo-de-arena/levels';
+import * as caps from './chapas/sim';
 import * as moons from './cuatro-lunas/sim';
 import * as cats from './gato-blanco-gato-negro/sim';
 import { GranPremioCaracolScene } from './gran-premio-caracol/scene';
 import { LEVELS as CUPS } from './gran-premio-caracol/levels';
+import { GatoDeAzoteaScene } from './gato-de-azotea/scene';
+import { HondoScene } from './hondo/scene';
+import { LianaScene } from './liana/scene';
+import { LEVELS as HOLES } from './minigolf-marciano/levels';
+import { MAX_SPEED, moveBall } from './minigolf-marciano/sim';
+import { VolcanScene } from './volcan/scene';
 
 /** Jugadores automáticos sencillos: comprueban que los juegos se pueden ganar y que perder también es posible. */
 vi.stubGlobal('document', { createElement: () => ({ getContext: () => null }) });
@@ -163,5 +173,185 @@ describe('gato blanco, gato negro', () => {
       if (cats.count(board, 2) > cats.count(board, 1)) wins += 1;
     }
     expect(wins).toBeGreaterThanOrEqual(7);
+  });
+});
+
+describe('minigolf marciano', () => {
+  it.each(HOLES)('$name se puede hacer en el par', (hole) => {
+    const rng = createRng(3);
+    /** Tira desde `from`; devuelve dónde queda la bola, o null si entra. */
+    const shoot = (from: { x: number; y: number }, angle: number, force: number) => {
+      const ball = { ...from, vx: Math.cos(angle) * force * MAX_SPEED, vy: Math.sin(angle) * force * MAX_SPEED };
+      for (let i = 0; i < 12 * 60; i++) {
+        const event = moveBall(ball, hole, 1 / 60);
+        if (event === 'cup') return null;
+        if (event === 'stop') break;
+      }
+      return { x: ball.x, y: ball.y };
+    };
+    let spots = [{ x: hole.start[0], y: hole.start[1] }];
+    let strokes = 0;
+    while (strokes < hole.par) {
+      strokes += 1;
+      const next: typeof spots = [];
+      let holed = false;
+      for (let i = 0; i < 700 && !holed; i++) {
+        const end = shoot(spots[i % spots.length]!, rng() * Math.PI * 2, 0.25 + rng() * 0.75);
+        if (end) next.push(end);
+        else holed = true;
+      }
+      if (holed) break;
+      // Se queda con las posiciones más prometedoras y variadas.
+      spots = next.toSorted((a, b) => Math.hypot(a.x - hole.cup[0], a.y - hole.cup[1]) - Math.hypot(b.x - hole.cup[0], b.y - hole.cup[1])).filter((_, i) => i % 6 === 0).slice(0, 24);
+      if (strokes === hole.par) strokes += 1;
+    }
+    expect(strokes).toBeLessThanOrEqual(hole.par);
+  });
+});
+
+describe('alunizaje', () => {
+  const land = (id: string, pilot: boolean) => {
+    const { api, held, results } = fakeApi({ level: id });
+    const scene = new AlunizajeScene(api);
+    const state = peek<{ x: number; y: number; vx: number; vy: number; tilt: number; pad: { x: number; y: number }; height: (x: number) => number }>(scene);
+    return run(scene, results, 60, () => {
+      held.clear();
+      if (!pilot) return;
+      const far = state.pad.x - state.x;
+      const high = state.pad.y - state.y - 16;
+      const want = Math.max(-75, Math.min(75, far * 0.55));
+      const tilt = high < 40 && Math.abs(far) < 30 ? 0 : Math.max(-0.5, Math.min(0.5, (want - state.vx) * 0.03));
+      if (tilt - state.tilt > 0.04) held.add('right');
+      else if (state.tilt - tilt > 0.04) held.add('left');
+      const fall = Math.abs(far) > 60 ? Math.min(30, (high - 130) * 0.6) : Math.max(20, Math.min(95, high * 0.55));
+      if (state.vy > fall || Math.abs(want - state.vx) > 26) held.add('up');
+    });
+  };
+  it.each(MOONS)('en $name se puede aterrizar', ({ id }) => {
+    expect(land(id, true)?.outcome).toBe('won');
+  });
+  it('sin encender el motor no', () => {
+    expect(land('1', false)?.outcome).toBe('lost');
+  });
+});
+
+describe('chapas', () => {
+  it('el rival fuerte gana al flojo', () => {
+    const rng = createRng(11);
+    const goals = { 1: 0, 2: 0 };
+    for (let match = 0; match < 6; match++) {
+      let bodies = caps.kickoff();
+      let strong = match % 2 === 0;
+      for (let shot = 0; shot < 16; shot++) {
+        // Para que tire el equipo 1 se refleja el campo.
+        const mirror = (list: caps.Body[]) => [...list.slice(3, 6), ...list.slice(0, 3), list[6]!].map((body) => ({ ...body, x: 100 - body.x, vx: -body.vx, team: ([0, 2, 1] as const)[body.team] }));
+        let field = strong ? bodies : mirror(bodies);
+        const { cap, angle, force } = caps.chooseShot(field, strong ? 60 : 8, strong ? 0.03 : 0.3, rng);
+        field = field.map((body) => ({ ...body }));
+        Object.assign(field[cap]!, { vx: Math.cos(angle) * force * caps.MAX, vy: Math.sin(angle) * force * caps.MAX });
+        let event: ReturnType<typeof caps.stepField> = null;
+        for (let i = 0; i < 600 && event !== 1 && event !== 2 && caps.moving(field); i++) event = caps.stepField(field, 1 / 60);
+        bodies = strong ? field : mirror(field);
+        if (event === 1 || event === 2) {
+          goals[(event === 2) === strong ? 2 : 1] += 1;
+          bodies = caps.kickoff();
+        }
+        strong = !strong;
+      }
+    }
+    expect(goals[2]).toBeGreaterThan(goals[1]);
+    expect(goals[2]).toBeGreaterThan(3);
+  });
+});
+
+describe('volcán', () => {
+  it('la bola nunca se queda atascada ni se escapa', () => {
+    const scores = [1, 2, 3, 4].map((seed) => {
+      const { api, results } = fakeApi({ seed });
+      const scene = new VolcanScene(api);
+      const state = peek<{ ball: { x: number; y: number; vy: number } | null }>(scene);
+      const result = run(scene, results, 600, () => {
+        const { ball } = state;
+        const ready = ball !== null && ball.y > 520 && ball.vy > 0;
+        scene.onAction('left', !ball || (ready && ball.x < 192));
+        scene.onAction('right', ready && ball.x > 188);
+        if (ball) expect(ball.x > 0 && ball.x < 380 && ball.y > 0, `${ball.x},${ball.y}`).toBe(true);
+      });
+      expect(result, `semilla ${seed}`).toBeDefined();
+      return result!.score!;
+    });
+    expect(Math.max(...scores)).toBeGreaterThan(400);
+  });
+});
+
+/** Carreras de una sola tecla: un jugador atento llega mucho más lejos que uno que no hace nada. */
+describe('un solo toque', () => {
+  const best = (play: (seed: number) => number) => [1, 2, 3].map(play).toSorted((a, b) => a - b)[1]!;
+
+  it('gato de azotea', () => {
+    const play = (smart: boolean) => (seed: number) => {
+      const { api, results } = fakeApi({ seed });
+      const scene = new GatoDeAzoteaScene(api);
+      const state = peek<{ x: number; y: number; vy: number; speed: number; jumps: number; roofs: { x: number; y: number; w: number; props: { x: number; h: number }[] }[] }>(scene);
+      run(scene, results, 120, () => {
+        if (!smart) return;
+        const roof = state.roofs.find((item) => state.x < item.x + item.w && state.x > item.x - 20);
+        if (state.jumps === 0) {
+          const ahead = state.speed * 0.17 + 24;
+          if (roof && (roof.x + roof.w - state.x < ahead * 0.6 || roof.props.some((prop) => prop.h > 0 && roof.x + prop.x > state.x && roof.x + prop.x - state.x < ahead + 20))) scene.onAction('jump', true);
+        } else if (state.jumps === 1 && state.vy > 200 && !state.roofs.some((item) => state.x + 60 > item.x && state.x + 40 < item.x + item.w && state.y < item.y)) scene.onAction('jump', true);
+      });
+      return state.x / 36;
+    };
+    expect(best(play(true))).toBeGreaterThan(best(play(false)) * 3);
+  });
+
+  it('hondo', () => {
+    const scoreOf = best((seed) => {
+      const { api, results } = fakeApi({ seed });
+      const scene = new HondoScene(api);
+      const state = peek<{ x: number; y: number; vy: number; wall: (x: number) => { top: number; bottom: number }; things: { x: number; y: number; kind: string; gone: boolean }[] }>(scene);
+      run(scene, results, 120, () => {
+        const { top, bottom } = state.wall(state.x + 110);
+        let goal = (top + bottom) / 2;
+        const thing = state.things.find((item) => !item.gone && item.x > state.x - 20 && item.x < state.x + 230);
+        if (thing) goal = thing.kind === 'air' || thing.kind === 'pearl' ? thing.y : goal + (thing.y > goal ? -50 : 50);
+        scene.onAction('up', state.y + state.vy * 0.16 > goal);
+      });
+      return (state.x - 200) / 34;
+    });
+    expect(scoreOf).toBeGreaterThan(150);
+  });
+
+  it('cabeza abajo', () => {
+    const play = (smart: boolean) => (seed: number) => {
+      const { api, results } = fakeApi({ seed });
+      const scene = new CabezaAbajoScene(api);
+      const state = peek<{ x: number; roof: boolean; y: number; speed: number; traps: { x: number; w: number; roof: boolean }[] }>(scene);
+      run(scene, results, 120, () => {
+        if (!smart) return;
+        const next = state.traps.find((trap) => trap.x + trap.w > state.x - 14);
+        const settled = state.roof ? state.y > 325 : state.y < 5;
+        if (next && settled && next.roof === state.roof && next.x - state.x < state.speed * 0.42 + 30) scene.onAction('flip', true);
+      });
+      return state.x / 36;
+    };
+    expect(best(play(true))).toBeGreaterThan(best(play(false)) * 2.5);
+  });
+
+  it('liana', () => {
+    const metres = best((seed) => {
+      const { api, results } = fakeApi({ seed });
+      const scene = new LianaScene(api);
+      const state = peek<{ x: number; vx: number; vy: number; grip: { hook: { x: number } } | null; started: boolean }>(scene);
+      scene.onAction('jump', true);
+      run(scene, results, 60, () => {
+        if (state.grip) {
+          if (state.vx > 0 && state.x > state.grip.hook.x + 90) scene.onAction('jump', false);
+        } else if (state.vy > -60) scene.onAction('jump', true);
+      });
+      return state.x / 40;
+    });
+    expect(metres).toBeGreaterThan(60);
   });
 });

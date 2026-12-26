@@ -1,0 +1,17 @@
+/* Mansión torcida: ciruela, hueso y verde poción. */
+@import '@fontsource/griffy/latin-400.css';
+
+:is(.stage, .game-page)[data-game='cabeza-abajo'] {
+  --kit-display: 'Griffy', serif;
+  --kit-panel: #3b2358;
+  --kit-line: #b6e34a;
+  --kit-hud: #160c22e0;
+  --kit-hot: #b6e34a;
+  --kit-on-hot: #160c22;
+  --kit-radius: 14px 22px 10px 26px;
+
+  & .kit-play { border: 4px solid #160c22; border-radius: 26px 50px 20px 60px / 40px 24px 50px 30px; box-shadow: 0 0 0 4px #7a3f9d, 0 10px 0 #7a3f9d; font-size: 2rem; }
+  & .kit-panel { border-width: 4px; border-radius: 40px 70px 30px 80px / 60px 34px 70px 40px; }
+  & .kit-title { font-size: 2.2rem; }
+  & .kit-hud dd { font-size: 1.3rem; }
+}

@@ -1,0 +1,16 @@
+/* Cartel de circo de 1890: letra de madera, rojo y crema. */
+@import '@fontsource/sancreek/latin-400.css';
+
+:is(.stage, .game-page)[data-game='gallina-bala'] {
+  --kit-display: 'Sancreek', serif;
+  --kit-panel: #fbe8c4;
+  --kit-hud: #fbe8c4;
+  --kit-hot: #c62b2b;
+  --kit-on-hot: #fff;
+  --kit-radius: 4px;
+
+  & .kit-play { border-radius: 4px; border: 5px double #fbe8c4; box-shadow: 0 0 0 5px #c62b2b, 0 0 0 9px #2b1512; font-size: 2rem; letter-spacing: .04em; }
+  & .kit-panel { border-width: 5px; border-radius: 4px; outline: 3px solid #c62b2b; outline-offset: -14px; padding: 34px; }
+  & .kit-title { font-size: 2.4rem; color: #c62b2b; }
+  & .kit-hud dd { font-size: 1.4rem; }
+}

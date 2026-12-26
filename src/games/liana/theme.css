@@ -1,0 +1,17 @@
+/* Selva de papel recortado, por capas. */
+@import '@fontsource/caesar-dressing/latin-400.css';
+
+:is(.stage, .game-page)[data-game='liana'] {
+  --kit-display: 'Caesar Dressing', serif;
+  --kit-panel: #1f6350;
+  --kit-line: #0c2a27;
+  --kit-hud: #123f38e6;
+  --kit-hot: #f7c46c;
+  --kit-on-hot: #0c2a27;
+  --kit-radius: 26px 8px 26px 8px;
+
+  & .kit-play { border-radius: 70px 16px 70px 16px; box-shadow: 0 6px 0 #e98a4b, 0 12px 0 #3f8f6a, 0 18px 0 #1f6350; font-size: 1.9rem; }
+  & .kit-panel { border: 0; border-radius: 70px 20px 70px 20px; box-shadow: 0 10px 0 #0c2a27, 0 0 0 10px #3f8f6a; }
+  & .kit-title { font-size: 2.2rem; }
+  & .kit-hud dd { font-size: 1.3rem; }
+}
