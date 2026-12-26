@@ -84,6 +84,8 @@ export class GameScene implements Scene {
 - Importa siempre desde `@/game-kit`. Los tipos comentados están en `src/game-kit/types.ts`.
 - Ejemplos: `ultima-orbita` (un botón), `paso-doble` (teclado, táctil y niveles), `goma-quemada` (varias tablas y datos guardados).
 
+`BaseScene` ya trae el reloj (`time`), los puntos, las partículas, la sacudida y el final (`end`). Tú escribes `step` (mover) y `draw` (dibujar). Para tableros, `fitBoard` calcula el tamaño de la casilla y qué casilla se ha tocado.
+
 ### Con tu propio motor
 
 `index.tsx` puede exportar cualquier componente de React. Recibe `{ game, session }`. Llama a `session.start()` al empezar cada partida y a `session.submit(puntos)` al acabar. No uses `localStorage` directamente: guarda con `session.writeSave(datos)` y lee con `session.readSave()`. El contrato completo está en `src/platform/session/types.ts`.
@@ -104,7 +106,13 @@ Cada juego es un mundo aparte: al entrar no debe notarse que comparte piezas con
 npm run check
 ```
 
-Pasa el lint, los tests y el build. Además, a mano:
+Pasa el lint, los tests y el build. Entre los tests:
+
+- `src/games/smoke.test.ts` juega al azar a todos los juegos y avisa si alguno se rompe. No hay que apuntar nada.
+- `src/games/puzzles.test.ts` resuelve los niveles de los puzzles. Si añades uno con niveles, añade su solucionador: es la única forma de saber que todos tienen solución.
+- `src/games/balance.test.ts` y `balance-arcade.test.ts` ponen a un jugador automático: comprueban que jugar bien compensa y que quedarse quieto no.
+
+Además, a mano:
 
 - [ ] Se entiende sin explicaciones en los primeros diez segundos.
 - [ ] Se puede perder o ganar, y repetir sin recargar.
@@ -118,6 +126,7 @@ Pasa el lint, los tests y el build. Además, a mano:
 
 1. Cambia `status` a `'published'` y pon la fecha de hoy en `publishedAt`. Los `draft` solo se ven con `npm run dev`.
    - Añade la dirección a `render.yaml` con `npm run add-page -- /games/<slug>`. Si es el primero de su categoría, haz lo mismo con `/categories/<categoria>`. `npm run check` avisa si se te olvida.
+   - Apúntalo en `docs/CATALOGO.md` y, si encaja en alguna fila de la portada, en `src/platform/registry/collections.ts`.
 2. Sube tu rama y abre un pull request.
 3. Al unirlo a `main`, Render publica la web.
 

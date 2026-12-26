@@ -26,6 +26,8 @@ main:has(> .home) { padding-top: 0; }
 }
 .header__nav a:hover { background: var(--surface-2); color: var(--text); }
 .header__nav a[aria-current='page'] { background: var(--surface-2); color: var(--link); }
+.header__dice { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin-right: -12px; padding: 0; border: 0; border-radius: var(--radius-small); background: none; color: var(--muted); transition: transform .3s var(--ease); }
+.header__dice:hover { background: var(--surface-2); color: var(--sun); transform: rotate(18deg); }
 .header__profile { flex: none; border-radius: 14px; transition: transform .25s var(--ease); }
 .header__profile:hover { transform: rotate(4deg) scale(1.08); }
 
@@ -81,6 +83,7 @@ main:has(> .home) { padding-top: 0; }
   .header { gap: 10px; }
   .header__logo .logo { width: 108px; }
   .header__nav, .header__profile { display: none; }
+  .header__dice { margin-right: -8px; }
   .header .search { max-width: none; }
   .search input { height: 44px; padding-left: 40px; }
   .search__icon { left: 13px; top: 13px; }

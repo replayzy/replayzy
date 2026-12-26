@@ -8,10 +8,9 @@ import { parseChallenge } from '@/platform/challenge/challenge';
 import { shareLink } from '@/platform/share';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { FavoriteButton } from '@/components/FavoriteButton';
-import { GameGrid } from '@/components/GameGrid';
+import { GameRow } from '@/components/GameRow';
 import { GameStage } from '@/components/GameStage';
 import { PlayerRecords } from '@/components/PlayerRecords';
-import { Section } from '@/components/Section';
 import { worldStyle } from '@/components/worldStyle';
 import { NotFoundPage } from './NotFoundPage';
 
@@ -71,7 +70,7 @@ export function GamePage() {
           </section>
         </div>
 
-        <Section title="Prueba otro"><GameGrid games={relatedGames(games, game).slice(0, 3)} /></Section>
+        <GameRow title="Si te gusta este" games={relatedGames(games, game, 10)} />
       </div>
     </div>
   );

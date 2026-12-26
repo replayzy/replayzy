@@ -17,7 +17,7 @@ export function Showcase({ games, initial }: { games: readonly GameEntry[]; init
       <div className="showcase__scene" key={game.id}>
         <img className="showcase__cover" src={game.coverUrl} alt="" width={800} height={500} fetchPriority="high" />
         <div className="showcase__text">
-          <h2><GameTitle game={game} /></h2>
+          <h2><GameTitle game={game} eager /></h2>
           <p>{game.tagline}</p>
           <Link className="showcase__play" to={`/games/${game.slug}`} aria-label={`Jugar a ${game.title}`}><Play aria-hidden size={26} fill="currentColor" /> Jugar</Link>
         </div>
@@ -32,7 +32,7 @@ export function Showcase({ games, initial }: { games: readonly GameEntry[]; init
               onFocus={() => setChosen(item)}
             >
               <img className="shelf__cover" src={item.coverUrl} alt="" width={800} height={500} />
-              <GameTitle game={item} />
+              <GameTitle game={item} eager />
             </Link>
           </li>
         ))}

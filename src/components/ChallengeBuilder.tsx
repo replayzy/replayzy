@@ -10,11 +10,12 @@ import { shareLink } from '@/platform/share';
 /** Crea un reto real con uno de tus récords. No necesita servidor: la marca viaja en el enlace. */
 export function ChallengeBuilder() {
   const { records, profile } = usePlayer();
-  const games = socialGames();
-  const [gameId, setGameId] = useState(games[0]?.id ?? '');
+  // Primero los juegos en los que ya tienes algo que presumir.
+  const games = socialGames().toSorted((a, b) => Number(b.id in records) - Number(a.id in records));
+  const [gameId, setGameId] = useState<string | null>(null);
   const [message, setMessage] = useState('');
   const name = useId();
-  const game = games.find((item) => item.id === gameId);
+  const game = games.find((item) => item.id === gameId) ?? games[0];
   if (!game) return null;
 
   const marks = Object.entries(records[game.id] ?? {});
@@ -34,7 +35,7 @@ export function ChallengeBuilder() {
         <div className="challenge__games">
           {games.map((item) => (
             <label key={item.id} title={item.title}>
-              <input type="radio" name={name} checked={item.id === gameId} onChange={() => { setGameId(item.id); setMessage(''); }} />
+              <input type="radio" name={name} checked={item.id === game.id} onChange={() => { setGameId(item.id); setMessage(''); }} />
               <img src={item.coverUrl} alt={item.title} width={128} height={80} loading="lazy" />
             </label>
           ))}

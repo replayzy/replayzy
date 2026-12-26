@@ -266,7 +266,7 @@ export class NocheDeCalabazasScene extends BaseScene {
       foe.x += (ox / gap) * 112 * dt;
       foe.y += (oy / gap) * 112 * dt;
     }
-    if (d > 1100) Object.assign(foe, { x: this.x - dx * 0.5, y: this.y - dy * 0.5 });
+    if (d > 760) Object.assign(foe, { x: this.x - dx * 0.5, y: this.y - dy * 0.5 });
     if (d > r + 12 || this.safe > 0) return;
     this.hp = Math.max(0, this.hp - hit);
     this.safe = 0.9;
@@ -304,7 +304,7 @@ export class NocheDeCalabazasScene extends BaseScene {
       const n = Math.abs(Math.imul(gx * 73_856_093 ^ gy * 19_349_663, 83_492_791)) % 1000;
       const [px, py] = [gx * S + (n % 90), gy * S + ((n * 7) % 90)];
       if (n % 2) ellipse(ctx, px + 40, py + 30, 58, 30, '#3a2553');
-      for (let k = 0; k < 2; k++) poly(ctx, [[px + k * 46, py], [px + 9 + k * 46, py - 6], [px + 16 + k * 46, py + 2], [px + 7 + k * 46, py + 6]], k ? '#8a4a2a' : '#a8642c');
+      for (let k = 0; k < n % 4; k++) at(ctx, px + ((n * (k + 3)) % 130), py + ((n * (k + 5)) % 110), () => poly(ctx, [[-8, 0], [0, -6], [9, 0], [0, 5]], k % 2 ? '#8a4a2a' : '#a8642c'), n + k);
       if (n % 7 === 1) props.push(() => tomb(ctx, px, py));
       else if (n % 7 === 4) props.push(() => tree(ctx, px, py, n));
     }

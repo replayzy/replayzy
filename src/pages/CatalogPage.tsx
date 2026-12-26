@@ -10,6 +10,8 @@ import { NotFoundPage } from './NotFoundPage';
 
 const SORTS = { popular: 'Populares', new: 'Novedades', name: 'A–Z' } as const;
 type Sort = keyof typeof SORTS;
+/** Atajos a etiquetas que comparten muchos juegos. */
+const MOODS = ['un botón', 'relajante', 'sin fin', 'niveles', 'contra la máquina', 'partidas cortas', 'clásico', 'animales'];
 const isSort = (value: string | null): value is Sort => value !== null && Object.hasOwn(SORTS, value);
 
 /** Catálogo completo (`/games`, con búsqueda) y página de cada categoría. */
@@ -43,7 +45,7 @@ export function CatalogPage() {
     <div className="page">
       <header className="page__header">
         <h1>{title}</h1>
-        <p>{category ? CATEGORIES[category].blurb : 'Busca, filtra y a jugar.'}</p>
+        <p>{category ? CATEGORIES[category].blurb : 'Todos se juegan aquí mismo, sin instalar nada.'}</p>
       </header>
 
       <div className="filters">
@@ -67,7 +69,17 @@ export function CatalogPage() {
         </label>
       </div>
 
-      <p className="visually-hidden" role="status">{sorted.length} juegos</p>
+      {!category && (
+        <ul className="moods" aria-label="Búsquedas rápidas">
+          {MOODS.map((mood) => (
+            <li key={mood}>
+              <button type="button" aria-pressed={query === mood} onClick={() => update('q', query === mood ? null : mood)}>{mood}</button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <p className={query ? 'catalog-count' : 'visually-hidden'} role="status">{sorted.length === 1 ? '1 juego' : `${sorted.length} juegos`}</p>
       {sorted.length > 0 ? (
         <GameGrid games={sorted} />
       ) : (

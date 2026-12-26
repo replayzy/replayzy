@@ -3,6 +3,7 @@
 Plataforma de minijuegos originales para el navegador. Web estática con React, TypeScript y Vite, y una API pequeña opcional para cuentas y amigos.
 
 - **Añadir un juego:** [HOW_TO_ADD_GAMES.md](HOW_TO_ADD_GAMES.md)
+- **Los 50 juegos, su mecánica y su estilo:** [docs/CATALOGO.md](docs/CATALOGO.md)
 - **Cuentas y amigos, cómo funcionan y cómo se activan:** [docs/ACCOUNTS.md](docs/ACCOUNTS.md)
 - **Lo que falta para rankings y multijugador:** [docs/BACKEND_PLAN.md](docs/BACKEND_PLAN.md)
 
@@ -31,8 +32,8 @@ npm run dev
 
 | Funciona de verdad | Demostración |
 | --- | --- |
-| Los seis juegos, en ordenador y táctil | Con las cuentas apagadas: lista de amigos, presencia, solicitudes y sus marcas |
-| Buscador, categorías y recomendaciones | |
+| Los 50 juegos, en ordenador y táctil | Con las cuentas apagadas: lista de amigos, presencia, solicitudes y sus marcas |
+| Buscador, categorías, juego del día y recomendaciones | |
 | Favoritos, récords, recientes y perfil | |
 | Retos por enlace | |
 | Cuentas, amigos y progreso en la nube, al activar `VITE_ACCOUNTS=on` | |
@@ -119,6 +120,8 @@ Cada juego es una carpeta en `src/games/`. No hay que tocar la portada, el busca
    ```bash
    npm run add-page -- /categories/arcade
    ```
+
+   Para que salga en una fila de la portada, añádelo en `src/platform/registry/collections.ts`.
 
 6. **Compruébalo** y pruébalo en un móvil:
 

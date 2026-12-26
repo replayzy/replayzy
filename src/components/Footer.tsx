@@ -22,7 +22,7 @@ export function Footer() {
         <h2>Replayzy</h2>
         <ul>
           <li><Link to="/games">Todos los juegos</Link></li>
-          <li><Link to="/friends">Replayzy Friends</Link></li>
+          <li><Link to="/friends">Amigos</Link></li>
           <li><Link to="/favorites">Favoritos</Link></li>
           <li><Link to="/profile">Tu perfil</Link></li>
           <li><Link to="/privacy">Privacidad</Link></li>
