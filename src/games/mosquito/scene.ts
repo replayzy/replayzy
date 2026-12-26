@@ -21,8 +21,6 @@ export class MosquitoScene extends BaseScene {
   private safe = 1;
   private threats: Threat[] = [];
   private next = 2.6;
-  /** Segundos que dura cada gota. */
-  private readonly fresh = this.mode('hambre') ? 3.2 : 7;
   private drop: Bite;
   private bites = 0;
   private near = 0;
@@ -50,9 +48,9 @@ export class MosquitoScene extends BaseScene {
     const { left, right, top, bottom } = this.box();
     for (let i = 0; i < 12; i++) {
       const [x, y] = [between(this.rng, left + 20, right - 20), between(this.rng, top + 20, bottom - 20)];
-      if (Math.hypot(x - this.x, y - this.y) > 140) return { x, y, left: this.fresh };
+      if (Math.hypot(x - this.x, y - this.y) > 140) return { x, y, left: 7 };
     }
-    return { x: left + 40, y: top + 40, left: this.fresh };
+    return { x: left + 40, y: top + 40, left: 7 };
   }
 
   protected pointer({ type, x, y, touch }: PointerInput) {
@@ -86,7 +84,7 @@ export class MosquitoScene extends BaseScene {
     this.drop.left -= dt;
     if (Math.hypot(this.drop.x - this.x, this.drop.y - this.y) < 32 * u) {
       this.bites += 1;
-      const gain = (this.mode('hambre') ? 25 : 10) + Math.ceil(Math.max(0, this.drop.left));
+      const gain = 10 + Math.ceil(Math.max(0, this.drop.left));
       this.score += gain;
       this.popups.add(this.drop.x, this.drop.y - 24, `+${gain}`, RED, 28);
       this.particles.burst(this.drop.x, this.drop.y, { count: 10, color: RED, speed: 150, size: 6 });
@@ -106,8 +104,8 @@ export class MosquitoScene extends BaseScene {
   private threaten() {
     const hard = this.hard();
     const roll = this.rng();
-    const kind: Kind = this.mode('fumigacion') || (this.time > 24 && roll < 0.2) ? 'spray' : this.time > 9 && roll < 0.55 ? 'swat' : 'clap';
-    const count = this.mode('fumigacion') ? 2 : this.time > 35 && this.rng() < hard * 0.6 ? 2 : 1;
+    const kind: Kind = this.time > 24 && roll < 0.2 ? 'spray' : this.time > 9 && roll < 0.55 ? 'swat' : 'clap';
+    const count = this.time > 35 && this.rng() < hard * 0.6 ? 2 : 1;
     const { left, right, top, bottom } = this.box();
     for (let i = 0; i < count; i++) {
       // Apunta a donde irás, no a donde estás; el segundo va al azar.

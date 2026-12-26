@@ -92,7 +92,6 @@ function Ways({ game }: { game: GameEntry }) {
       {game.versus && <div><dt>Duelo</dt><dd>Dos personas en el mismo tablero, en línea o en la misma pantalla.</dd></div>}
       <div><dt>Party</dt><dd>Hasta ocho personas a la vez con un enlace, o por turnos en un solo móvil.</dd></div>
       <div><dt>Reto del día</dt><dd>La misma partida para todo el mundo. Mañana, otra.</dd></div>
-      {game.variants?.map(({ id, name, hint }) => <div key={id}><dt>{name}</dt><dd>{hint}</dd></div>)}
     </dl>
   );
 }

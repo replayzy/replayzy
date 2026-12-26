@@ -1,5 +1,7 @@
 import { createCanvasGame } from '@/game-kit';
-import { NocheDeCalabazasScene } from './scene';
+import { createStage } from '@/game-kit/three';
+import { BAG } from './bag';
+import { KidShowcase, NocheDeCalabazasScene } from './scene';
 import './theme.css';
 
 export default createCanvasGame({
@@ -15,5 +17,8 @@ export default createCanvasGame({
     drum: 'x.xxx.x.x.xxx.xx',
   },
   keys: { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', Space: 'tap', Enter: 'tap' },
+  bag: BAG,
+  stage: createStage,
+  showcase: (api) => new KidShowcase(api),
   create: (api) => new NocheDeCalabazasScene(api),
 });

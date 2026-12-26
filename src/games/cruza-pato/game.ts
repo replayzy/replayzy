@@ -26,10 +26,6 @@ export default defineGame({
     touch: [{ input: 'Toca', action: 'Adelante' }, { input: 'Desliza', action: 'A los lados o atrás' }],
   },
   score: { label: 'Puntos', order: 'desc', format: 'points' },
-  variants: [
-    { id: 'asfalto', name: 'Solo asfalto', hint: 'Carreteras y más carreteras.' },
-    { id: 'rio', name: 'Río arriba', hint: 'Casi todo es agua: de tronco en tronco.' },
-  ],
   awards: {
     score: [[25, 'Paso de cebra'], [70, 'Pato viajero'], [150, 'Pato inmortal']],
     party: 'El primero en cruzar', daily: 'Paseo diario',

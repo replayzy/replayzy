@@ -21,7 +21,7 @@ interface Props {
 }
 
 const firstSettings = (game: GameEntry): PartySettings => ({
-  mode: game.versus ? 'duelo' : 'libre', rounds: 3, level: '', variant: '', pranks: false,
+  mode: game.versus ? 'duelo' : 'libre', rounds: 3, level: '', pranks: false,
   // Con niveles o contra el reloj hay un final; en los demás se puede aguantar mucho.
   limit: game.score.format === 'time' ? 0 : game.score.format === 'points' && game.score.label !== 'Estrellas' ? 90 : 180,
 });

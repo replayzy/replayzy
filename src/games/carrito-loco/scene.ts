@@ -33,7 +33,7 @@ export class CarritoLocoScene extends BaseScene {
 
   private newList() {
     const goods = [...GOODS];
-    this.list = Array.from({ length: this.mode('compra-del-mes') ? 6 : Math.min(5, 3 + Math.floor(this.lists / 2)) }, () => ({ good: goods.splice(Math.floor(this.rng() * goods.length), 1)[0]!, got: false }));
+    this.list = Array.from({ length: Math.min(5, 3 + Math.floor(this.lists / 2)) }, () => ({ good: goods.splice(Math.floor(this.rng() * goods.length), 1)[0]!, got: false }));
   }
 
   private get speed() {
@@ -80,8 +80,8 @@ export class CarritoLocoScene extends BaseScene {
       if (lane === free) {
         if (roll > 0.62) continue;
         item.good = roll < 0.4 ? pick(this.rng, wanted) : pick(this.rng, GOODS);
-      } else if (roll < (this.mode('rebajas') ? 0.82 : 0.62)) item.block = pick(this.rng, BLOCKS);
-      else if (roll < 0.86) item.good = roll < 0.72 || this.mode('rebajas') ? pick(this.rng, wanted) : pick(this.rng, GOODS);
+      } else if (roll < 0.62) item.block = pick(this.rng, BLOCKS);
+      else if (roll < 0.86) item.good = roll < 0.72 ? pick(this.rng, wanted) : pick(this.rng, GOODS);
       if (item.good || item.block) this.items.push(item);
     }
   }
@@ -118,15 +118,15 @@ export class CarritoLocoScene extends BaseScene {
       return;
     }
     wanted.got = true;
-    this.score += this.mode('rebajas') ? 20 : 10;
+    this.score += 10;
     this.load.push(good);
     this.api.play('coin', 0.9 + this.load.length * 0.08);
     this.particles.burst(x, cart - 30, { count: 10, color: [YELLOW, RED, '#fff'], speed: 190, size: 7 });
     if (this.list.some((item) => !item.got)) {
-      this.popups.add(x, cart - 80, this.mode('rebajas') ? '+20' : '+10', RED, 32);
+      this.popups.add(x, cart - 80, '+10', RED, 32);
       return;
     }
-    const bonus = (40 + this.lists * 10) * (this.mode('compra-del-mes') ? 3 : 1);
+    const bonus = 40 + this.lists * 10;
     this.lists += 1;
     this.score += bonus;
     this.load = [];

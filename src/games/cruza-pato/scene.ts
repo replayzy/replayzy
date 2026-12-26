@@ -41,8 +41,8 @@ export class CruzaPatoScene extends BaseScene {
         continue;
       }
       const hard = clamp(i / 130, 0, 1);
-      const kind = this.mode('asfalto') ? 'road' : this.rng() < (this.mode('rio') ? 0.12 : 0.55) ? 'road' : this.rng() < (this.mode('rio') ? 0.9 : 0.62) ? 'river' : 'rail';
-      const size = kind === 'rail' ? 1 : (this.mode('asfalto') ? 2 : 1) + Math.floor(this.rng() * (2 + hard * 2));
+      const kind = this.rng() < 0.55 ? 'road' : this.rng() < 0.62 ? 'river' : 'rail';
+      const size = kind === 'rail' ? 1 : 1 + Math.floor(this.rng() * (2 + hard * 2));
       let way = this.rng() < 0.5 ? 1 : -1;
       for (let n = 0; n < size; n++) {
         way = this.rng() < 0.7 ? -way : way;

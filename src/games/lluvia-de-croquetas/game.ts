@@ -26,10 +26,6 @@ export default defineGame({
     touch: [{ input: 'Arrastra', action: 'Moverse' }],
   },
   score: { label: 'Croquetas', order: 'desc', format: 'points' },
-  variants: [
-    { id: 'dia-de-fiesta', name: 'Día de fiesta', hint: 'Croquetas de oro a montones y mucha prisa.' },
-    { id: 'abuela-enfadada', name: 'La abuela se enfada', hint: 'Zapatos y cactus por todas partes.' },
-  ],
   awards: {
     score: [[30, 'Buen comer'], [100, 'Nieto favorito'], [300, 'Aquí no se tira nada']],
     party: 'La última croqueta', daily: 'Domingo en casa',

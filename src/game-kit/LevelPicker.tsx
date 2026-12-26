@@ -22,7 +22,7 @@ export function LevelPicker({ levels, save, selected, rules, best, onSelect }: P
     const item = box?.querySelector<HTMLElement>('[aria-pressed="true"]');
     if (box && item) box.scrollTo({ top: item.offsetTop - box.clientHeight / 2, left: item.offsetLeft - box.clientWidth / 2 });
   }, [selected]);
-  const compact = levels.items.length > 6;
+  const compact = levels.items.length > 6 && !levels.items[0]?.shape;
   const current = levels.items.find((level) => level.id === selected);
   return (
     <>

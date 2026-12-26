@@ -26,10 +26,6 @@ export default defineGame({
     touch: [{ input: 'Desliza', action: 'Cambiar de dirección' }],
   },
   score: { label: 'Puntos', order: 'desc', format: 'points' },
-  variants: [
-    { id: 'apagon', name: 'Apagón en la sala', hint: 'Solo ves lo que alumbra la linterna.' },
-    { id: 'golfa', name: 'Sesión golfa', hint: 'Los cuatro fantasmas desde el primer rollo; las lámparas duran más.' },
-  ],
   awards: {
     score: [[150, 'Acomodador novato'], [500, 'Cazafantasmas'], [1500, 'Clásico del cine']],
     party: 'Óscar al mejor susto', daily: 'Abonado al cine',

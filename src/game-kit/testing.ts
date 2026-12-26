@@ -18,7 +18,8 @@ export function fakeApi(options: Partial<SceneApi> = {}) {
   const results: GameResult[] = [];
   let data: unknown;
   const api: SceneApi = {
-    level: '', variant: '', versus: null, rivals: () => [], view: { width: 800, height: 600, top: 60, bottom: 0 }, seed: 1, reducedMotion: true, target: null, best: null,
+    level: '', versus: null, party: false, rivals: () => [], view: { width: 800, height: 600, top: 60, bottom: 0 }, seed: 1, reducedMotion: true, target: null, best: null,
+    skin: '', upgrade: () => 0,
     isHeld: (action) => held.has(action),
     play: () => {},
     finish: (result) => void results.push(result),

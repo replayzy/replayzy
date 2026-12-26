@@ -26,10 +26,6 @@ export default defineGame({
     touch: [{ input: 'Arrastra', action: 'Apuntar' }],
   },
   score: { label: 'Puntos', order: 'desc', format: 'points' },
-  variants: [
-    { id: 'semillas', name: 'Semillas mágicas', hint: 'Mejoras a puñados, pero empiezas en la cuarta oleada.' },
-    { id: 'topos', name: 'Plaga de topos', hint: 'Solo topos. Espera a que asomen.' },
-  ],
   awards: {
     score: [[150, 'Hortelano'], [500, 'Tirador de guisantes'], [1300, 'Guardián del huerto']],
     party: 'Calabaza de concurso', daily: 'Riego diario',

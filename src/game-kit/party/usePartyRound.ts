@@ -10,7 +10,6 @@ export type RoundStage = 'idle' | 'handoff' | 'hold' | 'live' | 'sent';
 
 export interface PartyLaunch {
   level: string;
-  variant: string;
   seed: number;
   versus: Versus | null;
   rivals: () => Rival[];
@@ -83,7 +82,7 @@ export function usePartyRound({ link, state, sceneRef, clock, starred, timed, la
     tracks.current.clear();
     const name = (id: string | undefined) => now.players.find((player) => player.id === id)?.name ?? '';
     launchRef.current({
-      level: now.level, variant: now.settings.variant, seed: now.seed,
+      level: now.level, seed: now.seed,
       versus: now.pair && {
         names: { 1: name(now.pair[0]), 2: name(now.pair[1]) },
         controls: (side: Side) => local || now.pair?.[side - 1] === self,

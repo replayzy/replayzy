@@ -6,7 +6,7 @@ import { compareMarks, COUNTDOWN_MS, Party, teamPoints } from './party';
 import type { ClientMessage, Mark, PartySettings, ServerMessage } from './protocol';
 import { readClientMessage, readSettings } from './protocol';
 
-const settings = (patch: Partial<PartySettings> = {}): PartySettings => ({ mode: 'libre', rounds: 3, limit: 90, level: '', variant: '', pranks: false, ...patch });
+const settings = (patch: Partial<PartySettings> = {}): PartySettings => ({ mode: 'libre', rounds: 3, limit: 90, level: '', pranks: false, ...patch });
 const mark = (patch: Partial<Mark> = {}): Mark => ({ score: null, stars: null, time: 10, done: true, ...patch });
 
 function setup(patch: Partial<PartySettings> = {}, names = ['Ana', 'Leo', 'Sara']) {

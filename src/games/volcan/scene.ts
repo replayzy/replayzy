@@ -40,7 +40,7 @@ export class VolcanScene extends BaseScene {
     { x: 120, y: 232, r: 27, glow: 0, points: 10 }, { x: 260, y: 232, r: 27, glow: 0, points: 10 }, { x: 190, y: 306, r: 27, glow: 0, points: 10 },
   ];
   private readonly torches = [{ x: 60, y: 300, lit: false }, { x: 190, y: 392, lit: false }, { x: 320, y: 300, lit: false }];
-  private balls = this.mode('erupcion-eterna') ? 1 : BALLS;
+  private balls = BALLS;
   private combo = 1;
   private erupt = 0;
   private hole = 0;
@@ -73,12 +73,12 @@ export class VolcanScene extends BaseScene {
 
   private launch() {
     this.ball = { x: 190 + (this.rng() - 0.5) * 70, y: 60, vx: (this.rng() < 0.5 ? -1 : 1) * (120 + this.rng() * 160), vy: 30 };
-    this.saved = this.mode('erupcion-eterna') ? 25 : 6;
+    this.saved = 6;
     this.api.play('boost', 1.2);
   }
 
   protected step(dt: number) {
-    this.erupt = this.mode('erupcion-eterna') ? 1 : Math.max(0, this.erupt - dt);
+    this.erupt = Math.max(0, this.erupt - dt);
     this.saved = Math.max(0, this.saved - dt);
     for (const flipper of this.flippers) {
       const up = flipper.side === 1 ? this.sides.left : this.sides.right;
@@ -98,7 +98,7 @@ export class VolcanScene extends BaseScene {
 
   private roll(dt: number) {
     const ball = this.ball!;
-    ball.vy += GRAVITY * (this.mode('lluvia-de-ceniza') ? 0.55 : 1) * dt;
+    ball.vy += GRAVITY * dt;
     const speed = Math.hypot(ball.vx, ball.vy);
     if (speed > 980) {
       ball.vx *= 980 / speed;

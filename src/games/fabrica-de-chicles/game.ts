@@ -26,10 +26,6 @@ export default defineGame({
     touch: [{ input: 'Arrastra y suelta', action: 'Apuntar y disparar' }, { input: 'Toca el pequeño', action: 'Cambiar de chicle' }],
   },
   score: { label: 'Puntos', order: 'desc', format: 'points' },
-  variants: [
-    { id: 'prensa', name: 'La prensa', hint: 'Baja una fila cada pocos segundos, aciertes o no.' },
-    { id: 'seis-sabores', name: 'Seis sabores', hint: 'Todos los colores desde el principio.' },
-  ],
   awards: {
     score: [[800, 'Turno de prueba'], [3000, 'Encargado'], [8000, 'Magnate del chicle']],
     party: 'Globo más grande', daily: 'Ficha al día',

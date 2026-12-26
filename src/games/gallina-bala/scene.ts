@@ -22,7 +22,7 @@ export class GallinaBalaScene extends BaseScene {
   private vx = 0;
   private vy = 0;
   private spin = 0;
-  private flaps = this.mode('sin-alas') ? 0 : FLAPS;
+  private flaps = FLAPS;
   private flap = 0;
   private rest = 0;
   private props: Prop[] = [];
@@ -86,7 +86,7 @@ export class GallinaBalaScene extends BaseScene {
       else if (roll < 0.52) this.props.push({ x: this.next, y: 0, kind: 'cracker', used: false });
       else if (roll < 0.66) this.props.push({ x: this.next, y: 0, kind: 'hay', used: false });
       this.props.push({ x: this.next + between(this.rng, 60, 260), y: between(this.rng, 180, 620), kind: this.rng() < 0.6 ? 'balloon' : 'ring', used: false });
-      this.next += between(this.rng, 200, 360) * (this.mode('sin-alas') ? 0.55 : 1);
+      this.next += between(this.rng, 200, 360);
     }
   }
 
@@ -100,7 +100,7 @@ export class GallinaBalaScene extends BaseScene {
       this.power = 0.5 - Math.cos(this.clock * 4.2) * 0.5;
       return;
     }
-    this.vy -= GRAVITY * (this.mode('luna') ? 0.45 : 1) * dt;
+    this.vy -= GRAVITY * dt;
     this.vx *= 1 - 0.05 * dt;
     this.x += this.vx * dt;
     this.y += this.vy * dt;
@@ -133,7 +133,7 @@ export class GallinaBalaScene extends BaseScene {
       if (prop.kind === 'balloon') this.vy = Math.max(this.vy, 0) + 420;
       else {
         this.vx += 230;
-        if (!this.mode('sin-alas')) this.flaps = Math.min(FLAPS, this.flaps + 1);
+        this.flaps = Math.min(FLAPS, this.flaps + 1);
       }
       this.api.play(prop.kind === 'balloon' ? 'catch' : 'coin');
       this.particles.burst(prop.x, -prop.y, { count: 14, color: prop.kind === 'balloon' ? [RED, GOLD] : [GOLD, '#fff'], speed: 220, size: 6 });

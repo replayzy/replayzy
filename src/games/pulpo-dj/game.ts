@@ -26,10 +26,6 @@ export default defineGame({
     touch: [{ input: 'Toca el carril', action: 'Pinchar la burbuja' }],
   },
   score: { label: 'Puntos', order: 'desc', format: 'points' },
-  variants: [
-    { id: 'sesion-loca', name: 'Sesión loca', hint: 'El doble de burbujas.' },
-    { id: 'oido-fino', name: 'Oído fino', hint: 'Hay que clavarla, y puntúa el doble.' },
-  ],
   awards: {
     score: [[800, 'Telonero'], [4000, 'Residente del arrecife'], [12000, 'Cabeza de cartel']],
     party: 'La pista es tuya', daily: 'Sesión diaria',

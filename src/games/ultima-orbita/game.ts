@@ -26,10 +26,6 @@ export default defineGame({
     touch: [{ input: 'Toca la pantalla', action: 'Saltar' }],
   },
   score: { label: 'Puntos', order: 'desc', format: 'points' },
-  variants: [
-    { id: 'errantes', name: 'Planetas errantes', hint: 'Ningún planeta se está quieto.' },
-    { id: 'fugaz', name: 'Órbita fugaz', hint: 'Todo gira un tercio más deprisa.', speed: 1.33 },
-  ],
   awards: {
     score: [[15, 'Despegue'], [50, 'Astronauta'], [120, 'Última frontera']],
     party: 'Bandera en la luna', daily: 'Órbita diaria',

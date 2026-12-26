@@ -26,10 +26,6 @@ export default defineGame({
     touch: [{ input: 'Desliza el dedo', action: 'Cortar' }],
   },
   score: { label: 'Puntos', order: 'desc', format: 'points' },
-  variants: [
-    { id: 'banquete', name: 'Banquete de boda', hint: 'Un minuto sin peces globo: corta todo lo que puedas.', limit: 60 },
-    { id: 'globos', name: 'Barril de peces globo', hint: 'Casi todo pincha. Elige bien.' },
-  ],
   awards: {
     score: [[30, 'Pinche'], [100, 'Itamae'], [250, 'Filo legendario']],
     party: 'Cuchillo de oro', daily: 'Pescado del día',

@@ -16,6 +16,8 @@ import * as cats from './gato-blanco-gato-negro/sim';
 import { GranPremioCaracolScene } from './gran-premio-caracol/scene';
 import { LEVELS as CUPS } from './gran-premio-caracol/levels';
 import { GatoDeAzoteaScene } from './gato-de-azotea/scene';
+import { LANE, speedAt } from './gato-de-azotea/course';
+import type { Course } from './gato-de-azotea/course';
 import { HondoScene } from './hondo/scene';
 import { LianaScene } from './liana/scene';
 import { LEVELS as HOLES } from './minigolf-marciano/levels';
@@ -292,18 +294,26 @@ describe('un solo toque', () => {
     const play = (smart: boolean) => (seed: number) => {
       const { api, results } = fakeApi({ seed });
       const scene = new GatoDeAzoteaScene(api);
-      const state = peek<{ x: number; y: number; vy: number; speed: number; jumps: number; roofs: { x: number; y: number; w: number; props: { x: number; h: number }[] }[] }>(scene);
-      run(scene, results, 120, () => {
-        if (!smart) return;
-        const roof = state.roofs.find((item) => state.x < item.x + item.w && state.x > item.x - 20);
-        if (state.jumps === 0) {
-          const ahead = state.speed * 0.17 + 24;
-          if (roof && (roof.x + roof.w - state.x < ahead * 0.6 || roof.props.some((prop) => prop.h > 0 && roof.x + prop.x > state.x && roof.x + prop.x - state.x < ahead + 20))) scene.onAction('jump', true);
-        } else if (state.jumps === 1 && state.vy > 200 && !state.roofs.some((item) => state.x + 60 > item.x && state.x + 40 < item.x + item.w && state.y < item.y)) scene.onAction('jump', true);
+      const state = peek<{ d: number; lane: number; course: Course; grounded: boolean; slide: number }>(scene);
+      run(scene, results, 150, () => {
+        if (!smart || !state.grounded) return;
+        const { course, d } = state;
+        const speed = speedAt(d);
+        const reach = speed * 0.95;
+        const inLane = (lane: number) => course.blocks.filter((block) => block.lane === lane && block.d + block.len > d - 0.4 && block.d < d + reach);
+        const cost = (lane: number) => inLane(lane).reduce((sum, block) => sum + (block.kind === 'tank' || block.kind === 'robot' ? 9 : block.kind === 'shed' ? (block.ramp && block.d > d + 2 ? 0 : 9) : 1), 0);
+        const lanes = [state.lane - 1, state.lane, state.lane + 1].filter((lane) => Math.abs(lane) <= 1).toSorted((a, b) => cost(a) + Math.abs(a - state.lane) * 0.5 - cost(b) - Math.abs(b - state.lane) * 0.5);
+        const high = course.floor(state.lane * LANE, d)! > 1;
+        if (!high && lanes[0] !== state.lane && cost(state.lane) >= 9) scene.onAction(lanes[0]! < state.lane ? 'left' : 'right', true);
+        const next = high ? undefined : inLane(state.lane).find((block) => block.d > d);
+        if (next?.kind === 'chimney' && next.d - d < speed * 0.3) scene.onAction('up', true);
+        if (next?.kind === 'washing' && next.d - d < speed * 0.25 && state.slide <= 0) scene.onAction('down', true);
+        if (course.floor(state.lane * LANE, d + speed * 0.1) === null) scene.onAction('up', true);
       });
-      return state.x / 36;
+      return state.d;
     };
-    expect(best(play(true))).toBeGreaterThan(best(play(false)) * 3);
+    expect(best(play(true))).toBeGreaterThan(400);
+    expect(best(play(false))).toBeLessThan(80);
   });
 
   it('hondo', () => {

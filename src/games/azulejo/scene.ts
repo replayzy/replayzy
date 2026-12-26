@@ -27,14 +27,12 @@ export class AzulejoScene extends BaseScene {
 
   constructor(api: SceneApi) {
     super(api, 500);
-    if (this.mode('obra-a-medias')) for (let i = 0; i < 26; i++) this.grid[Math.floor(this.rng() * this.grid.length)] = 1 + Math.floor(this.rng() * 4);
     this.tray = this.deal();
   }
 
   private deal() {
-    const shapes = this.mode('piezas-grandes') ? SHAPES.filter((shape) => shape.join('').replaceAll('.', '').length >= 4) : SHAPES;
     const pieces: (Piece | null)[] = [];
-    for (let i = 0; i < 3; i++) pieces.push(this.make(shapes[Math.floor(this.rng() * shapes.length)]!));
+    for (let i = 0; i < 3; i++) pieces.push(this.make(SHAPES[Math.floor(this.rng() * SHAPES.length)]!));
     // Al menos una tiene que caber: si no, se cambia por la más pequeña que quepa.
     if (!pieces.some((piece) => this.fitsAnywhere(piece!))) {
       const small = SHAPES.slice(0, 7).map((shape) => this.make(shape)).filter((piece) => this.fitsAnywhere(piece));

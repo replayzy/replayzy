@@ -26,10 +26,6 @@ export default defineGame({
     touch: [{ input: 'Toca la pantalla', action: 'Soltar el piso' }],
   },
   score: { label: 'Puntos', order: 'desc', format: 'points' },
-  variants: [
-    { id: 'petit-fours', name: 'Petit fours', hint: 'Pisos de la mitad de ancho.' },
-    { id: 'barco', name: 'Pastelería a bordo', hint: 'Hay marejada: el piso se balancea raro.' },
-  ],
   awards: {
     score: [[12, 'Tres pisos'], [40, 'Tarta de boda'], [100, 'Techo de nata']],
     party: 'Guinda del pastel', daily: 'Horneado diario',

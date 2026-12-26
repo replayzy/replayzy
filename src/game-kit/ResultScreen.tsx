@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, CalendarDays, LayoutGrid, RotateCcw, Share2, Trophy } from 'lucide-react';
+import { ArrowRight, CalendarDays, LayoutGrid, RotateCcw, Share2, ShoppingBag, Target, Trophy } from 'lucide-react';
 import type { GameEntry } from '@/platform/registry/types';
 import type { GameSession, ShareOutcome, SubmitOutcome } from '@/platform/session/types';
 import { formatScore } from '@/platform/registry/score';
 import type { Award } from './awards';
+import type { BagConfig, Mission } from './bag';
+import { Coin } from './ShopScreen';
 import type { DailySave } from './progress';
 import type { GameResult } from './types';
 
@@ -17,6 +19,9 @@ export interface FinishedRun {
   awards: Award[];
   /** Solo en el reto del día. */
   daily: DailySave | null;
+  /** Monedas ganadas y misiones cumplidas, en juegos con tienda. */
+  coins: number;
+  missions: Mission[];
 }
 
 interface Props {
@@ -26,6 +31,8 @@ interface Props {
   onReplay: () => void;
   onNext: (() => void) | null;
   onMenu: () => void;
+  coin: BagConfig['coin'] | undefined;
+  onShop: (() => void) | null;
 }
 
 const SHARE_MESSAGE: Record<ShareOutcome, string> = {
@@ -35,8 +42,8 @@ const SHARE_MESSAGE: Record<ShareOutcome, string> = {
   failed: 'No se ha podido compartir en este navegador.',
 };
 
-export function ResultScreen({ game, session, run, onReplay, onNext, onMenu }: Props) {
-  const { result, score, submitted, board, awards, daily } = run;
+export function ResultScreen({ game, session, run, onReplay, onNext, onMenu, coin, onShop }: Props) {
+  const { result, score, submitted, board, awards, daily, coins, missions } = run;
   const [message, setMessage] = useState('');
   const main = useRef<HTMLButtonElement>(null);
   const { challenge } = session;
@@ -61,6 +68,10 @@ export function ResultScreen({ game, session, run, onReplay, onNext, onMenu }: P
         {result.stars === undefined && score !== null && <p className="kit-score">{formatScore(score, game.score.format)}</p>}
         {awards.map(({ id, name }) => (
           <p key={id} className="kit-award"><Trophy aria-hidden size={20} /> <span>Logro: <strong>{name}</strong></span></p>
+        ))}
+        {coin && coins > 0 && <p className="kit-earned"><Coin color={coin.color} /> +{coins}</p>}
+        {coin && missions.map(({ id, text, reward }) => (
+          <p key={id} className="kit-award"><Target aria-hidden size={20} /> <span>{text}: <strong>+{reward}</strong></span></p>
         ))}
         {result.detail && <p className="kit-lead">{result.detail}</p>}
         {challenge && submitted?.challengeBeaten !== null && submitted && (
@@ -90,6 +101,7 @@ export function ResultScreen({ game, session, run, onReplay, onNext, onMenu }: P
           <button ref={onNext ? undefined : main} type="button" className={`button ${onNext ? '' : 'button--primary'}`} onClick={onReplay}>
             <RotateCcw aria-hidden size={18} /> Jugar otra vez
           </button>
+          {onShop && <button type="button" className="button" onClick={onShop}><ShoppingBag aria-hidden size={18} /> Mejorar</button>}
           {submitted && submitted.best > 0 && (
             <button
               type="button"

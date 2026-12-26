@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { RefObject } from 'react';
-import type { CanvasGameConfig, PointerInput, Scene, View } from './types';
+import type { CanvasGameConfig, PointerInput, Scene, SceneApi, Stage, View } from './types';
 import { STEP } from './types';
 
 const MAX_PIXEL_RATIO = 2;
@@ -17,14 +17,25 @@ function measure(config: CanvasGameConfig, view: View, width: number, height: nu
   return scale;
 }
 
+const nothing = () => {};
+/** Lo justo para la escena de detrás del menú: ni suena ni puntúa. */
+const idleApi = (view: View, skin: string, reducedMotion: boolean): SceneApi => ({
+  level: '', versus: null, party: false, rivals: () => [], view, seed: 1, reducedMotion, target: null, best: null, skin,
+  upgrade: () => 0, isHeld: () => false, play: nothing, finish: nothing, readData: nothing, writeData: nothing,
+});
+
 interface LoopOptions {
   config: CanvasGameConfig;
   canvasRef: RefObject<HTMLCanvasElement | null>;
+  stageRef: RefObject<HTMLCanvasElement | null>;
   sceneRef: RefObject<Scene | null>;
   view: View;
   /** Cambia con cada partida: así se ve antes de que empiece a moverse. */
   drawKey: unknown;
   running: boolean;
+  /** Aspecto que enseña la escena de detrás del menú. `null`: hay partida. */
+  backdrop: string | null;
+  reducedMotion: boolean;
   /** Velocidad del juego: 1 es la normal. */
   speed: number;
   /** Segundos de partida jugados. */
@@ -33,22 +44,35 @@ interface LoopOptions {
 }
 
 /** Tamaño del lienzo, bucle de paso fijo y puntero. */
-export function useCanvasLoop({ config, canvasRef, sceneRef, view, drawKey, running, speed, clock, onFrame }: LoopOptions) {
+export function useCanvasLoop({ config, canvasRef, stageRef, sceneRef, view, drawKey, running, backdrop, reducedMotion, speed, clock, onFrame }: LoopOptions) {
   const scaleRef = useRef(1);
+  const painter = useRef<Stage | null>(null);
+  useEffect(() => () => {
+    painter.current?.dispose();
+    painter.current = null;
+  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;
 
+    if (config.stage && stageRef.current) painter.current ??= config.stage(stageRef.current);
+    const moving = running || backdrop !== null;
+    if (backdrop !== null) sceneRef.current = config.showcase!(idleApi(view, backdrop, reducedMotion));
+
     const draw = () => {
       const ratio = canvas.width / (view.width || 1);
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-      ctx.fillStyle = config.background;
-      ctx.fillRect(0, 0, view.width, view.height);
+      if (painter.current) ctx.clearRect(0, 0, view.width, view.height);
+      else {
+        ctx.fillStyle = config.background;
+        ctx.fillRect(0, 0, view.width, view.height);
+      }
       ctx.save();
       sceneRef.current?.render(ctx, view);
       ctx.restore();
+      if (painter.current && sceneRef.current?.world) painter.current.render(sceneRef.current.world, moving);
     };
 
     const resize = () => {
@@ -58,6 +82,7 @@ export function useCanvasLoop({ config, canvasRef, sceneRef, view, drawKey, runn
       canvas.width = Math.round(clientWidth * pixelRatio);
       canvas.height = Math.round(clientHeight * pixelRatio);
       const touch = window.matchMedia('(pointer: coarse)').matches;
+      painter.current?.resize(clientWidth, clientHeight);
       scaleRef.current = measure(config, view, clientWidth, clientHeight, touch);
       draw();
     };
@@ -66,7 +91,7 @@ export function useCanvasLoop({ config, canvasRef, sceneRef, view, drawKey, runn
     observer.observe(canvas);
 
     let frame = 0;
-    if (running) {
+    if (moving) {
       let last = performance.now();
       let pending = 0;
       const tick = (now: number) => {
@@ -78,7 +103,7 @@ export function useCanvasLoop({ config, canvasRef, sceneRef, view, drawKey, runn
           clock.current += STEP;
         }
         draw();
-        onFrame();
+        if (running) onFrame();
         frame = requestAnimationFrame(tick);
       };
       frame = requestAnimationFrame(tick);
@@ -87,7 +112,7 @@ export function useCanvasLoop({ config, canvasRef, sceneRef, view, drawKey, runn
       observer.disconnect();
       cancelAnimationFrame(frame);
     };
-  }, [config, canvasRef, sceneRef, view, drawKey, running, speed, clock, onFrame]);
+  }, [config, canvasRef, stageRef, sceneRef, view, drawKey, running, backdrop, reducedMotion, speed, clock, onFrame]);
 
   useEffect(() => {
     const canvas = canvasRef.current;

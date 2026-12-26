@@ -26,10 +26,6 @@ export default defineGame({
     touch: [{ input: 'Desliza', action: 'Girar' }],
   },
   score: { label: 'Puntos', order: 'desc', format: 'points' },
-  variants: [
-    { id: 'mercancias', name: 'Tren de mercancías', hint: 'Tres vagones por parada y el doble de puntos.' },
-    { id: 'expreso', name: 'Expreso de lujo', hint: 'Un pasajero dorado en cada parada.' },
-  ],
   awards: {
     score: [[100, 'Jefe de vagón'], [300, 'Puntualidad inglesa'], [700, 'Gran expreso']],
     party: 'Vía libre', daily: 'Abono de tres días',

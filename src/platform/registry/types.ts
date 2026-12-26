@@ -18,17 +18,6 @@ export interface ControlHint {
   action: string;
 }
 
-/** Otra forma de jugar al mismo juego, con su propia tabla de récords. */
-export interface Variant {
-  id: string;
-  name: string;
-  hint: string;
-  /** Velocidad de todo el juego. */
-  speed?: number;
-  /** Contrarreloj: segundos hasta que se corta la partida. */
-  limit?: number;
-}
-
 /** Logros propios del juego. */
 export interface AwardSet {
   /** Por puntuación en una partida normal: [marca, nombre], de fácil a difícil. */
@@ -66,7 +55,8 @@ export interface GameDefinition {
   mobile: { supported: boolean; orientation: 'any' | 'portrait' | 'landscape' };
   /** Admite duelos de dos personas en el mismo tablero: la partida entiende `api.versus`. */
   versus?: boolean;
-  variants?: Variant[];
+  /** Rehecho a fondo: con campaña o tienda, misiones y progreso. Sale destacado en la portada. */
+  flagship?: boolean;
   awards?: AwardSet;
   howToPlay: string[];
   controls: { desktop: ControlHint[]; touch: ControlHint[] };

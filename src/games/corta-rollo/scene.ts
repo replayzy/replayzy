@@ -92,10 +92,9 @@ export class CortaRolloScene extends BaseScene {
   private launch() {
     const { view } = this.api;
     this.wave += 1;
-    const feast = this.mode('banquete');
-    const count = feast ? 3 + Math.floor(this.rng() * 4) : Math.min(6, 1 + Math.floor(this.rng() * (1.4 + this.wave * 0.13)));
+    const count = Math.min(6, 1 + Math.floor(this.rng() * (1.4 + this.wave * 0.13)));
     for (let i = 0; i < count; i++) {
-      const puffer = !feast && (this.mode('globos') ? i > 0 || this.rng() < 0.45 : this.wave > 4 && this.rng() < Math.min(0.24, 0.08 + this.wave * 0.004));
+      const puffer = this.wave > 4 && this.rng() < Math.min(0.24, 0.08 + this.wave * 0.004);
       const x = between(this.rng, view.width * 0.18, view.width * 0.82);
       this.items.push({
         kind: puffer ? 'puffer' : pick(this.rng, KINDS), x, y: view.height + 60 + i * 34, r: 42, half: 0,
@@ -117,7 +116,7 @@ export class CortaRolloScene extends BaseScene {
     }
     const floor = this.api.view.height + 110;
     for (const item of this.items) {
-      if (item.y <= floor || item.vy < 0 || item.half || item.kind === 'puffer' || this.over || this.mode('banquete')) continue;
+      if (item.y <= floor || item.vy < 0 || item.half || item.kind === 'puffer' || this.over) continue;
       this.api.play('bounce', 0.6);
       this.popups.add(item.x, floor - 160, '¡Al suelo!', INDIGO, 26);
       this.hurt();

@@ -22,7 +22,7 @@ export class OrbitScene implements Scene {
 
   constructor(api: SceneApi) {
     this.api = api;
-    this.sim = new OrbitSim(api.seed, api.variant === 'errantes');
+    this.sim = new OrbitSim(api.seed);
     this.shake = new Shake(!api.reducedMotion);
     const rng = createRng(api.seed + 1);
     this.stars = Array.from({ length: 90 }, () => ({ x: rng(), y: rng(), r: 0.6 + rng() * 1.6, depth: 0.1 + rng() * 0.35 }));

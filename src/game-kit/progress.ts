@@ -1,3 +1,5 @@
+import { readBag } from './bag';
+import type { BagSave } from './bag';
 import type { LevelSet } from './types';
 
 /** Lo que el kit guarda por juego: estrellas por nivel y los datos propios del juego. */
@@ -7,6 +9,7 @@ export interface KitSave {
   /** Reto del día: el último jugado y los días seguidos. */
   daily: DailySave | null;
   awards: string[];
+  bag: BagSave;
 }
 
 export interface DailySave {
@@ -26,9 +29,9 @@ export function readKitSave(raw: unknown): KitSave {
       if (typeof value === 'number' && value >= 0 && value <= 3) stars[level] = Math.floor(value);
     }
   }
-  const { data, daily, awards } = isDict(raw) ? raw : {};
+  const { data, daily, awards, bag } = isDict(raw) ? raw : {};
   return {
-    stars, data,
+    stars, data, bag: readBag(bag),
     daily: isDict(daily) && typeof daily.day === 'number' && typeof daily.value === 'number' && typeof daily.streak === 'number' && typeof daily.mark === 'string'
       ? { day: daily.day, value: daily.value, streak: daily.streak, mark: daily.mark } : null,
     awards: Array.isArray(awards) ? [...new Set(awards.filter((id): id is string => typeof id === 'string'))] : [],

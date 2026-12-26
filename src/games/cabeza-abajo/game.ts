@@ -26,10 +26,6 @@ export default defineGame({
     touch: [{ input: 'Toca', action: 'Dar la vuelta' }],
   },
   score: { label: 'Puntos', order: 'desc', format: 'points' },
-  variants: [
-    { id: 'golosinas', name: 'Truco o trato', hint: 'Un minuto: solo cuentan las golosinas.', limit: 60 },
-    { id: 'funambulo', name: 'A una vida', hint: 'Sin red y con trampas alternas.' },
-  ],
   awards: {
     score: [[60, 'Primeras volteretas'], [200, 'Dueño de la mansión'], [500, 'Conde del techo']],
     party: 'Terror de la fiesta', daily: 'Tres noches en vela',

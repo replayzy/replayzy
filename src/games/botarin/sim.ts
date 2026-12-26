@@ -55,8 +55,7 @@ export class BotarinSim {
   private readonly rng: Rng;
   private generated = -260;
 
-  /** `spiky`: el modo de los erizos, con el cuaderno lleno de ellos. */
-  constructor(seed: number, private readonly spiky = false) {
+  constructor(seed: number) {
     this.rng = createRng(seed);
     this.state = {
       x: WORLD_WIDTH / 2, y: -40, vx: 60, vy: -820, lines: [], stars: [], urchins: [], clouds: [],
@@ -76,7 +75,7 @@ export class BotarinSim {
       for (let i = 0; i < count; i++) {
         s.stars.push({ x: clamp(x + (i - 1) * 42, 30, WORLD_WIDTH - 30), y: y - Math.abs(i - 1) * -18, taken: false });
       }
-      if (y < (this.spiky ? -350 : -700) && rng() < (this.spiky ? 0.85 : 0.3 + hard * 0.5)) {
+      if (y < -700 && rng() < 0.3 + hard * 0.5) {
         const urchinX = between(rng, 50, WORLD_WIDTH - 50);
         s.urchins.push({
           x: urchinX, baseX: urchinX, y: y - 110, r: between(rng, 20, 28),

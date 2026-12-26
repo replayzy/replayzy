@@ -2,8 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { LogOut, Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import type { GameProps } from '@/platform/registry/types';
 import type { PartyLink } from '@/platform/multiplayer/partyLink';
-import { formatScore, isBetter, MAIN_BOARD, variantBoard } from '@/platform/registry/score';
+import { formatScore, isBetter, MAIN_BOARD } from '@/platform/registry/score';
 import type { CanvasGameConfig, GameResult, HudItem, Rival, Scene, Versus, View } from './types';
+import { payRun, upgradeLevel, wornSkin } from './bag';
+import type { BagSave } from './bag';
 import { awardsOf } from './awards';
 import type { Award } from './awards';
 import { playSound, setVoice, unlockAudio } from './audio';
@@ -18,6 +20,7 @@ import { PartyLayer } from './party/PartyLayer';
 import { usePartyRound, usePartyState } from './party/usePartyRound';
 import { ResultScreen } from './ResultScreen';
 import type { FinishedRun } from './ResultScreen';
+import { ShopScreen } from './ShopScreen';
 import { StartScreen } from './StartScreen';
 import { TouchControls } from './TouchControls';
 import { useActions } from './useActions';
@@ -29,7 +32,6 @@ type Phase = 'menu' | 'playing' | 'paused' | 'over' | 'party';
 interface Run {
   kind: 'solo' | 'daily' | 'party';
   level: string;
-  variant: string;
   seed: number;
   versus?: Versus | null;
   rivals?: () => Rival[];
@@ -49,7 +51,6 @@ export function createCanvasGame(config: CanvasGameConfig) {
 function CanvasGame({ config, game, session }: GameProps & { config: CanvasGameConfig }) {
   const { levels } = config;
   const { challenge } = session;
-  const variants = game.variants ?? [];
   const starred = levels?.scoring === 'stars';
   const [phase, setPhase] = useState<Phase>(session.invite ? 'party' : 'menu');
   const [level, setLevel] = useState(() => {
@@ -57,13 +58,16 @@ function CanvasGame({ config, game, session }: GameProps & { config: CanvasGameC
     const invited = levels.items.find((item) => item.id === challenge?.board);
     return invited?.id ?? suggestedLevel(levels, readKitSave(session.readSave()));
   });
-  const [variant, setVariant] = useState(() => variants.find(({ id }) => variantBoard(id) === challenge?.board)?.id ?? '');
+  const [shop, setShop] = useState(false);
+  /** Aspecto que se está mirando en la tienda, comprado o no. */
+  const [preview, setPreview] = useState<string | null>(null);
   const [current, setCurrent] = useState<Run | null>(null);
   const [finished, setFinished] = useState<FinishedRun | null>(null);
   const [hud, setHud] = useState<HudItem[]>([]);
   const [firstRun, setFirstRun] = useState(false);
   const [link, setLink] = useState<PartyLink | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const stageRef = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef<Scene | null>(null);
   const clock = useRef(0);
   const lastHud = useRef(0);
@@ -86,14 +90,13 @@ function CanvasGame({ config, game, session }: GameProps & { config: CanvasGameC
   const calm = session.calm && canCalm && phase !== 'party';
   const today = dailyRun(game.slug, levels);
 
-  const boardOf = (run: Pick<Run, 'level' | 'variant'>) =>
-    run.variant ? variantBoard(run.variant) : levels?.scoring === 'perLevel' ? run.level : MAIN_BOARD;
-  const best = session.best(boardOf({ level, variant }));
+  const boardOf = (levelId: string) => (levels?.scoring === 'perLevel' ? levelId : MAIN_BOARD);
+  const best = session.best(boardOf(level));
+  const skin = config.bag ? wornSkin(config.bag, save.bag) : '';
 
   const finishRef = useRef<(result: GameResult | null) => void>(() => {});
   const launch = (run: Run) => {
-    const board = boardOf(run);
-    const mode = variants.find(({ id }) => id === run.variant);
+    const board = boardOf(run.level);
     // Una partida tranquila no compite con las demás, salvo en juegos de estrellas.
     const unranked = run.kind === 'solo' && calm && !starred;
     unlockAudio();
@@ -110,14 +113,17 @@ function CanvasGame({ config, game, session }: GameProps & { config: CanvasGameC
     };
     const scene = config.create({
       level: run.level,
-      variant: run.variant,
       versus: run.versus ?? null,
+      party: run.kind === 'party',
       rivals: run.rivals ?? nobody,
       view,
       seed: run.seed,
       reducedMotion: session.reducedMotion,
       target: run.kind === 'solo' && challenge?.board === board ? challenge.score : null,
       best: run.kind === 'party' ? null : session.best(board),
+      skin,
+      // En una Party y en el reto del día todo el mundo sale con lo mismo.
+      upgrade: (id) => (config.bag && run.kind === 'solo' ? upgradeLevel(config.bag, readKitSave(sessionRef.current.readSave()).bag, id) : 0),
       isHeld,
       play: (sound, pitch) => {
         if (!sessionRef.current.muted) playSound(sound, pitch);
@@ -125,17 +131,15 @@ function CanvasGame({ config, game, session }: GameProps & { config: CanvasGameC
       finish: end,
       readData: () => readKitSave(sessionRef.current.readSave()).data,
       writeData: (data) => {
-        if (unranked || run.variant) return;
+        if (unranked) return;
         sessionRef.current.writeSave({ ...readKitSave(sessionRef.current.readSave()), data });
       },
     });
     sceneRef.current = scene;
     finishRef.current = end;
-    limitRef.current = mode?.limit ?? Infinity;
     setHud(scene.hud?.() ?? []);
   };
   const timed = game.score.order === 'asc';
-  const limitRef = useRef(Infinity);
 
   const partyState = usePartyState(link);
   const round = usePartyRound({
@@ -146,7 +150,7 @@ function CanvasGame({ config, game, session }: GameProps & { config: CanvasGameC
   const start = (levelId: string, kind: 'solo' | 'daily' = 'solo') => {
     setFirstRun(kind === 'solo' && best === null);
     if (kind === 'solo') setLevel(levelId);
-    launch(kind === 'daily' ? { kind, level: today.level, variant: '', seed: today.seed } : { kind, level: levelId, variant, seed: randomSeed() });
+    launch(kind === 'daily' ? { kind, level: today.level, seed: today.seed } : { kind, level: levelId, seed: randomSeed() });
     setPhase('playing');
   };
   const again = () => (current?.kind === 'daily' ? start(current.level, 'daily') : start(level));
@@ -162,29 +166,33 @@ function CanvasGame({ config, game, session }: GameProps & { config: CanvasGameC
 
     let score = result.score ?? null;
     if (starred && result.stars !== undefined) {
-      if (run.kind === 'solo' && !run.variant) stored.stars[run.level] = Math.max(stored.stars[run.level] ?? 0, result.stars);
-      score = run.kind === 'solo' && !run.variant ? totalStars(levels!, stored) : null;
+      if (run.kind === 'solo') stored.stars[run.level] = Math.max(stored.stars[run.level] ?? 0, result.stars);
+      score = run.kind === 'solo' ? totalStars(levels!, stored) : null;
     }
     if (run.kind === 'daily') {
       const value = starred ? (result.stars ?? 0) * 1e5 - Math.round(clock.current * 10) : (result.score ?? 0);
       const mark = starred ? '★'.repeat(result.stars ?? 0) || '—' : formatScore(value, game.score.format);
       if (starred || result.score !== undefined) stored.daily = recordDaily(stored.daily, today.day, value, mark, (a, b) => isBetter(a, b, starred ? 'desc' : game.score.order));
     }
-    const board = boardOf(run);
+    const paid = config.bag && !partyIsLocal() ? payRun(config.bag, stored.bag, result.coins ?? 0, result.counts ?? {}) : null;
+    if (paid) stored.bag = paid.bag;
+    const board = boardOf(run.level);
     const ranked = score !== null && score > 0 && !unranked && !(run.kind === 'party' && partyIsLocal());
     const submitted = ranked ? now.submit(score!, board) : null;
     const awards = awardsOf(game).filter((award) => !stored.awards.includes(award.id) && award.earned({
-      score: ranked && !run.variant && !starred ? score : null,
+      score: ranked && !starred ? score : null,
       totalStars: starred ? totalStars(levels!, stored) : 0, wonParty: false, streak: liveStreak(stored.daily, today.day),
     }));
     stored.awards.push(...awards.map(({ id }) => id));
     now.writeSave(stored);
     if (run.kind === 'party') return;
-    setFinished({ result, score, submitted, board, awards, daily: run.kind === 'daily' ? stored.daily : null });
+    setFinished({ result, score, submitted, board, awards, daily: run.kind === 'daily' ? stored.daily : null, coins: paid ? (result.coins ?? 0) : 0, missions: paid?.completed ?? [] });
     setPhase('over');
   };
   /** Con el móvil pasando de mano en mano, las marcas no son de quien tiene el perfil. */
   const partyIsLocal = () => link?.getState().local === true;
+
+  const saveBag = (bag: BagSave) => session.writeSave({ ...readKitSave(session.readSave()), bag });
 
   /** Ganar una Party también tiene su logro. */
   const celebrate = useCallback((): Award[] => {
@@ -200,21 +208,18 @@ function CanvasGame({ config, game, session }: GameProps & { config: CanvasGameC
   useEffect(() => (running && !session.muted && config.music ? playTune(config.music) : undefined), [running, session.muted, config]);
 
   const onFrame = useCallback(() => {
-    if (clock.current >= limitRef.current) finishRef.current(null);
     const now = performance.now();
     if (now - lastHud.current < HUD_INTERVAL) return;
     lastHud.current = now;
-    const left = limitRef.current - clock.current;
-    const next = [
-      ...(limitRef.current === Infinity ? [] : [{ label: 'Tiempo', value: String(Math.max(0, Math.ceil(left))), hot: left < 10 }]),
-      ...(sceneRef.current?.hud?.() ?? []),
-    ];
+    const next = sceneRef.current?.hud?.() ?? [];
     setHud((shown) => (JSON.stringify(shown) === JSON.stringify(next) ? shown : next));
   }, []);
   const pause = useCallback(() => setPhase((now) => (now === 'playing' ? 'paused' : now)), []);
 
-  const speed = (calm ? CALM_SPEED : 1) * (variants.find(({ id }) => id === current?.variant)?.speed ?? 1);
-  useCanvasLoop({ config, canvasRef, sceneRef, view, drawKey: current, running, speed, clock, onFrame });
+  // Detrás del menú hay una escena viva con el aspecto elegido.
+  const backdrop = phase === 'menu' && config.showcase ? (preview ?? skin) : null;
+  const speed = calm && backdrop === null ? CALM_SPEED : 1;
+  useCanvasLoop({ config, canvasRef, stageRef, sceneRef, view, drawKey: current, running, backdrop, reducedMotion: session.reducedMotion, speed, clock, onFrame });
   const { set: setAction, isHeld } = useActions({ keys: config.keys, sceneRef, running, onPause: pause });
 
   useEffect(() => {
@@ -243,6 +248,7 @@ function CanvasGame({ config, game, session }: GameProps & { config: CanvasGameC
 
   return (
     <div className="kit" data-phase={phase}>
+      {config.stage && <canvas ref={stageRef} className="kit-stage" aria-hidden />}
       <canvas ref={canvasRef} className="kit-canvas" aria-label={`Partida de ${game.title}`} role="img" />
       {(phase === 'playing' || phase === 'paused' || phase === 'over' || inRound) && (
         <div className="kit-hud">
@@ -266,16 +272,26 @@ function CanvasGame({ config, game, session }: GameProps & { config: CanvasGameC
       )}
       {phase === 'playing' && firstRun && config.gesture && <GestureHint gesture={config.gesture} touch={window.matchMedia('(pointer: coarse)').matches} />}
       {running && config.touchButtons && <TouchControls buttons={config.touchButtons} onAction={setAction} />}
-      {phase === 'menu' && (
+      {phase === 'menu' && shop && config.bag && (
+        <ShopScreen
+          config={config.bag}
+          bag={save.bag}
+          onPreview={setPreview}
+          onChange={(bag) => { if (!session.muted) playSound('coin'); saveBag(bag); }}
+          onClose={() => { setShop(false); setPreview(null); }}
+        />
+      )}
+      {phase === 'menu' && !shop && (
         <StartScreen
           game={game}
           session={session}
           best={best}
           calm={canCalm}
           save={save}
-          variant={variant}
           daily={today}
-          onVariant={setVariant}
+          bag={config.bag}
+          live={config.showcase !== undefined}
+          onShop={() => { unlockAudio(); setShop(true); }}
           onPlay={() => start(level)}
           onDaily={() => start('', 'daily')}
           onParty={() => { session.immerse(); setPhase('party'); }}
@@ -318,6 +334,8 @@ function CanvasGame({ config, game, session }: GameProps & { config: CanvasGameC
           onReplay={again}
           onNext={canAdvance ? () => start(next.id) : null}
           onMenu={() => setPhase('menu')}
+          coin={config.bag?.coin}
+          onShop={config.bag ? () => { setPhase('menu'); setShop(true); } : null}
         />
       )}
     </div>

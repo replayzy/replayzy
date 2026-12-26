@@ -26,10 +26,6 @@ export default defineGame({
     touch: [{ input: 'Arrastra con el dedo', action: 'Colocar una pieza' }],
   },
   score: { label: 'Puntos', order: 'desc', format: 'points' },
-  variants: [
-    { id: 'obra-a-medias', name: 'Obra a medias', hint: 'Alguien dejó la pared empezada. Termínala tú.' },
-    { id: 'piezas-grandes', name: 'Piezas grandes', hint: 'Ni una pieza pequeña para salvarte.' },
-  ],
   awards: {
     score: [[200, 'Aprendiz'], [800, 'Oficial'], [2500, 'Maestro azulejero']],
     party: 'Pared ganada', daily: 'Obra diaria',

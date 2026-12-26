@@ -23,8 +23,6 @@ export class TrenDeLaTardeScene extends BaseScene {
   private stop: Cell = [0, 0];
   private express: { cell: Cell; left: number } | null = null;
   private people = 0;
-  /** Vagones que faltan por enganchar. */
-  private hitch = 0;
   private start: { x: number; y: number } | null = null;
   private started = false;
   private puff = 0;
@@ -107,12 +105,11 @@ export class TrenDeLaTardeScene extends BaseScene {
     const { x, y } = this.grid().at(...next);
     if (here(this.stop)) {
       this.people += 1;
-      this.score += this.mode('mercancias') ? 20 : 10;
+      this.score += 10;
       this.stop = this.free();
       this.api.play('coin', 0.9 + (this.people % 8) * 0.06);
-      this.popups.add(x, y - 24, this.mode('mercancias') ? '+20' : '+10', CREAM, 26);
-      if (this.mode('mercancias')) this.hitch += 2;
-      if (this.people % (this.mode('expreso') ? 1 : 5) === 0) this.express = { cell: this.free(), left: 7 };
+      this.popups.add(x, y - 24, '+10', CREAM, 26);
+      if (this.people % 5 === 0) this.express = { cell: this.free(), left: 7 };
       return;
     }
     if (this.express && here(this.express.cell)) {
@@ -122,8 +119,7 @@ export class TrenDeLaTardeScene extends BaseScene {
       this.api.play('lap');
       this.popups.add(x, y - 24, `+${bonus}`, GOLD, 32);
     }
-    if (this.hitch > 0) this.hitch -= 1;
-    else this.cars.pop();
+    this.cars.pop();
   }
 
   private grid() {

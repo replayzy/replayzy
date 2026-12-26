@@ -1,6 +1,7 @@
 /** API pública para juegos: importa siempre desde `@/game-kit`. */
 export { createCanvasGame } from './CanvasGame';
 export { STEP } from './types';
+export type { BagConfig } from './bag';
 export type { GameResult, HudItem, LevelOption, PointerInput, Scene, SceneApi, Side, View } from './types';
 export { Particles, Popups, Shake } from './particles';
 export { BaseScene } from './BaseScene';

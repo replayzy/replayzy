@@ -12,7 +12,6 @@ import { HuertoAsediadoScene } from './huerto-asediado/scene';
 import { LaGranPescaScene } from './la-gran-pesca/scene';
 import { LluviaDeCroquetasScene } from './lluvia-de-croquetas/scene';
 import { MosquitoScene } from './mosquito/scene';
-import { NocheDeCalabazasScene } from './noche-de-calabazas/scene';
 import { LEVELS as ICE } from './rompehielos/levels';
 import { RompehielosScene } from './rompehielos/scene';
 import { TrenDeLaTardeScene } from './tren-de-la-tarde/scene';
@@ -141,38 +140,6 @@ describe('huerto asediado', () => {
   });
 });
 
-describe('noche de calabazas', () => {
-  const play = (smart: boolean) => (seed: number) => {
-    const { api, held, results } = fakeApi({ seed });
-    const scene = new NocheDeCalabazasScene(api);
-    const state = peek<{ x: number; y: number; clock: number; choices: string[]; foes: { x: number; y: number }[]; gems: { x: number; y: number }[] }>(scene);
-    run(scene, results, 260, (time) => {
-      if (state.choices.length > 0) {
-        scene.onAction('tap', true);
-        return;
-      }
-      if (!smart) return;
-      let best = { a: 0, cost: Infinity };
-      for (let i = 0; i < 12; i++) {
-        const a = (i / 12) * Math.PI * 2;
-        const [x, y] = [state.x + Math.cos(a) * 60, state.y + Math.sin(a) * 60];
-        const cost = state.foes.reduce((sum, foe) => sum + 2600 / (Math.hypot(foe.x - x, foe.y - y) ** 2 + 60), 0) - state.gems.reduce((sum, gem) => sum + 26 / (Math.hypot(gem.x - x, gem.y - y) + 30), 0) + Math.cos(a - time * 0.3) * 0.2;
-        if (cost < best.cost) best = { a, cost };
-      }
-      held.clear();
-      if (Math.cos(best.a) > 0.4) held.add('right');
-      if (Math.cos(best.a) < -0.4) held.add('left');
-      if (Math.sin(best.a) > 0.4) held.add('down');
-      if (Math.sin(best.a) < -0.4) held.add('up');
-    });
-    return state.clock;
-  };
-  it('moviéndose bien se llega lejos; quieto, no', () => {
-    const [good, idle] = [middle(play(true)), middle(play(false))];
-    expect(good).toBeGreaterThan(100);
-    expect(idle).toBeLessThan(good * 0.75);
-  }, 20_000);
-});
 
 describe('un jugador atento gana a uno despistado', () => {
   it('lluvia de croquetas', () => {

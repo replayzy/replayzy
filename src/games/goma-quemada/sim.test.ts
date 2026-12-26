@@ -4,7 +4,6 @@ import { angleDelta, distance } from '@/game-kit/math';
 import { LAPS, RaceSim } from './sim';
 import { TRACKS } from './tracks';
 import type { Track } from './tracks';
-import { ghostAt, GhostRecorder, readGhosts } from './ghost';
 
 /** Piloto sencillo: apunta a un punto por delante y gira a tope hacia él. */
 function drive(track: Track, lookahead = 9) {
@@ -23,11 +22,10 @@ function drive(track: Track, lookahead = 9) {
 }
 
 describe('Goma Quemada', () => {
-  it.each(TRACKS)('$name: el piloto automático termina sin salirse y a ritmo de medalla', (track) => {
+  it.each(TRACKS)('$name: el piloto automático termina las vueltas sin salirse', (track) => {
     const run = drive(track);
     expect(run).toMatchObject({ laps: LAPS, resets: 0 });
-    expect(run.time).toBeLessThan(track.medals[2]);
-    expect(run.time).toBeGreaterThan(track.medals[0] * 0.9);
+    expect(run.offroad).toBeLessThan(run.time * 0.25);
   });
 
   it.each(TRACKS)('$name: ningún tramo se solapa con otro', (track) => {
@@ -39,17 +37,5 @@ describe('Goma Quemada', () => {
       if (gap > near) closest = Math.min(closest, distance(a.x, a.y, b.x, b.y));
     }));
     expect(closest).toBeGreaterThan(width * 1.1);
-  });
-
-  it('el fantasma reproduce la carrera y se descartan datos corruptos', () => {
-    const sim = new RaceSim(TRACKS[0]!);
-    const recorder = new GhostRecorder();
-    for (let i = 0; i < 480; i++) {
-      recorder.record(sim.state);
-      sim.update(STEP, 0, false);
-    }
-    const at = ghostAt({ time: 4, samples: recorder.samples }, 3.5);
-    expect(at.x).toBeGreaterThan(300);
-    expect(readGhosts({ a: { time: 1, samples: ['x', 1, 2, 3, 4, 5] }, b: null, c: 3 })).toEqual({});
   });
 });

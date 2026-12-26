@@ -51,7 +51,7 @@ export class BuuuScene extends BaseScene {
     this.hero = this.enter();
     this.want = null;
     this.light = 0;
-    const many = this.mode('golfa') ? 4 : Math.min(4, 1 + this.reel);
+    const many = Math.min(4, 1 + this.reel);
     this.ghosts = Array.from({ length: many }, (_, i) => ({ x: i === 0 ? 8 : 8, y: i === 0 ? 7 : 9, dir: [0, 0], t: 0, name: i, state: 'chase', wait: i * 3.2 }));
   }
 
@@ -137,7 +137,7 @@ export class BuuuScene extends BaseScene {
       this.eaten += 1;
       this.api.play('tap', 1.3 + (this.eaten % 2) * 0.25);
     } else if (this.lamps.delete(key)) {
-      this.light = Math.max(4, 8 - this.reel * 0.5) + (this.mode('golfa') ? 3 : 0);
+      this.light = Math.max(4, 8 - this.reel * 0.5);
       this.chain = 0;
       this.api.play('boost');
       for (const ghost of this.ghosts) if (ghost.state === 'chase') {
@@ -275,15 +275,6 @@ export class BuuuScene extends BaseScene {
       const { x, y } = pos(ghost);
       const blink = this.light < 2 && Math.sin(this.time * 16) > 0;
       at(ctx, x, y + Math.sin(this.time * 4 + ghost.name) * 2, () => phantom(ctx, ghost, this.time, blink), 0, cell / 50);
-    }
-    if (this.mode('apagon') && !this.over) {
-      // Solo alumbra la linterna; las lámparas encienden la sala un rato.
-      const far = cell * (this.light > 0 ? 9 : 3.6);
-      const dark = ctx.createRadialGradient(me.x, me.y, far * 0.45, me.x, me.y, far);
-      dark.addColorStop(0, 'rgba(0,0,0,0)');
-      dark.addColorStop(1, 'rgba(0,0,0,.96)');
-      ctx.fillStyle = dark;
-      ctx.fillRect(left, top, cell * COLS, cell * ROWS);
     }
     ctx.restore();
     this.particles.render(ctx);

@@ -1,4 +1,5 @@
 import type { SoundName, Voice } from './audio';
+import type { BagConfig } from './bag';
 import type { Tune } from './music';
 
 /** `tap`: tocar. `swipe`: dibujar una raya. `drag`: llevar algo a otro sitio. `steer`: girar. `run`: moverse y saltar. */
@@ -37,6 +38,9 @@ export interface GameResult {
   /** De 0 a 3, solo en juegos por niveles con estrellas. */
   stars?: number;
   stats?: { label: string; value: string }[];
+  /** Monedas ganadas y contadores para las misiones (juegos con `bag`). */
+  coins?: number;
+  counts?: Record<string, number>;
   /** En un duelo entre personas, el bando que gana (0 = empate). */
   winner?: 0 | Side;
 }
@@ -78,15 +82,24 @@ export interface Scene {
   ghost?(): number[];
   /** Jugada de un duelo, propia o ajena. */
   onMove?(move: unknown): void;
+  /** Mundo 3D que pinta `CanvasGameConfig.stage`. `render` lo prepara y dibuja lo que va encima. */
+  world?: unknown;
+}
+
+/** Pintor del mundo 3D, en un lienzo debajo del normal. */
+export interface Stage {
+  resize(width: number, height: number): void;
+  render(world: unknown, moving: boolean): void;
+  dispose(): void;
 }
 
 export interface SceneApi {
   /** Nivel, circuito o modo elegido. '' si el juego no tiene. */
   level: string;
-  /** Variante elegida en el menú. '' = la normal. */
-  variant: string;
   /** Duelo entre dos personas. `null` contra la máquina o a solas. */
   versus: Versus | null;
+  /** Se está jugando una Party: los rivales son personas. */
+  party: boolean;
   /** Los demás en una Party. Vacío a solas. */
   rivals(): Rival[];
   /** Vista actual; el mismo objeto se actualiza al cambiar de tamaño. */
@@ -97,6 +110,10 @@ export interface SceneApi {
   /** Marca a batir si se ha entrado por un reto de esta tabla. */
   target: number | null;
   best: number | null;
+  /** Aspecto elegido. '' si el juego no tiene tienda. */
+  skin: string;
+  /** Nivel comprado de una mejora. En una Party y en el reto del día, 0 para todos. */
+  upgrade(id: string): number;
   isHeld(action: string): boolean;
   play(sound: SoundName, pitch?: number): void;
   finish(result: GameResult): void;
@@ -146,6 +163,12 @@ export interface CanvasGameConfig {
   keys?: Record<string, string>;
   touchButtons?: TouchButton[];
   levels?: LevelSet;
+  /** Tienda, mejoras y misiones. */
+  bag?: BagConfig;
+  /** Para juegos en 3D: `createStage` de `@/game-kit/three`. */
+  stage?(canvas: HTMLCanvasElement): Stage;
+  /** Escena viva detrás del menú, en lugar de la portada. */
+  showcase?(api: SceneApi): Scene;
   create(api: SceneApi): Scene;
 }
 

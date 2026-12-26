@@ -40,9 +40,7 @@ export function validateGame(game: GameDefinition, folder: string): string[] {
   check(game.howToPlay.length > 0, 'faltan las instrucciones (howToPlay)');
   check(game.controls.desktop.length > 0, 'faltan los controles de ordenador');
   check(!game.mobile.supported || game.controls.touch.length > 0, 'faltan los controles táctiles');
-  const { variants = [], awards } = game;
-  check(variants.every(({ id }) => SLUG.test(id)), 'los id de las variantes solo llevan minúsculas, números y guiones');
-  check(new Set(variants.map(({ id }) => id)).size === variants.length, 'hay variantes con el mismo id');
+  const { awards } = game;
   for (const tier of [awards?.score, awards?.stars]) {
     const rising = (tier ?? []).every(([goal], i, all) => i === 0 || (tier === awards?.score && game.score.order === 'asc' ? goal < all[i - 1]![0] : goal > all[i - 1]![0]));
     check(rising, 'los logros van de fácil a difícil');

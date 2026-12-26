@@ -26,10 +26,6 @@ export default defineGame({
     touch: [{ input: 'Toca la pantalla', action: 'Lanzar la tarta' }],
   },
   score: { label: 'Puntos', order: 'desc', format: 'points' },
-  variants: [
-    { id: 'un-tiro', name: 'Una sola tarta', hint: 'Un fallo y se acabó. Rivales rápidos desde el principio.' },
-    { id: 'farsantes', name: 'Carteles falsos', hint: 'Hasta cuatro engaños antes de la tarta.' },
-  ],
   awards: {
     score: [[200, 'Forastero'], [600, 'Mano rápida'], [1200, 'La tarta más rápida del Oeste']],
     party: 'Estrella de sheriff', daily: 'Cita al mediodía',

@@ -90,6 +90,11 @@ export class Shake {
     this.power = Math.max(0, this.power - this.power * 7 * dt - dt);
   }
 
+  /** Sacudida de este instante, para las cámaras en 3D. */
+  offset() {
+    return { x: (Math.random() - 0.5) * 2 * this.power, y: (Math.random() - 0.5) * 2 * this.power };
+  }
+
   apply(ctx: CanvasRenderingContext2D) {
     if (this.power > 0.2) ctx.translate((Math.random() - 0.5) * 2 * this.power, (Math.random() - 0.5) * 2 * this.power);
   }

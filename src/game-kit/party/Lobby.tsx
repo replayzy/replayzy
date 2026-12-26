@@ -60,9 +60,6 @@ export function Lobby({ game, levels, link, state, room, onExit }: Props) {
             <p className="party-hint">{state.local && settings.mode === 'libre' ? 'Por turnos, la misma partida para todos. Gana quien sume más puntos.' : MODES.find(({ id }) => id === settings.mode)?.hint}{settings.pranks && ' Las jugarretas llenan de tinta, niebla o temblores la pantalla de otro.'}</p>
             <Options label={settings.mode === 'duelo' ? 'Duelos' : 'Rondas'} value={settings.rounds} options={ROUND_OPTIONS.map((n) => [n, String(n)])} onChange={(rounds) => set({ rounds })} />
             {settings.mode !== 'duelo' && <Options label="Tiempo" value={settings.limit} options={LIMIT_OPTIONS.map((n) => [n, limitName(n)])} onChange={(limit) => set({ limit })} />}
-            {settings.mode !== 'duelo' && game.variants && (
-              <Options label="Variante" value={settings.variant} options={[['', 'Clásico'], ...game.variants.map(({ id, name }): [string, string] => [id, name])]} onChange={(variant) => set({ variant })} />
-            )}
             {levels && settings.mode !== 'duelo' && (
               <label className="party-select">
                 <span>{levels.noun}</span>
@@ -83,7 +80,6 @@ export function Lobby({ game, levels, link, state, room, onExit }: Props) {
             <ul className="party-summary">
               <li>{settings.rounds} {settings.rounds === 1 ? 'ronda' : 'rondas'}</li>
               {settings.mode !== 'duelo' && <li>{limitName(settings.limit)}</li>}
-              {settings.variant && <li>{game.variants?.find(({ id }) => id === settings.variant)?.name}</li>}
               {settings.pranks && <li>Con jugarretas</li>}
             </ul>
           </>

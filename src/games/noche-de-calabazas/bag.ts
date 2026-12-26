@@ -1,0 +1,40 @@
+import type { BagConfig } from '@/game-kit';
+
+export const BAG: BagConfig = {
+  title: 'Tienda',
+  coin: { name: 'monedas de chocolate', color: '#ffb52e' },
+  skinNoun: 'Disfraces',
+  skins: [
+    { id: 'calabacin', name: 'Calabacín', hint: 'Empieza con caramelos', price: 0, colors: ['#ff8a1e', '#5a8f3c'] },
+    { id: 'brujita', name: 'Brujita', hint: 'Empieza con una escoba', price: 300, colors: ['#6a3fb0', '#ff5ca8'] },
+    { id: 'vampi', name: 'Vampi', hint: 'Empieza con el bumerán', price: 700, colors: ['#22222f', '#e0263c'] },
+    { id: 'fantasmin', name: 'Sábana', hint: 'Empieza con un fantasma amigo', price: 1200, colors: ['#f2f6ff', '#bcd2ee'] },
+    { id: 'robotin', name: 'Robotín', hint: 'Empieza con el relámpago', price: 2000, colors: ['#8fa3bf', '#ff6b35'] },
+    { id: 'luna', name: 'Mago Luna', hint: 'Empieza con el farol', price: 3200, colors: ['#27457f', '#ffd23f'] },
+  ],
+  upgrades: [
+    { id: 'heart', name: 'Merienda', hint: 'Un corazón más desde el principio', prices: [150, 400, 900] },
+    { id: 'power', name: 'Puntería', hint: 'Un 8 % más de daño', prices: [120, 250, 450, 800, 1400] },
+    { id: 'boots', name: 'Zapatillas', hint: 'Corres un 4 % más', prices: [100, 220, 400, 700, 1200] },
+    { id: 'magnet', name: 'Imán', hint: 'Recoges de más lejos', prices: [80, 180, 350, 600, 1000] },
+    { id: 'wisdom', name: 'Empollón', hint: 'Subes de nivel un 6 % antes', prices: [150, 320, 600, 1000, 1700] },
+    { id: 'revive', name: 'Segunda oportunidad', hint: 'Te levantas una vez por noche', prices: [2500] },
+  ],
+  missions: [
+    { id: 'm1', text: 'Vence a 100 enemigos', stat: 'kills', goal: 100, reward: 60 },
+    { id: 'm2', text: 'Llega a nivel 8', stat: 'level', goal: 8, reward: 80, once: true },
+    { id: 'm3', text: 'Aguanta 2 minutos', stat: 'seconds', goal: 120, reward: 80, once: true },
+    { id: 'm4', text: 'Vence al Rey Calabaza', stat: 'king', goal: 1, reward: 150 },
+    { id: 'm5', text: 'Lleva 4 armas a la vez', stat: 'weapons', goal: 4, reward: 120, once: true },
+    { id: 'm6', text: 'Vence a 1000 enemigos', stat: 'kills', goal: 1000, reward: 250 },
+    { id: 'm7', text: 'Transforma un arma', stat: 'evolved', goal: 1, reward: 200 },
+    { id: 'm8', text: 'Vence a la Gran Bruja', stat: 'hag', goal: 1, reward: 250 },
+    { id: 'm9', text: '500 enemigos en una noche', stat: 'kills', goal: 500, reward: 250, once: true },
+    { id: 'm10', text: 'Llega a nivel 20', stat: 'level', goal: 20, reward: 300, once: true },
+    { id: 'm11', text: 'Vence al Conde', stat: 'count', goal: 1, reward: 400 },
+    { id: 'm12', text: 'Aguanta hasta el amanecer', stat: 'dawns', goal: 1, reward: 500 },
+    { id: 'm13', text: 'Transforma 3 armas en una noche', stat: 'evolved', goal: 3, reward: 600, once: true },
+    { id: 'm14', text: 'Vence a 10 000 enemigos', stat: 'kills', goal: 10000, reward: 1000 },
+    { id: 'm15', text: 'Ve 5 amaneceres', stat: 'dawns', goal: 5, reward: 1500 },
+  ],
+};

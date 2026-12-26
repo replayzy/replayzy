@@ -41,11 +41,10 @@ export class HondoScene extends BaseScene {
       this.walk = clamp(this.walk + between(this.rng, -46, 46) * (i < 10 ? 0 : 0.7 + hard * 0.4), -150, 150);
       const half = (i < 10 ? 190 : 158 - hard * 48) + Math.sin(i * 0.9) * 12;
       this.ribs.push({ top: this.walk - half, bottom: this.walk + half });
-      const bank = this.mode('medusas');
-      if (i < 12 || i % (bank ? 3 : 4) !== 0) continue;
+      if (i < 12 || i % 4 !== 0) continue;
       const roll = this.rng();
       const place = (off: number) => this.walk + between(this.rng, -1, 1) * Math.max(10, half - off);
-      const kind = i % (this.mode('a-pulmon') ? 12 : 24) === 0 ? 'air' : bank && roll < 0.65 ? 'jelly' : roll < 0.5 ? 'pearl' : roll < 0.72 + hard * 0.12 ? 'jelly' : roll < 0.9 ? 'mine' : 'pearl';
+      const kind = i % 24 === 0 ? 'air' : roll < 0.5 ? 'pearl' : roll < 0.72 + hard * 0.12 ? 'jelly' : roll < 0.9 ? 'mine' : 'pearl';
       this.things.push({ x: i * GAP, y: kind === 'mine' ? this.walk + (this.rng() < 0.5 ? -1 : 1) * (half - 46) : place(70), kind, phase: this.rng() * 6, gone: false });
     }
   }
@@ -78,7 +77,7 @@ export class HondoScene extends BaseScene {
     this.vy = clamp(this.vy + (this.up ? -760 : 620) * dt, -270, 290);
     this.y += this.vy * dt;
     this.safe = Math.max(0, this.safe - dt);
-    this.air -= dt / (this.mode('a-pulmon') ? 7 : 24);
+    this.air -= dt / 24;
     this.grow(this.x + 2400);
     if (this.up && this.rng() < dt * 22) this.particles.burst(this.x - 36, this.y + 8, { count: 1, color: 'rgba(190,255,245,.7)', speed: 50, size: 5, life: 0.9 });
     const { top, bottom } = this.wall(this.x);
@@ -103,7 +102,7 @@ export class HondoScene extends BaseScene {
       } else if (d < 40) this.hurt();
     }
     this.things = this.things.filter((thing) => thing.x > this.x - 900);
-    this.score = Math.floor((this.x - 200) / METER) + this.pearls * (this.mode('medusas') ? 15 : 5);
+    this.score = Math.floor((this.x - 200) / METER) + this.pearls * 5;
     if (this.air <= 0) this.finish('Sin aire: a la superficie');
   }
 

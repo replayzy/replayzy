@@ -14,7 +14,6 @@ export interface PartySettings {
   /** Nivel fijo, o '' para que cambie en cada ronda. */
   level: string;
   /** Variante del juego. '' = la normal. */
-  variant: string;
   pranks: boolean;
 }
 
@@ -130,7 +129,6 @@ export function readSettings(raw: unknown): PartySettings {
     rounds: ROUND_OPTIONS.find((n) => n === value.rounds) ?? 3,
     limit: LIMIT_OPTIONS.find((n) => n === value.limit) ?? 90,
     level: slug(value.level),
-    variant: slug(value.variant),
     pranks: value.pranks === true,
   };
 }

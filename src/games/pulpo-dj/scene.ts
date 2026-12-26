@@ -37,7 +37,7 @@ export class PulpoDjScene extends BaseScene {
       const lane = Math.floor(rng() * 4);
       this.degree = Math.max(0, Math.min(7, this.degree + Math.round((rng() - 0.5) * 4)));
       this.notes.push({ at: this.beatAt, lane, pitch: SCALE[this.degree]!, hit: false });
-      if (rng() < (this.mode('sesion-loca') ? 0.55 : 0.12) + level * 0.4) this.notes.push({ at: this.beatAt + this.gap / 2, lane: (lane + 1 + Math.floor(rng() * 3)) % 4, pitch: SCALE[(this.degree + 2) % 8]!, hit: false });
+      if (rng() < 0.12 + level * 0.4) this.notes.push({ at: this.beatAt + this.gap / 2, lane: (lane + 1 + Math.floor(rng() * 3)) % 4, pitch: SCALE[(this.degree + 2) % 8]!, hit: false });
       if (this.beats > 40 && this.beats % 8 === 0) this.notes.push({ at: this.beatAt, lane: (lane + 2) % 4, pitch: SCALE[(this.degree + 4) % 8]!, hit: false });
       this.beatAt += this.gap;
       this.beats += 1;
@@ -62,7 +62,7 @@ export class PulpoDjScene extends BaseScene {
 
   private press(lane: number) {
     this.flash[lane] = 1;
-    const note = this.notes.find((item) => !item.hit && item.lane === lane && Math.abs(item.at - this.song) < (this.mode('oido-fino') ? PERFECT * 1.25 : GOOD));
+    const note = this.notes.find((item) => !item.hit && item.lane === lane && Math.abs(item.at - this.song) < GOOD);
     const { left, lane: w, hitY } = this.stage(this.api.view);
     const x = left + (lane + 0.5) * w;
     if (!note) {
@@ -76,7 +76,7 @@ export class PulpoDjScene extends BaseScene {
     this.combo += 1;
     this.bestCombo = Math.max(this.bestCombo, this.combo);
     if (perfect) this.perfects += 1;
-    this.score += (perfect ? 20 : 10) * (this.mode('oido-fino') ? 2 : 1) * Math.min(4, 1 + Math.floor(this.combo / 12));
+    this.score += (perfect ? 20 : 10) * Math.min(4, 1 + Math.floor(this.combo / 12));
     this.energy = Math.min(1, this.energy + (perfect ? 0.03 : 0.018));
     this.api.play('catch', note.pitch * 1.2);
     this.popups.add(x, hitY - 54, perfect ? '¡Perfecto!' : 'Bien', LANES[lane]!, perfect ? 25 : 20);

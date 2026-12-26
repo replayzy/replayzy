@@ -9,7 +9,6 @@ type SceneClass = new (api: SceneApi) => Scene;
 const scenes = import.meta.glob<Record<string, SceneClass>>('./*/scene.ts', { eager: true });
 const levels = import.meta.glob<{ LEVELS?: readonly { id: string }[] }>('./*/levels.ts', { eager: true });
 const tracks = import.meta.glob<{ TRACKS?: readonly { id: string }[] }>('./*/tracks.ts', { eager: true });
-const variants = import.meta.glob<{ default: { variants?: { id: string }[] } }>('./*/game.ts', { eager: true });
 const ACTIONS = ['left', 'right', 'up', 'down', 'jump', 'fire', 'tap', 'launch', 'brake', 'flip', 'a', 'b', 'c', 'd'];
 const SECONDS = 45;
 
@@ -24,11 +23,10 @@ describe('partidas al azar', () => {
     const Scene = Object.entries(module).find(([name]) => name.endsWith('Scene'))![1];
     const ids = levels[`./${folder}/levels.ts`]?.LEVELS ?? tracks[`./${folder}/tracks.ts`]?.TRACKS ?? [{ id: '' }];
     it(folder, () => {
-      const modes = variants[`./${folder}/game.ts`]!.default.variants ?? [];
-      const runs = [{ id: ids[0]!.id, variant: null }, { id: ids.at(-1)!.id, variant: null }, ...modes.map((mode) => ({ id: '', variant: mode.id }))];
-      for (const [n, { id, variant }] of runs.entries()) {
+      const runs = [ids[0]!, ids.at(-1)!];
+      for (const [n, { id }] of runs.entries()) {
         const view = n % 2 ? { width: 500, height: 800, top: 70, bottom: 110 } : { width: 900, height: 600, top: 60, bottom: 0 };
-        const { api, held, results } = fakeApi({ level: id, seed: 7 + n, view, best: 5, ...(variant ? { variant } : {}) });
+        const { api, held, results } = fakeApi({ level: id, seed: 7 + n, view, best: 5, upgrade: () => n });
         const scene = new Scene(api);
         const rng = createRng(99 + n);
         const ctx = fakeContext();

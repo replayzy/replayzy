@@ -3,7 +3,7 @@ import { formatScore } from '@/platform/registry/score';
 
 /** Lo que se sabe de quien juega al terminar una partida. */
 export interface AwardFacts {
-  /** `null` en variantes, partidas tranquilas y derrotas. */
+  /** `null` en partidas tranquilas y derrotas. */
   score: number | null;
   totalStars: number;
   wonParty: boolean;

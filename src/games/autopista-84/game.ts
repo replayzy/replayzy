@@ -26,10 +26,6 @@ export default defineGame({
     touch: [{ input: 'Toca a un lado', action: 'Girar hacia ahí' }],
   },
   score: { label: 'Puntos', order: 'desc', format: 'points' },
-  variants: [
-    { id: 'libre', name: 'Carretera libre', hint: 'Sin tráfico: solo tú, las curvas y el reloj.' },
-    { id: 'hora-punta', name: 'Hora punta', hint: 'El doble de coches y cada adelantamiento vale 100.' },
-  ],
   awards: {
     score: [[3000, 'Primer peaje'], [7000, 'Conductor nocturno'], [12000, 'Leyenda de la 84']],
     party: 'Rey de la radio', daily: 'Ruta de siempre',

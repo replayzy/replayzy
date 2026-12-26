@@ -24,7 +24,7 @@ interface Fish { x: number; y: number; dir: 1 | -1; kind: Species; hooked: boole
 /** Baja esquivando peces; en cuanto toques uno, sube y píllalos todos. */
 export class LaGranPescaScene extends BaseScene {
   private phase: 'ready' | 'down' | 'up' | 'count' = 'ready';
-  private casts = this.mode('un-lance') ? 1 : CASTS;
+  private casts = CASTS;
   private x = WIDE / 2;
   private goal = WIDE / 2;
   private depth = 0;
@@ -96,7 +96,7 @@ export class LaGranPescaScene extends BaseScene {
     this.x = damp(this.x, this.goal, 9, dt);
     for (const fish of this.fish) {
       if (fish.hooked) continue;
-      fish.x += fish.dir * FISH[fish.kind].speed * (this.mode('aguas-bravas') ? 2.4 : 1) * dt;
+      fish.x += fish.dir * FISH[fish.kind].speed * dt;
       if (fish.x < 8 || fish.x > WIDE - 8) fish.dir = fish.x < 8 ? 1 : -1;
     }
     this.safe = Math.max(0, this.safe - dt);
@@ -121,7 +121,7 @@ export class LaGranPescaScene extends BaseScene {
       if (this.wait > 0) return;
       const next = this.bag.shift();
       if (next) {
-        const value = FISH[next.kind].value * (this.mode('un-lance') ? 3 : this.mode('aguas-bravas') ? 2 : 1);
+        const { value } = FISH[next.kind];
         this.score += value;
         this.haul += value;
         this.wait = Math.max(0.07, 0.2 - this.bag.length * 0.006);

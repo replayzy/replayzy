@@ -1,5 +1,7 @@
 import { createCanvasGame } from '@/game-kit';
-import { RaceScene } from './scene';
+import { createStage } from '@/game-kit/three';
+import { BAG } from './bag';
+import { CarShowcase, RaceScene } from './scene';
 import { TRACKS } from './tracks';
 import type { Track } from './tracks';
 import './theme.css';
@@ -28,13 +30,17 @@ export default createCanvasGame({
   },
   keys: {
     ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
-    ArrowDown: 'brake', KeyS: 'brake', Space: 'brake',
+    ArrowDown: 'brake', KeyS: 'brake', Space: 'fire', Enter: 'fire', ArrowUp: 'fire', KeyW: 'fire',
   },
   touchButtons: [
     { action: 'left', label: 'Girar a la izquierda', icon: 'left', side: 'left' },
+    { action: 'right', label: 'Girar a la derecha', icon: 'right', side: 'left' },
     { action: 'brake', label: 'Frenar', icon: 'down', side: 'right' },
-    { action: 'right', label: 'Girar a la derecha', icon: 'right', side: 'right' },
+    { action: 'fire', label: 'Usar el objeto', icon: 'bolt', side: 'right' },
   ],
+  bag: BAG,
+  stage: createStage,
+  showcase: (api) => new CarShowcase(api),
   levels: {
     noun: 'Circuito',
     items: TRACKS.map(({ id, name, hint, line }) => ({ id, name, hint, shape: outline(line) })),

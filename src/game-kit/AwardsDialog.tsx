@@ -2,7 +2,7 @@ import type { Ref, RefObject } from 'react';
 import { Lock, Trophy, X } from 'lucide-react';
 import type { GameEntry } from '@/platform/registry/types';
 import type { GameSession } from '@/platform/session/types';
-import { formatScore, MAIN_BOARD, variantBoard } from '@/platform/registry/score';
+import { formatScore, MAIN_BOARD } from '@/platform/registry/score';
 import { awardsOf } from './awards';
 
 interface Props {
@@ -12,12 +12,9 @@ interface Props {
   earned: string[];
 }
 
-/** Vitrina del juego: tus marcas en cada modo y los logros, con lo que falta para cada uno. */
+/** Vitrina del juego: tus marcas y los logros, con lo que falta para cada uno. */
 export function AwardsDialog({ ref, game, session, earned }: Props) {
-  const boards = [
-    ...(game.score.boards ? Object.entries(game.score.boards) : [[MAIN_BOARD, game.variants?.length ? 'Clásico' : 'Récord'] as const]),
-    ...(game.variants ?? []).map(({ id, name }) => [variantBoard(id), name] as const),
-  ].flatMap(([board, name]) => {
+  const boards = Object.entries(game.score.boards ?? { [MAIN_BOARD]: 'Récord' }).flatMap(([board, name]) => {
     const value = session.best(board);
     return value === null ? [] : [{ name, value }];
   });

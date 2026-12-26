@@ -22,7 +22,7 @@ export function challengePath(game: Pick<GameDefinition, 'slug'>, challenge: Cha
 }
 
 /** Lee un reto de la URL. Devuelve `null` si falta o no tiene sentido. */
-export function parseChallenge(params: URLSearchParams, game: Pick<GameDefinition, 'score' | 'variants'>): Challenge | null {
+export function parseChallenge(params: URLSearchParams, game: Pick<GameDefinition, 'score'>): Challenge | null {
   const raw = params.get('reto');
   if (raw === null || !/^\d{1,9}(\.\d{1,2})?$/.test(raw)) return null;
   const score = Number(raw);

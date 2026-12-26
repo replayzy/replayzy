@@ -2,6 +2,7 @@ import { BaseScene, circle, damp, ellipse, line, pick, poly, roundRect, TAU } fr
 import type { PointerInput, View } from '@/game-kit';
 
 const LAYER = 46;
+const START = 230;
 const PERFECT = 7;
 const COCOA = '#4a2430';
 const FLAVORS = [
@@ -17,10 +18,9 @@ interface Crumb extends Layer { y: number; vx: number; vy: number; turn: number;
 
 /** Cada toque deja caer un piso; lo que sobresale se corta. */
 export class TorrePasteleraScene extends BaseScene {
-  private readonly start = this.mode('petit-fours') ? 110 : 230;
-  private stack: Layer[] = [{ x: 0, w: this.start, flavor: 0 }];
+  private stack: Layer[] = [{ x: 0, w: START, flavor: 0 }];
   private crumbs: Crumb[] = [];
-  private moving: Layer = { x: -320, w: this.start, flavor: 1 };
+  private moving: Layer = { x: -320, w: START, flavor: 1 };
   private phase = 0;
   private streak = 0;
   private camera = 0;
@@ -58,7 +58,7 @@ export class TorrePasteleraScene extends BaseScene {
       this.streak += 1;
       landed.x = top.x;
       // Tres seguidos clavados devuelven un poco de bizcocho.
-      if (this.streak >= 3) landed.w = Math.min(this.start, landed.w + 14);
+      if (this.streak >= 3) landed.w = Math.min(START, landed.w + 14);
       this.api.play('coin', 1 + Math.min(this.streak, 8) * 0.08);
       this.popups.add(landed.x, y - 40, this.streak > 1 ? `¡Clavado ×${this.streak}!` : '¡Clavado!', COCOA, 28);
       this.particles.burst(landed.x, y, { count: 18, color: ['#fbe08a', '#e8788f', '#fff'], speed: 240, size: 6 });
@@ -82,7 +82,7 @@ export class TorrePasteleraScene extends BaseScene {
 
   protected step(dt: number) {
     this.phase += dt * this.speed;
-    this.moving.x = this.stack.at(-1)!.x * 0.4 + Math.sin(this.phase) * 270 + (this.mode('barco') ? Math.sin(this.time * 2.7) * 95 : 0);
+    this.moving.x = this.stack.at(-1)!.x * 0.4 + Math.sin(this.phase) * 270;
   }
 
   override update(dt: number) {
