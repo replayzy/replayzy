@@ -1,0 +1,16 @@
+/* Folleto de ofertas: amarillo chillón, estrellas y precios. */
+@import '@fontsource/luckiest-guy/latin-400.css';
+
+:is(.stage, .game-page)[data-game='carrito-loco'] {
+  --kit-display: 'Luckiest Guy', serif;
+  --kit-panel: #fff;
+  --kit-hud: #fff;
+  --kit-hot: #e4002b;
+  --kit-on-hot: #fff;
+  --kit-radius: 8px;
+
+  & .kit-play { transform: rotate(-3deg); border-width: 5px; padding-top: 8px; box-shadow: 7px 7px 0 #0072ce; }
+  & .kit-play:hover { transform: rotate(0deg) scale(1.04); }
+  & .kit-panel { border-width: 5px; border-top: 34px solid #e4002b; box-shadow: 12px 12px 0 #0072ce; }
+  & .kit-hud dd, & .kit-title { padding-top: 5px; }
+}

@@ -1,0 +1,15 @@
+/* Cartel de estación alpina de los años cincuenta. */
+@import '@fontsource/fugaz-one/latin-400.css';
+
+:is(.stage, .game-page)[data-game='bajada-blanca'] {
+  --kit-display: 'Fugaz One', serif;
+  --kit-panel: #fbf6ea;
+  --kit-hud: #fbf6ea;
+  --kit-hot: #f3b63a;
+  --kit-on-hot: #17375e;
+  --kit-radius: 6px;
+
+  & .kit-play { transform: skewX(-12deg); border-width: 0 0 7px; border-radius: 4px; padding-inline: 44px; }
+  & .kit-play:hover { transform: skewX(-12deg) translateY(-3px); }
+  & .kit-panel { border-width: 0; box-shadow: 0 0 0 10px #fbf6ea, 0 0 0 15px #17375e; background-image: linear-gradient(176deg, transparent 82%, #cfe0ea 82.3%); }
+}

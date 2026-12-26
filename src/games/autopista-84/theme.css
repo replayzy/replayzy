@@ -1,0 +1,17 @@
+/* Funda de cinta VHS: negro y cinco franjas de color. */
+@import '@fontsource/audiowide/latin-400.css';
+
+:is(.stage, .game-page)[data-game='autopista-84'] {
+  --kit-display: 'Audiowide', serif;
+  --kit-panel: #241d2c;
+  --kit-line: #f7ead2;
+  --kit-hud: #17131cd9;
+  --kit-hot: #f9c632;
+  --kit-on-hot: #17131c;
+  --kit-radius: 3px;
+
+  & .kit-play { border: 0; border-left: 14px solid #e8413c; box-shadow: -7px 0 0 #f58a2c; text-transform: uppercase; font-size: 1.4rem; }
+  & .kit-panel { border-width: 2px; padding-bottom: 46px; background-image: linear-gradient(#e8413c 0 20%, #f58a2c 0 40%, #f9c632 0 60%, #3fa66b 0 80%, #2c7fb8 0); background-size: 100% 26px; background-repeat: no-repeat; background-position: bottom; }
+  & .kit-title { font-size: 1.6rem; }
+  & .kit-hud dd { font-size: 1rem; }
+}

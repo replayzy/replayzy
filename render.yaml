@@ -118,6 +118,33 @@ services:
       - type: rewrite
         source: /categories/arcade
         destination: /categories/arcade/index.html
+      - type: rewrite
+        source: /games/canoa-brava
+        destination: /games/canoa-brava/index.html
+      - type: rewrite
+        source: /games/bajada-blanca
+        destination: /games/bajada-blanca/index.html
+      - type: rewrite
+        source: /games/gran-premio-caracol
+        destination: /games/gran-premio-caracol/index.html
+      - type: rewrite
+        source: /games/carrito-loco
+        destination: /games/carrito-loco/index.html
+      - type: rewrite
+        source: /games/autopista-84
+        destination: /games/autopista-84/index.html
+      - type: rewrite
+        source: /games/castillo-de-arena
+        destination: /games/castillo-de-arena/index.html
+      - type: rewrite
+        source: /games/cuatro-lunas
+        destination: /games/cuatro-lunas/index.html
+      - type: rewrite
+        source: /games/gato-blanco-gato-negro
+        destination: /games/gato-blanco-gato-negro/index.html
+      - type: rewrite
+        source: /games/taqueria
+        destination: /games/taqueria/index.html
       # Siempre las últimas. Cualquier otra dirección la resuelve React Router.
       # Render conserva las reglas que se borran de aquí: para anular una, cambia su destino.
       - type: rewrite

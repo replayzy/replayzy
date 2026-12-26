@@ -1,0 +1,16 @@
+/* Cubo y pala: plástico brillante, arena y toldo de rayas. */
+@import '@fontsource/chango/latin-400.css';
+
+:is(.stage, .game-page)[data-game='castillo-de-arena'] {
+  --kit-display: 'Chango', serif;
+  --kit-panel: #fff6dc;
+  --kit-hud: #fff6dc;
+  --kit-hot: #ffcf33;
+  --kit-on-hot: #4a2b1a;
+  --kit-radius: 18px;
+
+  & .kit-play { border-radius: 18px 18px 40px 40px; border-width: 5px; box-shadow: inset 0 7px 0 #ffffff55, 0 7px 0 #4a2b1a; }
+  & .kit-panel { border-width: 5px; border-radius: 30px; padding-top: 50px; background-image: repeating-linear-gradient(90deg, #e8452f 0 34px, #fff 34px 68px); background-size: 100% 30px; background-repeat: no-repeat; }
+  & .kit-title { font-size: 1.6rem; }
+  & .kit-hud dd { font-size: 1rem; }
+}

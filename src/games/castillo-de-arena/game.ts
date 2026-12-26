@@ -1,0 +1,31 @@
+import { defineGame } from '@/platform/registry/types';
+
+export default defineGame({
+  id: 'castillo-de-arena',
+  slug: 'castillo-de-arena',
+  title: 'Castillo de Arena',
+  tagline: 'La marea trae cangrejos, y vienen a por tu bandera.',
+  description:
+    'Cinco playas, un castillo y muchos cangrejos con malas intenciones. Coloca cubos, pistolas de agua y molinillos junto al camino, mejora los buenos y aguanta todas las oleadas.',
+  category: 'estrategia',
+  tags: ['defensa', 'torres', 'playa', 'oleadas', 'niveles'],
+  publishedAt: '2026-12-26',
+  popularity: 88,
+  featured: true,
+  accent: '#c62f1b',
+  world: { paper: '#f5d28e', ink: '#4a2b1a', primary: '#c62f1b', onPrimary: '#ffffff' },
+  status: 'published',
+  fullscreen: true,
+  mobile: { supported: true, orientation: 'any' },
+  multiplayer: { mode: 'challenge', maxPlayers: 1 },
+  howToPlay: [
+    'Toca la arena y elige una torre.',
+    'Los cangrejos caídos dan conchas para más.',
+    'Toca una torre para mejorarla.',
+  ],
+  controls: {
+    desktop: [{ input: 'Clic', action: 'Construir y mejorar' }],
+    touch: [{ input: 'Toca la arena', action: 'Construir y mejorar' }],
+  },
+  score: { label: 'Estrellas', order: 'desc', format: 'points' },
+});

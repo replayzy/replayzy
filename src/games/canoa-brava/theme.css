@@ -1,0 +1,16 @@
+/* Xilografía: tinta negra, papel tostado y gubiazos. */
+@import '@fontsource/bevan/latin-400.css';
+
+:is(.stage, .game-page)[data-game='canoa-brava'] {
+  --kit-display: 'Bevan', serif;
+  --kit-panel: #f4e8cb;
+  --kit-hud: #f4e8cb;
+  --kit-hot: #9c3320;
+  --kit-on-hot: #fff;
+  --kit-radius: 2px;
+
+  & .kit-play { border-width: 0; clip-path: polygon(1% 8%, 14% 0, 40% 5%, 71% 0, 99% 7%, 100% 60%, 98% 96%, 66% 100%, 33% 95%, 3% 100%, 0 45%); padding: 4px 44px; }
+  & .kit-panel { border-width: 8px; clip-path: polygon(0 1%, 22% 0, 55% 1%, 100% 0, 99.5% 45%, 100% 99%, 60% 100%, 25% 99%, 0 100%, .7% 60%); }
+  & .kit-title { font-size: 1.8rem; }
+  & .kit-hud dd { font-size: 1rem; }
+}

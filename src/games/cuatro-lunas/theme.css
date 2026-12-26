@@ -1,0 +1,15 @@
+/* Baraja de astróloga: violeta noche, oro y soles con cara. */
+@import '@fontsource/macondo/latin-400.css';
+
+:is(.stage, .game-page)[data-game='cuatro-lunas'] {
+  --kit-display: 'Macondo', serif;
+  --kit-panel: #33266e;
+  --kit-line: #e9b949;
+  --kit-hud: #241a52e6;
+  --kit-hot: #e9b949;
+  --kit-on-hot: #170f3a;
+  --kit-radius: 14px;
+
+  & .kit-play { border-radius: 999px 999px 999px 999px / 120% 120% 80% 80%; border: 3px solid #170f3a; box-shadow: 0 0 0 4px #e9b949, 0 0 0 8px #241a52, 0 0 0 10px #e9b949; padding-inline: 46px; font-size: 1.9rem; }
+  & .kit-panel { border-width: 3px; border-radius: 160px 160px 24px 24px; padding-top: 56px; outline: 2px solid #e9b949; outline-offset: -12px; }
+}

@@ -1,0 +1,15 @@
+/* Feria de pueblo: banderines, tablones y letra de concurso. */
+@import '@fontsource/ranchers/latin-400.css';
+
+:is(.stage, .game-page)[data-game='gran-premio-caracol'] {
+  --kit-display: 'Ranchers', serif;
+  --kit-panel: #fff3d4;
+  --kit-hud: #fff3d4;
+  --kit-hot: #ffd35c;
+  --kit-on-hot: #40230f;
+  --kit-radius: 12px;
+
+  & .kit-play { border-radius: 999px 60px 60px 999px; border-width: 5px; font-size: 2rem; }
+  & .kit-panel { border-width: 6px; border-radius: 26px; padding-top: 46px; background-image: linear-gradient(135deg, #d23b2a 50%, transparent 50%), linear-gradient(-135deg, #d23b2a 50%, transparent 50%); background-size: 28px 28px; background-repeat: repeat-x; }
+  & .kit-title { font-size: 2.2rem; }
+}
