@@ -10,6 +10,10 @@ services:
         value: "22"
       # Con dominio propio, define aquí SITE_URL (https://tudominio.com).
     routes:
+      # Cuentas y amigos: el navegador solo ve este dominio. Debe ser la primera regla.
+      - type: rewrite
+        source: /api/*
+        destination: https://replayzy-api.onrender.com/api/*
       # Render solo busca index.html si la dirección acaba en barra: cada página lleva su regla.
       # El destino debe existir: si no, Render responde con una página vacía.
       - type: rewrite

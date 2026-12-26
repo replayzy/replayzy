@@ -59,10 +59,10 @@ Si cambiáis de dominio, añadid la nueva dirección en el paso 3 y cambiad `SIT
 
 ## Activarlo
 
-1. Al unir los cambios a `main`, Render crea `replayzy-api`.
-2. Rellena sus cuatro secretos: dos de Upstash y dos de Google.
-3. Añade a `render.yaml`, como primera regla de `replayzy`, `/api/*` hacia `https://<dirección de replayzy-api>/api/*`.
-4. Añade a `replayzy` las variables `VITE_ACCOUNTS=on` y `VITE_CONTACT_EMAIL`.
+El servicio `replayzy-api` y la regla `/api/*` ya están en `render.yaml`. Falta:
+
+1. Rellenar los cuatro secretos de `replayzy-api` en Render: dos de Upstash y dos de Google.
+2. Añadir a `replayzy` las variables `VITE_ACCOUNTS=on` y `VITE_CONTACT_EMAIL`.
 
 Para apagarlo, quita `VITE_ACCOUNTS`: vuelve la demostración y no se borra ningún dato.
 
