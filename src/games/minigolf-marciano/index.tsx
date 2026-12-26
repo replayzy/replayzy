@@ -1,6 +1,8 @@
 import { createCanvasGame } from '@/game-kit';
 import { LEVELS } from './levels';
-import { MinigolfMarcianoScene } from './scene';
+import { createStage } from '@/game-kit/three';
+import { BAG } from './bag';
+import { GolfShowcase, MinigolfMarcianoScene } from './scene';
 import './theme.css';
 
 export default createCanvasGame({
@@ -17,5 +19,8 @@ export default createCanvasGame({
     drum: 'x..x..x.x..x..x.',
   },
   levels: { noun: 'Hoyo', unlock: 'sequential', scoring: 'stars', items: LEVELS.map(({ id, name }) => ({ id, name })) },
+  bag: BAG,
+  stage: createStage,
+  showcase: (api) => new GolfShowcase(api),
   create: (api) => new MinigolfMarcianoScene(api),
 });

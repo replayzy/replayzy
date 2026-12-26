@@ -1,0 +1,43 @@
+import type { BagConfig } from '@/game-kit';
+
+export const BAG: BagConfig = {
+  title: 'La charca',
+  coin: { name: 'galletas', color: '#ffb52e' },
+  skinNoun: 'Animales',
+  skins: [
+    { id: 'pato', name: 'Pato', hint: 'El de siempre, con casco', price: 0, colors: ['#ffffff', '#ffcd00'] },
+    { id: 'gallina', name: 'Gallina', hint: 'Ya sabe por qué cruza', price: 100, colors: ['#c9733a', '#e02b20'] },
+    { id: 'rana', name: 'Rana', hint: 'Lleva cruzando desde 1981', price: 220, colors: ['#58c14a', '#f4ffd0'] },
+    { id: 'cerdo', name: 'Cerdito', hint: 'Prefiere los charcos', price: 400, colors: ['#ff9fb0', '#e8627c'] },
+    { id: 'pinguino', name: 'Pingüino', hint: 'Llega siempre de etiqueta', price: 650, colors: ['#22262f', '#ff9a1f'] },
+    { id: 'zorro', name: 'Zorro', hint: 'Cruza por donde quiere', price: 950, colors: ['#f0742a', '#ffffff'] },
+    { id: 'panda', name: 'Panda', hint: 'Sin prisa ninguna', price: 1350, colors: ['#ffffff', '#22262f'] },
+    { id: 'dino', name: 'Dino', hint: 'Mira a los dos lados desde el Jurásico', price: 1900, colors: ['#3fae8c', '#ffcd00'] },
+    { id: 'unicornio', name: 'Unicornio', hint: 'Los coches no lo creen', price: 2700, colors: ['#ffffff', '#ff7ac8'] },
+    { id: 'robot', name: 'Pato 3000', hint: 'Semáforo incorporado', price: 4000, colors: ['#a9b7c9', '#28d7ff'] },
+  ],
+  upgrades: [
+    { id: 'helmet', name: 'Casco de serie', hint: 'Más veces empiezas con casco', prices: [150, 350, 700, 1200] },
+    { id: 'wings', name: 'Alas', hint: 'Vuelas más filas', prices: [100, 220, 420, 750, 1200] },
+    { id: 'clock', name: 'Agente de tráfico', hint: 'El tráfico va lento más tiempo', prices: [100, 220, 420, 750, 1200] },
+    { id: 'magnet', name: 'Olfato', hint: 'El imán dura más', prices: [80, 180, 360, 650, 1000] },
+    { id: 'cookie', name: 'Galletas dobles', hint: 'Más galletas grandes', prices: [120, 280, 550, 950, 1600] },
+  ],
+  missions: [
+    { id: 'm1', text: 'Junta 25 galletas', stat: 'coins', goal: 25, reward: 30 },
+    { id: 'm2', text: 'Da 30 pasos en un paseo', stat: 'steps', goal: 30, reward: 40, once: true },
+    { id: 'm3', text: 'Cruza 40 carriles de coches', stat: 'roads', goal: 40, reward: 50 },
+    { id: 'm4', text: 'Llega a la granja', stat: 'zone', goal: 1, reward: 60, once: true },
+    { id: 'm5', text: 'Usa 3 potenciadores', stat: 'powers', goal: 3, reward: 60 },
+    { id: 'm6', text: 'Cruza 30 carriles de río', stat: 'rivers', goal: 30, reward: 80 },
+    { id: 'm7', text: '15 galletas en un paseo', stat: 'coins', goal: 15, reward: 80, once: true },
+    { id: 'm8', text: 'Cruza 20 vías', stat: 'rails', goal: 20, reward: 100 },
+    { id: 'm9', text: 'Llega a la nieve', stat: 'zone', goal: 2, reward: 150, once: true },
+    { id: 'm10', text: 'Da 1000 pasos en total', stat: 'steps', goal: 1000, reward: 200 },
+    { id: 'm11', text: 'Usa las alas 5 veces', stat: 'flights', goal: 5, reward: 150 },
+    { id: 'm12', text: 'Llega a la playa', stat: 'zone', goal: 3, reward: 250, once: true },
+    { id: 'm13', text: 'Da 150 pasos en un paseo', stat: 'steps', goal: 150, reward: 300, once: true },
+    { id: 'm14', text: 'Junta 500 galletas', stat: 'coins', goal: 500, reward: 400 },
+    { id: 'm15', text: 'Da la vuelta al mundo', stat: 'zone', goal: 4, reward: 600, once: true },
+  ],
+};

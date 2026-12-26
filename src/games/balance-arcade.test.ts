@@ -232,7 +232,7 @@ describe('un jugador atento gana a uno despistado', () => {
           const x = state.place(lane, item.x) + lane.speed * wait;
           return lane.kind === 'river' ? col + 0.5 > x + 0.3 && col + 0.5 < x + item.w - 0.3 : col + 0.95 > x && col + 0.05 < x + item.w;
         });
-        if (lane.kind === 'grass') return !lane.trees.includes(Math.round(col));
+        if (lane.kind === 'grass' || lane.kind === 'pads') return !lane.trees.includes(Math.round(col));
         if (lane.kind === 'rail') return !state.train(lane).warn && state.train(lane).x === null;
         return lane.kind === 'river' ? on : !on;
       };
@@ -240,7 +240,10 @@ describe('un jugador atento gana a uno despistado', () => {
         const { row, col } = state;
         const good = (r: number, c: number) => [0, 0.15, 0.3, 0.45].every((wait) => safe(r, c, r === row + 1 && state.lanes[r]!.kind === 'river' ? 0.12 : wait));
         if (good(row + 1, col)) scene.onAction('up', true);
-        else if (state.lanes[row]!.kind !== 'river' && state.lanes[row + 1]!.trees.length > 0 && state.lanes[row + 1]!.kind === 'grass') scene.onAction(col > 4 ? 'left' : 'right', true);
+        else if (state.lanes[row]!.kind !== 'river' && ['grass', 'pads'].includes(state.lanes[row + 1]!.kind)) {
+          const free = [...Array(9).keys()].filter((c) => safe(row + 1, c, 0)).toSorted((a, b) => Math.abs(a - col) - Math.abs(b - col))[0]!;
+          if (good(row, col + Math.sign(free - col))) scene.onAction(free < col ? 'left' : 'right', true);
+        }
         else if (state.lanes[row]!.kind === 'river' && col > 7) scene.onAction('left', true);
         else if (state.lanes[row]!.kind === 'river' && col < 1) scene.onAction('right', true);
         else if (!good(row, col) && row > 0 && good(row - 1, col)) scene.onAction('down', true);

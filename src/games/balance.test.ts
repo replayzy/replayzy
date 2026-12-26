@@ -185,8 +185,9 @@ describe('minigolf marciano', () => {
     const shoot = (from: { x: number; y: number }, angle: number, force: number) => {
       const ball = { ...from, vx: Math.cos(angle) * force * MAX_SPEED, vy: Math.sin(angle) * force * MAX_SPEED };
       for (let i = 0; i < 12 * 60; i++) {
-        const event = moveBall(ball, hole, 1 / 60);
+        const event = moveBall(ball, hole, 1 / 60, i / 60);
         if (event === 'cup') return null;
+        if (event === 'pit') return from;
         if (event === 'stop') break;
       }
       return { x: ball.x, y: ball.y };

@@ -1,15 +1,12 @@
-import { at, BaseScene, circle, clamp, damp, ellipse, line, paint, poly, roundRect, TAU } from '@/game-kit';
+import { BaseScene, clamp, damp, rivalFace } from '@/game-kit';
 import type { PointerInput, SceneApi, Side, View } from '@/game-kit';
-import { LEVELS } from './levels';
+import { Sparks } from '@/game-kit/three';
+import { GolfBall, Links, M, wx, wz } from './course';
+import { BAG } from './bag';
+import { gemsOf, LEVELS, planetOf } from './levels';
 import type { Hole } from './levels';
-import { BALL, CUP, FIELD, MAX_SPEED, moveBall } from './sim';
+import { MAX_SPEED, moveBall } from './sim';
 import type { Ball } from './sim';
-
-const INK = '#1c2b33';
-const TEAL = '#4fb3a5';
-const PINK = '#ee6a5b';
-const CREAM = '#f8ecd0';
-const MUSTARD = '#e8b13c';
 
 /** Arrastra hacia atrás y suelta, como un tirachinas. */
 export class MinigolfMarcianoScene extends BaseScene {
@@ -22,6 +19,17 @@ export class MinigolfMarcianoScene extends BaseScene {
   private pull: { x: number; y: number; dx: number; dy: number } | null = null;
   private sink = 0;
   private trail: { x: number; y: number }[] = [];
+  readonly world: Links;
+  private readonly sparks: Sparks;
+  private readonly models: Record<Side, GolfBall>;
+  private readonly colors: readonly [string, string];
+  private gems: { x: number; y: number }[];
+  /** Reloj de molinos y puertas. */
+  private clock = 0;
+  private last = { x: 0, y: 0 };
+  private readonly eye = { x: 0, z: 0 };
+  private readonly counts = { gems: 0, bounces: 0, portals: 0 };
+  private readonly ease: number;
 
   constructor(api: SceneApi) {
     super(api);
@@ -29,19 +37,23 @@ export class MinigolfMarcianoScene extends BaseScene {
     const [x, y] = this.hole.start;
     const ball = () => ({ x, y, vx: 0, vy: 0, strokes: 0, done: false });
     this.balls = { 1: ball(), 2: ball() };
+    this.last = { x, y };
+    this.gems = api.versus ? [] : gemsOf(this.hole);
+    this.ease = 1 + api.upgrade('cup') * 0.12;
+    this.world = new Links(this.hole);
+    this.sparks = new Sparks(this.world.scene, { max: 160 });
+    this.models = { 1: new GolfBall(api.skin), 2: new GolfBall('coral') };
+    this.world.scene.add(this.models[1].group);
+    if (api.versus) this.world.scene.add(this.models[2].group);
+    this.colors = BAG.skins.find(({ id }) => id === api.skin)?.colors ?? BAG.skins[0]!.colors;
   }
 
   private get ball() {
     return this.balls[this.turn];
   }
 
-  private field() {
-    const { width, height, top, bottom } = this.api.view;
-    const tall = height > width;
-    const [w, h] = tall ? [FIELD.height, FIELD.width] : [FIELD.width, FIELD.height];
-    const scale = Math.min((width - 40) / w, (height - top - bottom - 46) / h);
-    const [left, y0] = [(width - w * scale) / 2, top + 16 + (height - top - bottom - 46 - h * scale) / 2];
-    return { scale, tall, left, top: y0, at: (x: number, y: number) => (tall ? { x: left + y * scale, y: y0 + (FIELD.width - x) * scale } : { x: left + x * scale, y: y0 + y * scale }) };
+  private get tall() {
+    return this.api.view.height > this.api.view.width;
   }
 
   protected pointer({ type, x, y }: PointerInput) {
@@ -64,12 +76,12 @@ export class MinigolfMarcianoScene extends BaseScene {
   private hit(angle: number, force: number) {
     const [vx, vy] = [Math.cos(angle) * force * MAX_SPEED, Math.sin(angle) * force * MAX_SPEED];
     // Del lienzo al campo, que en vertical está girado.
-    const { tall } = this.field();
-    const move: [number, number] = tall ? [-vy, vx] : [vx, vy];
+    const move: [number, number] = this.tall ? [-vy, vx] : [vx, vy];
     if (!this.sendMove(move)) this.launch(...move);
   }
 
   private launch(vx: number, vy: number) {
+    this.last = { x: this.ball.x, y: this.ball.y };
     Object.assign(this.ball, { vx, vy });
     this.moving = true;
     this.slow = 0;
@@ -80,32 +92,65 @@ export class MinigolfMarcianoScene extends BaseScene {
 
   protected step(dt: number) {
     if (!this.moving) {
-      const move = this.api.versus && this.nextMove();
+      if (!this.api.versus) {
+        // Los molinos no esperan: si tocan la bola parada, la mueven.
+        this.clock += dt;
+        if (this.hole.mills || this.hole.movers) {
+          moveBall(this.ball, this.hole, dt, this.clock);
+          this.moving = Math.hypot(this.ball.vx, this.ball.vy) > 1.5;
+        }
+        return;
+      }
+      const move = this.nextMove();
       if (!Array.isArray(move)) return;
       const [vx, vy] = move.map(Number) as [number, number];
       if (Math.sqrt(vx * vx + vy * vy) <= MAX_SPEED * 1.01) this.launch(vx, vy);
       return;
     }
-    const event = moveBall(this.ball, this.hole, dt);
+    this.clock += dt;
+    const [ox, oy] = [this.ball.x, this.ball.y];
+    const event = moveBall(this.ball, this.hole, dt, this.clock, this.ease);
+    if (event !== 'portal') this.models[this.turn].roll((this.ball.x - ox) * M, (this.ball.y - oy) * M);
     this.slow += dt;
+    this.gems = this.gems.filter((gem) => {
+      if (Math.hypot(gem.x - this.ball.x, gem.y - this.ball.y) > 3.4) return true;
+      this.counts.gems += 1;
+      this.api.play('coin');
+      this.sparks.burst(wx(gem.x), 0.5, wz(gem.y), { count: 14, color: ['#3fe8d4', '#ffffff'], speed: 4, size: 0.13 });
+      return false;
+    });
+    if (event === 'portal') {
+      this.counts.portals += 1;
+      this.trail = [];
+      this.api.play('boost', 1.3);
+      this.sparks.burst(wx(this.ball.x), 0.4, wz(this.ball.y), { count: 16, color: ['#3fd0ff', '#ff9a3f'], speed: 4, size: 0.14 });
+    } else if (event === 'pit') {
+      Object.assign(this.ball, { ...this.last, vx: 0, vy: 0, strokes: this.ball.strokes + 1 });
+      this.trail = [];
+      this.api.play('lose', 1.4);
+      this.popups.add(this.api.view.width / 2, this.api.view.height * 0.35, '¡Al vacío! +1', '#ffcf33', 32);
+    }
     if (this.trail.length === 0 || Math.hypot(this.trail.at(-1)!.x - this.ball.x, this.trail.at(-1)!.y - this.ball.y) > 1.2) this.trail.push({ x: this.ball.x, y: this.ball.y });
     if (this.trail.length > 26) this.trail.shift();
-    if (event === 'wall') this.api.play('tap', 1.5);
-    if (event === 'stop' || this.slow > 12) {
+    if (event === 'wall') {
+      this.counts.bounces += 1;
+      this.api.play('tap', 1.5);
+      this.sparks.burst(wx(this.ball.x), 0.3, wz(this.ball.y), { count: 5, color: ['#ffffff', this.colors[1]], speed: 3, size: 0.1 });
+    }
+    if (event === 'pit' || event === 'stop' || this.slow > 12) {
       this.ball.vx = this.ball.vy = 0;
       this.moving = false;
-      const spent = this.ball.strokes >= this.hole.par + 5;
+      const spent = this.ball.strokes >= this.hole.par + 5 + this.api.upgrade('extra');
       if (this.api.versus) {
         if (spent) Object.assign(this.ball, { done: true, strokes: this.ball.strokes + 1 });
         this.pass();
-      } else if (spent) this.end('Se acabaron los golpes', { outcome: 'lost', stars: 0, detail: 'Prueba a rebotar en las paredes: a veces es el camino más corto.' });
+      } else if (spent) this.end('Se acabaron los golpes', { outcome: 'lost', stars: 0, coins: this.counts.gems, counts: this.counts, detail: 'Prueba a rebotar en las paredes: a veces es el camino más corto.' });
       return;
     }
     if (event !== 'cup') return;
     this.moving = false;
     this.sink = 1;
-    const { x, y } = this.field().at(...this.hole.cup);
-    this.particles.burst(x, y, { count: 26, color: [TEAL, PINK, MUSTARD, CREAM], speed: 260, size: 7 });
+    this.sparks.burst(wx(this.hole.cup[0]), 0.4, wz(this.hole.cup[1]), { count: 60, color: ['#4fe0d0', '#ff6b5a', '#ffcf33', '#ffffff'], speed: 7, size: 0.2, life: 1.2, up: 6 });
     this.api.play('coin');
     if (this.api.versus) {
       this.ball.done = true;
@@ -115,7 +160,10 @@ export class MinigolfMarcianoScene extends BaseScene {
     const { strokes } = this.ball;
     const over = strokes - this.hole.par;
     const name = strokes === 1 ? '¡Hoyo en uno!' : over < 0 ? '¡Bajo par!' : over === 0 ? '¡Par!' : 'Dentro';
-    this.end(name, { delay: 1.3, outcome: 'won', stars: over <= 0 ? 3 : over === 1 ? 2 : 1, stats: [{ label: 'Golpes', value: String(strokes) }, { label: 'Par', value: String(this.hole.par) }] });
+    const stars = over <= 0 ? 3 : over === 1 ? 2 : 1;
+    const planet = planetOf(this.hole);
+    this.end(name, { delay: 1.6, outcome: 'won', stars, coins: this.counts.gems * 2 + stars * 4 + (strokes === 1 ? 20 : 0),
+      counts: { ...this.counts, holes: 1, under: Number(over < 0), ace: Number(strokes === 1), europa: Number(planet === 1), venus: Number(planet === 2), final: Number(this.hole.id === '18') }, stats: [{ label: 'Golpes', value: String(strokes) }, { label: 'Par', value: String(this.hole.par) }, { label: 'Cristales', value: `${this.counts.gems}/3` }] });
   }
 
   /** Turno del otro, si aún no ha metido la suya. */
@@ -131,7 +179,10 @@ export class MinigolfMarcianoScene extends BaseScene {
 
   override update(dt: number) {
     super.update(dt);
+    this.sparks.update(dt);
     this.sink = damp(this.sink, 0, 1.4, dt);
+    this.eye.x = damp(this.eye.x, wx(this.ball.x), 2.5, dt);
+    this.eye.z = damp(this.eye.z, wz(this.ball.y), 2.5, dt);
   }
 
   override hud() {
@@ -139,124 +190,85 @@ export class MinigolfMarcianoScene extends BaseScene {
     return [{ label: 'Hoyo', value: this.api.level }, { label: 'Par', value: String(this.hole.par) }, { label: 'Golpes', value: String(this.ball.strokes), hot: this.ball.strokes > this.hole.par }];
   }
 
-  protected draw(ctx: CanvasRenderingContext2D, { width, height }: View) {
-    ctx.fillStyle = INK;
-    ctx.fillRect(0, 0, width, height);
-    for (let i = 0; i < 70; i++) circle(ctx, ((i * 197) % 613) / 613 * width, ((i * 131) % 419) / 419 * height, 1 + (i % 3) * 0.8, i % 4 ? CREAM : MUSTARD);
-    // Saturno de portada
-    at(ctx, width * 0.9, height * 0.16, () => {
-      circle(ctx, 0, 0, 34, PINK);
-      ellipse(ctx, 0, 0, 60, 13, null, MUSTARD, 7, -0.3);
-      ctx.beginPath();
-      ctx.arc(0, 0, 34, Math.PI - 0.3, TAU - 0.3);
-      ctx.fillStyle = PINK;
-      ctx.fill();
-    });
-    const { scale, left, top, tall, at: spot } = this.field();
-    const [w, h] = tall ? [FIELD.height * scale, FIELD.width * scale] : [FIELD.width * scale, FIELD.height * scale];
-    const box = (x: number, y: number, bw: number, bh: number) => {
-      const [a, b] = [spot(x, y), spot(x + bw, y + bh)];
-      return [Math.min(a.x, b.x), Math.min(a.y, b.y), Math.abs(a.x - b.x), Math.abs(a.y - b.y)] as const;
-    };
-    roundRect(ctx, left - 14, top - 14, w + 28, h + 28, 26, CREAM);
-    roundRect(ctx, left - 8, top - 8, w + 16, h + 16, 20, TEAL);
-    roundRect(ctx, left, top, w, h, 12, '#d9604a');
-    ctx.save();
-    ctx.beginPath();
-    ctx.roundRect(left, top, w, h, 12);
-    ctx.clip();
-    for (let i = 0; i < 10; i++) {
-      const { x, y } = spot(((i * 37) % 100), ((i * 23) % 60));
-      ellipse(ctx, x, y, scale * (4 + (i % 4) * 2), scale * (2 + (i % 3)), i % 2 ? '#cf5340' : '#e2705a');
-    }
-    for (const [x, y, r] of this.hole.dust ?? []) {
-      const c = spot(x, y);
-      circle(ctx, c.x, c.y, r * scale, '#eba985');
-      for (let i = 0; i < 14; i++) circle(ctx, c.x + Math.cos(i * 2.4) * r * scale * ((i % 5) / 5.5), c.y + Math.sin(i * 2.4) * r * scale * ((i % 5) / 5.5), scale * 0.45, '#d98a63');
-    }
-    for (const [x, y, r] of this.hole.craters ?? []) {
-      const c = spot(x, y);
-      for (const [k, color] of [[1, '#b5432f'], [0.74, '#96341f'], [0.46, '#6f2416'], [0.2, '#4d170e']] as const) circle(ctx, c.x, c.y, r * scale * k, color);
-      const pulse = 1.9 - ((this.time * 0.5) % 1) * 0.9;
-      ellipse(ctx, c.x, c.y, r * scale * pulse, r * scale * pulse, null, 'rgba(28,43,51,.25)', 3);
-    }
-    for (const [x, y, r] of this.hole.geysers ?? []) {
-      const c = spot(x, y);
-      circle(ctx, c.x, c.y, r * scale, '#4fb3a5');
-      circle(ctx, c.x, c.y, r * scale * 0.7, '#8fdcc9');
-      for (let i = 0; i < 3; i++) {
-        const k = (this.time * 0.8 + i / 3) % 1;
-        ellipse(ctx, c.x, c.y, r * scale * k * 1.9, r * scale * k * 1.9, null, `rgba(248,236,208,${(1 - k) * 0.8})`, 4);
-      }
-    }
-    // Hoyo con bandera
-    const cup = spot(...this.hole.cup);
-    circle(ctx, cup.x, cup.y, CUP * scale + 4, CREAM);
-    circle(ctx, cup.x, cup.y, CUP * scale, INK);
-    ctx.restore();
-    for (const [x, y, bw, bh] of this.hole.walls ?? []) {
-      const [bx, by, sw, sh] = box(x, y, bw, bh);
-      roundRect(ctx, bx, by + 6, sw, sh, 7, INK);
-      roundRect(ctx, bx, by, sw, sh, 7, TEAL);
-      roundRect(ctx, bx + 4, by + 4, sw - 8, sh - 8, 4, '#6ccbbd');
-    }
-    for (const [i, p] of this.trail.entries()) {
-      const s = spot(p.x, p.y);
-      circle(ctx, s.x, s.y, (i / this.trail.length) * scale * 0.9, 'rgba(248,236,208,.4)');
-    }
-    line(ctx, [[cup.x, cup.y], [cup.x, cup.y - 62]], INK, 5);
-    const wave = Math.sin(this.time * 4) * 4;
-    poly(ctx, [[cup.x, cup.y - 62], [cup.x + 36, cup.y - 52 + wave], [cup.x, cup.y - 36]], MUSTARD, INK, 3);
-    const b = spot(this.ball.x, this.ball.y);
+  protected draw(ctx: CanvasRenderingContext2D, view: View) {
+    const { world, ball, time } = this;
+    const { bits } = world;
+    world.paint(this.clock, time, this.gems, this.over);
+    const [bx, bz] = [wx(ball.x), wz(ball.y)];
+    this.trail.forEach((p, i) => bits.dot.put(wx(p.x), 0.2, wz(p.y), { s: 0.05 + (i / this.trail.length) * 0.17, color: this.colors[1] }));
     if (this.pull) {
       const force = this.force(this.pull.dx, this.pull.dy);
-      const angle = Math.atan2(this.pull.dy, this.pull.dx);
-      if (force > 0.05) for (let i = 1; i <= 9; i++) circle(ctx, b.x + Math.cos(angle) * i * force * 17, b.y + Math.sin(angle) * i * force * 17, 5.5 - i * 0.35, force > 0.8 ? MUSTARD : CREAM);
-      line(ctx, [[b.x, b.y], [b.x - Math.cos(angle) * force * 60, b.y - Math.sin(angle) * force * 60]], INK, 6);
-      circle(ctx, b.x - Math.cos(angle) * force * 60, b.y - Math.sin(angle) * force * 60, 10, INK);
-    } else if (!this.moving && !this.over && this.mine(this.turn)) ellipse(ctx, b.x, b.y, 20 + Math.sin(this.time * 4) * 3, 20 + Math.sin(this.time * 4) * 3, null, CREAM, 3);
-    if (this.api.versus) {
-      for (const side of [1, 2] as const) {
-        const ball = this.balls[side];
-        if (ball.done) continue;
-        const p = spot(ball.x, ball.y);
-        const r = Math.max(8, BALL * scale);
-        circle(ctx, p.x, p.y, r + 2, INK);
-        circle(ctx, p.x, p.y, r, side === 1 ? '#fff' : MUSTARD);
-      }
-    } else if (!this.over || this.sink > 0.75) {
-      const r = Math.max(8, BALL * scale) * (this.over ? this.sink : 1);
-      ellipse(ctx, b.x + 2, b.y + 4, r, r, 'rgba(28,43,51,.4)');
-      circle(ctx, b.x, b.y, r + 2, INK);
-      circle(ctx, b.x, b.y, r, '#fff');
-      ctx.beginPath();
-      ctx.arc(b.x, b.y, r * 0.6, 3.4, 4.6);
-      paint(ctx, null, '#c9d6d2', 2);
+      if (force > 0.05) this.preview(force);
+    } else if (!this.moving && !this.over && this.mine(this.turn)) bits.soft.put(bx, 0.03, bz, { s: 0.62 + Math.sin(time * 4) * 0.1, sy: 0.01, color: '#ffffff' });
+    for (const side of [1, 2] as const) {
+      const { x, y, done } = this.balls[side];
+      const { group } = this.models[side];
+      const sunk = done || (this.over && this.sink > 0);
+      group.visible = side === 1 || this.api.versus !== null;
+      group.position.set(wx(x), sunk ? 0.32 - (1 - this.sink) * 1.2 : 0.32, wz(y));
+      if (sunk && this.sink < 0.55) group.visible = false;
     }
-    // El marciano mira
-    const m = tall ? { x: left + w - 26, y: top - 14 } : { x: left + w * 0.82, y: top - 14 };
-    at(ctx, m.x, m.y, () => martian(ctx, this.over, this.time), 0, 0.8);
-    this.particles.render(ctx);
+    world.flush();
+    this.sparks.render();
+    world.light(0, 0, 0);
+    // Se ve todo el hoyo, con la cámara inclinada hacia la bola.
+    const { x, z } = this.eye;
+    if (this.tall) world.aim(view, 40, [x * 0.45 - 9.5, 20.5, z * 0.2], [x * 0.45 + 0.6, 0, z * 0.2]);
+    else world.aim(view, 40, [x * 0.36, 17.6, z * 0.25 + 10.4], [x * 0.36, 0, z * 0.25 + 0.35]);
+    for (const rival of this.api.rivals()) {
+      const spot = world.project(view, wx(rival.pos[0] ?? this.hole.start[0]), 0.4, wz(rival.pos[1] ?? this.hole.start[1]));
+      if (spot.ahead) rivalFace(ctx, rival, spot.x, spot.y, 13);
+    }
+    this.popups.render(ctx);
+  }
+
+  ghost() {
+    return [Math.round(this.ball.x), Math.round(this.ball.y)];
+  }
+
+  /** Por dónde irá la bola; con la mira mejorada se ven también los rebotes. */
+  private preview(force: number) {
+    const { dx, dy } = this.pull!;
+    const d = Math.hypot(dx, dy) || 1;
+    const [sx, sy] = [(dx / d) * force * MAX_SPEED, (dy / d) * force * MAX_SPEED];
+    const [vx, vy] = this.tall ? [-sy, sx] : [sx, sy];
+    const ghost = { x: this.ball.x, y: this.ball.y, vx, vy };
+    const dots = 7 + this.api.upgrade('aim') * 6;
+    for (let i = 1; i <= dots; i++) {
+      for (let n = 0; n < 5; n++) if (moveBall(ghost, this.hole, 1 / 120, this.clock + (i * 5 + n) / 120) === 'cup') return;
+      this.world.bits.dot.put(wx(ghost.x), 0.25, wz(ghost.y), { s: 0.17 * (1 - (i / dots) * 0.55), color: force > 0.8 ? '#ff5a4a' : '#ffffff' });
+    }
   }
 }
 
-function martian(ctx: CanvasRenderingContext2D, happy: boolean, time: number) {
-  const hop = happy ? Math.abs(Math.sin(time * 9)) * 12 : 0;
-  at(ctx, 0, -hop, () => {
-    for (const s of [-1, 1]) {
-      line(ctx, [[s * 8, -44], [s * 15, -58 + Math.sin(time * 3 + s) * 2]], INK, 4);
-      circle(ctx, s * 15, -60 + Math.sin(time * 3 + s) * 2, 5, PINK);
-    }
-    ctx.beginPath();
-    ctx.moveTo(-24, 0);
-    ctx.quadraticCurveTo(-30, -48, 0, -48);
-    ctx.quadraticCurveTo(30, -48, 24, 0);
-    paint(ctx, '#9ad06b', INK, 5);
-    circle(ctx, 0, -27, 14, INK);
-    circle(ctx, 0, -27, 11, '#fff');
-    circle(ctx, Math.sin(time) * 3, -25, 5.5, INK);
-    ctx.beginPath();
-    ctx.arc(0, -11, 6, 0.2, Math.PI - 0.2);
-    paint(ctx, happy ? PINK : null, INK, 3.5);
-  });
+/** Detrás del menú: la bola elegida junto a la bandera. */
+export class GolfShowcase extends BaseScene {
+  readonly world = new Links(LEVELS[2]!);
+  private readonly ball: GolfBall;
+
+  constructor(api: SceneApi) {
+    super(api);
+    this.ball = new GolfBall(api.skin);
+    this.ball.group.scale.setScalar(2.1);
+    this.world.scene.add(this.ball.group);
+  }
+
+  protected step() {}
+
+  override update(dt: number) {
+    super.update(dt);
+    this.ball.roll(0.32 * dt, 0.12 * dt);
+  }
+
+  protected draw(_: CanvasRenderingContext2D, view: View) {
+    const { world, time } = this;
+    world.paint(time, time, [{ x: 82, y: 41 }, { x: 92, y: 40 }], Math.sin(time * 0.5) > 0.4);
+    world.bits.martian.put(wx(94), Math.abs(Math.sin(time * 3)) * 0.2, wz(44), { ry: -0.35, s: 1.5 });
+    world.flush();
+    const [x, z] = [wx(83), wz(53)];
+    this.ball.group.position.set(x, 0.67, z);
+    world.light(x, 0, z);
+    if (view.width > view.height) world.aim(view, 40, [x - 1.2, 2.4, z + 4.4], [x - 1.45, 0.75, z]);
+    else world.aim(view, 40, [x + 0.2, 2.6, z + 4.3], [x + 0.3, -0.05, z]);
+  }
 }

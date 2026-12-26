@@ -1,5 +1,7 @@
 import { createCanvasGame } from '@/game-kit';
-import { CruzaPatoScene } from './scene';
+import { createStage } from '@/game-kit/three';
+import { BAG } from './bag';
+import { CritterShowcase, CruzaPatoScene } from './scene';
 import './theme.css';
 
 export default createCanvasGame({
@@ -15,5 +17,8 @@ export default createCanvasGame({
     drum: 'x.x.xxx.x.x.xx.x',
   },
   keys: { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', Space: 'up', ArrowDown: 'down', KeyS: 'down' },
+  bag: BAG,
+  stage: createStage,
+  showcase: (api) => new CritterShowcase(api),
   create: (api) => new CruzaPatoScene(api),
 });

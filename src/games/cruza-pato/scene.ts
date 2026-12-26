@@ -1,75 +1,123 @@
-import { at, BaseScene, circle, clamp, damp, ellipse, line, paint, poly, rivalFace, roundRect, text } from '@/game-kit';
+import { BaseScene, clamp, damp, lerp, rivalFace, roundRect, text } from '@/game-kit';
 import type { PointerInput, SceneApi, View } from '@/game-kit';
+import { Sparks } from '@/game-kit/three';
+import { COLS, Course, LOOP, ZONE, zoneAt } from './lanes';
+import type { Lane, Power } from './lanes';
+import { Critter, MOODS, PAINT, Streets } from './models';
 
-const YELLOW = '#ffcd00';
 const BLACK = '#17181a';
-const ROAD = '#3c4046';
-const BLUE = '#1f6fd0';
-const GREEN = '#58b54a';
-const RED = '#e02b20';
-const COLS = 9;
-/** Largo de la vuelta que da el tráfico, en casillas. */
-const LOOP = 14;
+const YELLOW = '#ffcd00';
+const CARS = ['#ff4a3a', '#2f7de0', '#ffffff', '#ff9a1f', '#9a56d8', '#3fc07a'] as const;
+const ZONES = ['La ciudad', 'La granja', 'La nieve', 'La playa'] as const;
+const POWERS: Record<Power, { name: string; color: string }> = {
+  helmet: { name: '¡Casco!', color: '#ffcd00' }, wings: { name: '¡A volar!', color: '#ffffff' }, clock: { name: '¡Tráfico lento!', color: '#5ff08a' }, magnet: { name: '¡Imán!', color: '#ff7a6b' },
+};
+const CLOCK = 6;
+const MAGNET = 9;
+type Fate = 'splat' | 'splash' | 'gull';
 
-type Kind = 'grass' | 'road' | 'river' | 'rail';
-interface Lane { kind: Kind; speed: number; items: { x: number; w: number; look: number }[]; trees: number[]; phase: number; crumb: number | null }
+/** Dibuja las filas que se ven. La usan la partida y el menú. */
+function paintLanes(world: Streets, lanes: readonly Lane[], from: number, to: number, clock: number, time: number, place: (lane: Lane, x: number) => number, train: (lane: Lane) => { warn: boolean; x: number | null }) {
+  const { bits } = world;
+  for (let row = from; row <= to; row++) {
+    const lane = lanes[row];
+    const z = -row;
+    const zone = zoneAt(row) % 4;
+    const paint = PAINT[zone]!;
+    if (!lane) {
+      bits.ground.put(0, 0, z, { color: paint.a });
+      for (let x = -14; x <= 14; x++) if ((x * 7 + row * 13) % 3) world.trees[zone]![0]!.put(x + 0.3, 0, z, { s: 1.1, ry: x });
+      continue;
+    }
+    const water = lane.kind === 'river' || lane.kind === 'pads';
+    bits.ground.put(0, water ? -0.28 : lane.kind === 'road' ? -0.06 : 0, z, { color: water ? paint.water : lane.kind === 'road' ? paint.road : lane.kind === 'rail' ? '#a5968a' : row % 2 ? paint.a : paint.b });
+    if (lane.kind === 'grass') {
+      for (const col of lane.trees) world.trees[zone]![(col * 5 + row * 3) % 3]!.put(col - 4, 0, z, { ry: ((col * 3 + row) % 5) * 0.12 - 0.24, s: 0.95 + ((col + row) % 3) * 0.06 });
+      // Más allá de los lados, todo lleno: por ahí no se pasa.
+      for (let k = 0; k < 9; k++) for (const side of [-1, 1]) if ((k * 3 + row * 7 + side) % 4 !== 0) world.trees[zone]![(k + row) % 5 === 0 ? 2 : 0]!.put(side * (5.3 + k * 1.15), 0, z, { ry: k, s: 1.05 + ((k + row) % 3) * 0.12 });
+      for (let k = 0; k < 4; k++) bits.tuft.put(((row * 37 + k * 53) % 90) / 10 - 4.4, 0, z + 0.32, { color: zone === 2 ? '#c9d8ee' : zone === 0 ? '#4fa332' : '#b99a34' });
+    } else if (lane.kind === 'road') {
+      if (lanes[row + 1]?.kind === 'road') for (let x = -14; x <= 14; x += 1.3) bits.line.put(x, -0.04, z - 0.5, { color: zone === 1 ? '#c4a27c' : '#ffffff' });
+      for (const item of lane.items) {
+        const x = place(lane, item.x) + item.w / 2 - 4.5;
+        const list = item.w > 2 ? world.long : world.cars;
+        list[item.look % list.length]!.put(x, -0.06 + Math.abs(Math.sin(clock * 9 + item.x)) * 0.025, z, { ry: lane.speed > 0 ? 0 : Math.PI, color: CARS[item.look]! });
+      }
+    } else if (lane.kind === 'river') {
+      for (const item of lane.items) bits.log.put(place(lane, item.x) + item.w / 2 - 4.5, -0.3 + Math.sin(time * 2 + item.x) * 0.03, z, { sx: item.w });
+    } else if (lane.kind === 'pads') {
+      for (let col = 0; col < COLS; col++) if (!lane.trees.includes(col)) bits.pad.put(col - 4, -0.1 + Math.sin(time * 2 + col) * 0.02, z, { ry: col * 2 });
+    } else {
+      for (let x = -13; x <= 13; x += 0.62) bits.sleeper.put(x, 0.02, z);
+      for (const side of [-0.24, 0.24]) bits.metal.put(0, 0.08, z + side);
+      const { warn, x } = train(lane);
+      for (const px of [-5, 5]) {
+        bits.post.put(px, 0, z + 0.42);
+        for (const k of [-1, 1]) bits.lamp.put(px + k * 0.17, 1.3, z + 0.52, { color: warn && Math.sin(time * 18) * k > 0 ? '#ff3b2e' : '#5a201c' });
+      }
+      const way = Math.sign(lane.speed);
+      if (x !== null) for (let i = 0; i < 6; i++) (i ? bits.wagon : bits.engine).put(way * (x - 7 - i * 2), 0.08, z, { ry: way > 0 ? 0 : Math.PI });
+    }
+    if (water) for (let i = 0; i < 6; i++) bits.foam.put(((((i * 4.3 + row * 1.7 + (lane.speed || 0.2) * clock) % 26) + 26) % 26) - 13, -0.26, z + ((i * 7) % 5) * 0.16 - 0.32);
+    for (const col of lane.coins) (lane.big ? bits.big : bits.coin).put(col - 4, 0.42 + Math.sin(time * 4 + row) * 0.06, z, { ry: time * 2.4 });
+    if (lane.power) {
+      bits.halo.put(lane.power.col - 4, 0.03, z, { color: POWERS[lane.power.kind].color, s: 1 + Math.sin(time * 5) * 0.12, sy: 1 });
+      bits[lane.power.kind].put(lane.power.col - 4, 0.6 + Math.sin(time * 4) * 0.08, z, { ry: Math.sin(time * 1.5) * 0.7, s: 1.15 });
+    }
+  }
+}
 
-/** Calles, vías y ríos sin fin. Un toque, un paso. */
+/** Ciudad, granja, nieve y playa sin fin. Un toque, un paso. */
 export class CruzaPatoScene extends BaseScene {
-  private readonly lanes: Lane[] = [];
+  readonly world = new Streets();
+  private readonly critter: Critter;
+  private readonly sparks: Sparks;
+  private readonly course: Course;
+  private readonly lanes: Lane[];
   private row = 0;
   private col = 4;
   private hop = { x: 4, y: 0, t: 1 };
-  private face = 0;
-  private camera = -2;
+  private face = Math.PI;
+  private angle = Math.PI;
+  private eye = { x: 0, row: 0 };
   private best = 0;
-  private crumbs = 0;
+  private coins = 0;
   private start: { x: number; y: number } | null = null;
   private clock = 0;
-  private fate: 'splat' | 'splash' | null = null;
+  private fate: Fate | null = null;
+  /** Fila hasta la que ha llegado la gaviota: si te alcanza, te lleva. */
+  private gull = -6;
+  private helmet: boolean;
+  private safe = 0;
+  private slow = 0;
+  private magnet = 0;
+  private fly = 0;
+  private zone = 0;
+  private readonly counts = { roads: 0, rivers: 0, rails: 0, powers: 0, flights: 0 };
 
   constructor(api: SceneApi) {
     super(api);
-    this.grow(24);
-  }
-
-  private grow(until: number) {
-    while (this.lanes.length < until) {
-      const i = this.lanes.length;
-      if (i < 3) {
-        this.lanes.push({ kind: 'grass', speed: 0, items: [], trees: i === 0 ? [0, 1, 7, 8] : [], phase: 0, crumb: null });
-        continue;
-      }
-      const hard = clamp(i / 130, 0, 1);
-      const kind = this.rng() < 0.55 ? 'road' : this.rng() < 0.62 ? 'river' : 'rail';
-      const size = kind === 'rail' ? 1 : 1 + Math.floor(this.rng() * (2 + hard * 2));
-      let way = this.rng() < 0.5 ? 1 : -1;
-      for (let n = 0; n < size; n++) {
-        way = this.rng() < 0.7 ? -way : way;
-        const speed = way * (kind === 'river' ? 0.9 + this.rng() * (0.8 + hard * 0.7) : 1.4 + this.rng() * (1.5 + hard * 2));
-        const items: Lane['items'] = [];
-        if (kind !== 'rail') for (let x = 0; x < LOOP - 3;) {
-          const w = kind === 'river' ? 2.4 + Math.floor(this.rng() * 2) : this.rng() < 0.25 ? 2.1 : 1.3;
-          items.push({ x, w, look: Math.floor(this.rng() * 5) });
-          x += w + (kind === 'river' ? 1.3 + this.rng() * (1 + hard * 0.6) : 2.4 + this.rng() * (2.6 - hard * 1.2));
-        }
-        this.lanes.push({ kind, speed: kind === 'rail' ? way * 26 : speed, items, trees: [], phase: this.rng() * 6, crumb: kind === 'road' && this.rng() < 0.35 ? Math.floor(this.rng() * COLS) : null });
-      }
-      for (let n = 0; n < 1 + Math.floor(this.rng() * 2); n++) {
-        const trees = [...Array(COLS).keys()].filter(() => this.rng() < 0.24).slice(0, 4);
-        this.lanes.push({ kind: 'grass', speed: 0, items: [], trees, phase: 0, crumb: this.rng() < 0.3 ? 4 : null });
-      }
-    }
+    this.course = new Course(this.rng, api.upgrade('cookie'));
+    this.lanes = this.course.lanes;
+    this.course.grow(34);
+    this.critter = new Critter(api.skin);
+    this.sparks = new Sparks(this.world.scene, { max: 160 });
+    this.world.scene.add(this.critter.group);
+    this.helmet = api.upgrade('helmet') > 0 && this.rng() < api.upgrade('helmet') * 0.25;
   }
 
   protected pointer({ type, x, y }: PointerInput) {
     if (type === 'down') this.start = { x, y };
-    else if (type === 'up' && this.start) {
+    else if (type === 'move' && this.start) {
+      // El gesto cuenta en cuanto es claro, sin esperar a levantar el dedo.
       const [dx, dy] = [x - this.start.x, y - this.start.y];
+      if (Math.hypot(dx, dy) < 34) return;
       this.start = null;
-      if (Math.hypot(dx, dy) < 26) this.go('up');
-      else this.go(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up');
-    }
+      this.go(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up');
+    } else if (type === 'up' && this.start) {
+      this.start = null;
+      this.go('up');
+    } else if (type === 'cancel') this.start = null;
   }
 
   protected action(action: string, down: boolean) {
@@ -77,36 +125,73 @@ export class CruzaPatoScene extends BaseScene {
   }
 
   private go(action: string) {
+    if (this.fly > 0 || this.over) return;
     const [dx, dy] = ({ left: [-1, 0], right: [1, 0], up: [0, 1], down: [0, -1], tap: [0, 1] } as Record<string, [number, number]>)[action] ?? [0, 0];
     if (dx === 0 && dy === 0) return;
     const row = this.row + dy;
     // Sobre un tronco la posición no es entera: al dejarlo se cuadra.
     const lane = this.lanes[row];
     const col = lane?.kind === 'river' ? this.col + dx : Math.round(this.col + dx);
-    this.face = { left: -Math.PI / 2, right: Math.PI / 2, up: 0, down: Math.PI, tap: 0 }[action as 'up'] ?? 0;
-    if (!lane || row < 0 || row < this.best - 4 || col < -0.4 || col > COLS - 0.6 || lane.trees.includes(col)) {
+    this.face = Math.atan2(dx, -dy);
+    if (!lane || row < 0 || row < this.best - 4 || col < -0.4 || col > COLS - 0.6 || (lane.kind === 'grass' && lane.trees.includes(col))) {
       this.api.play('tap', 0.5);
       return;
     }
+    this.move(row, col);
+    this.api.play('jump', 1.2 + this.rng() * 0.2);
+  }
+
+  private move(row: number, col: number) {
     this.hop = { x: this.col, y: this.row, t: 0 };
     this.row = row;
     this.col = col;
-    this.api.play('jump', 1.2 + this.rng() * 0.2);
+    const lane = this.lanes[row]!;
     if (row > this.best) {
       this.best = row;
-      this.score = this.best + this.crumbs * 5;
-      this.grow(row + 24);
+      this.score = row;
+      if (lane.kind === 'road') this.counts.roads += 1;
+      else if (lane.kind === 'rail') this.counts.rails += 1;
+      else if (lane.kind !== 'grass') this.counts.rivers += 1;
+      this.course.grow(row + 34);
+      const zone = zoneAt(row);
+      if (zone > this.zone) {
+        this.zone = zone;
+        this.say(ZONES[zone % 4]!, YELLOW);
+        this.api.play('win', 1.1);
+      }
     }
-    if (lane.crumb !== null && Math.abs(lane.crumb - col) < 0.6) {
-      lane.crumb = null;
-      this.crumbs += 1;
-      this.score = this.best + this.crumbs * 5;
-      this.api.play('coin');
+    this.grab(lane, col, row);
+  }
+
+  private grab(lane: Lane, col: number, row: number) {
+    const i = lane.coins.findIndex((coin) => Math.abs(coin - col) < 0.6);
+    if (i >= 0) this.take(lane, i, row);
+    if (!lane.power || Math.abs(lane.power.col - col) > 0.6) return;
+    const { kind } = lane.power;
+    lane.power = null;
+    this.counts.powers += 1;
+    this.say(POWERS[kind].name, POWERS[kind].color);
+    this.api.play('boost');
+    this.sparks.burst(col - 4, 0.6, -row, { count: 20, color: [POWERS[kind].color, '#ffffff'], speed: 5, size: 0.16 });
+    if (kind === 'helmet') this.helmet = true;
+    else if (kind === 'clock') this.slow = CLOCK + this.api.upgrade('clock') * 1.2;
+    else if (kind === 'magnet') this.magnet = MAGNET + this.api.upgrade('magnet') * 1.6;
+    else {
+      this.fly = 12 + this.api.upgrade('wings') * 2;
+      this.counts.flights += 1;
+      this.face = Math.PI;
     }
   }
 
+  private take(lane: Lane, i: number, row: number) {
+    const [col] = lane.coins.splice(i, 1);
+    this.coins += lane.big ? 5 : 1;
+    this.api.play('coin', lane.big ? 0.8 : 1);
+    this.sparks.burst(col! - 4, 0.5, -row, { count: 8, color: ['#ffb52e', '#fff0a0'], speed: 3.5, size: 0.13 });
+  }
+
   private place(lane: Lane, x: number) {
-    return ((((x + lane.speed * this.clock) % LOOP) + LOOP) % LOOP) - 3;
+    return ((((x + lane.speed * this.clock) % LOOP) + LOOP) % LOOP) - 4;
   }
 
   /** El tren pasa cada pocos segundos; antes suena y parpadea. */
@@ -115,9 +200,35 @@ export class CruzaPatoScene extends BaseScene {
     return { warn: t > 3.4 && t < 5.6, x: t > 4.8 ? (t - 4.8) * 26 : null };
   }
 
+  private flight = 0;
   protected step(dt: number) {
-    this.clock += dt;
+    this.safe -= dt;
+    this.magnet -= dt;
+    this.slow -= dt;
+    // El reloj del tráfico es el que se frena.
+    this.clock += dt * (this.slow > 0 ? 0.45 : 1);
     this.hop.t = Math.min(1, this.hop.t + dt * 7.5);
+    if (this.magnet > 0) for (let row = Math.max(0, this.row - 2); row <= this.row + 3; row++) {
+      const lane = this.lanes[row]!;
+      if (lane.coins.length > 0) this.take(lane, 0, row);
+    }
+    if (this.best > 0) this.gull = Math.max(this.gull + dt * (0.35 + Math.min(0.6, this.best / 300)), this.best - 9);
+    if (this.fly > 0) {
+      this.flight += dt;
+      if (this.flight < 0.09) return;
+      this.flight = 0;
+      this.fly -= 1;
+      // Se posa en la primera hierba con sitio.
+      const next = this.lanes[this.row + 1]!;
+      this.move(this.row + 1, Math.round(this.col));
+      if (this.fly <= 0 && (next.kind !== 'grass' || next.trees.includes(this.col))) this.fly = 1;
+      if (this.fly <= 0) this.safe = 0.6;
+      return;
+    }
+    if (this.row < this.gull) {
+      this.lose('gull');
+      return;
+    }
     const lane = this.lanes[this.row]!;
     const landed = this.hop.t > 0.6;
     if (lane.kind === 'river' && landed) {
@@ -126,241 +237,159 @@ export class CruzaPatoScene extends BaseScene {
         return this.col + 0.5 > x - 0.1 && this.col + 0.5 < x + item.w + 0.1;
       });
       if (!log) {
-        this.lose('splash');
+        this.crash('splash');
         return;
       }
-      this.col += lane.speed * dt;
-      if (this.col < -0.7 || this.col > COLS - 0.3) this.lose('splash');
-    } else if (lane.kind === 'road') {
+      this.col += lane.speed * dt * (this.slow > 0 ? 0.45 : 1);
+      if (this.col < -0.7 || this.col > COLS - 0.3) this.crash('splash');
+    } else if (lane.kind === 'pads' && landed) {
+      if (lane.trees.includes(Math.round(this.col))) this.crash('splash');
+    } else if (lane.kind === 'road' && this.safe <= 0) {
       if (lane.items.some((item) => {
         const x = this.place(lane, item.x);
-        return this.col + 0.76 > x && this.col + 0.24 < x + item.w;
-      })) this.lose('splat');
-    } else if (lane.kind === 'rail') {
+        return this.col + 0.74 > x && this.col + 0.26 < x + item.w;
+      })) this.crash('splat');
+    } else if (lane.kind === 'rail' && this.safe <= 0) {
       const { x } = this.train(lane);
-      if (x !== null && x > this.col - 1 && x < this.col + 12) this.lose('splat');
+      const along = lane.speed > 0 ? this.col : COLS - 1 - this.col;
+      if (x !== null && x - 2.7 > along && x - 14 < along) this.crash('splat');
     }
   }
 
-  private lose(how: 'splat' | 'splash') {
+  /** Con casco se vuelve a la última hierba; sin él, se acaba. */
+  private crash(how: Fate) {
+    if (!this.helmet) {
+      this.lose(how);
+      return;
+    }
+    this.helmet = false;
+    let row = this.row - 1;
+    while (row > 0 && this.lanes[row]!.kind !== 'grass') row -= 1;
+    const free = [...Array(COLS).keys()].filter((col) => !this.lanes[row]!.trees.includes(col)).toSorted((a, b) => Math.abs(a - this.col) - Math.abs(b - this.col));
+    this.hop = { x: this.col, y: this.row, t: 0 };
+    this.row = row;
+    this.col = free[0] ?? 4;
+    this.gull = Math.min(this.gull, row - 5);
+    this.safe = 1;
+    this.shake.add(10);
+    this.api.play('hit');
+    this.say('¡Menos mal el casco!', YELLOW);
+    this.sparks.burst(this.hop.x - 4, 0.8, -this.hop.y, { count: 20, color: [YELLOW, '#ffffff'], speed: 6, size: 0.18 });
+  }
+
+  private lose(how: Fate) {
     this.fate = how;
     this.shake.add(how === 'splat' ? 14 : 6);
     this.api.play('hit', how === 'splat' ? 1.2 : 0.7);
-    this.end(how === 'splash' ? '¡Al agua, pato!' : '¡Ceda el paso!', { score: this.score, detail: how === 'splash' ? 'Los patos nadan, pero este lleva los zapatos nuevos.' : undefined, stats: [{ label: 'Pasos', value: String(this.best) }, { label: 'Migas de pan', value: String(this.crumbs) }] });
+    this.sparks.burst(this.col - 4, 0.3, -this.row, { count: 26, color: how === 'splash' ? ['#ffffff', '#8fd2f5'] : ['#ffffff', '#e6ebf2'], speed: 5, size: 0.18, life: 0.9, up: how === 'splash' ? 5 : 2 });
+    this.end({ splash: '¡Al agua!', splat: '¡Ceda el paso!', gull: '¡Se lo lleva la gaviota!' }[how], {
+      delay: 1.3, score: this.score, coins: this.coins, counts: { ...this.counts, coins: this.coins, steps: this.best, zone: this.zone },
+      detail: how === 'gull' ? 'No te quedes atrás: la gaviota no espera.' : undefined,
+      stats: [{ label: 'Pasos', value: String(this.best) }, { label: 'Galletas', value: String(this.coins) }, { label: 'Barrio', value: ZONES[this.zone % 4]! }],
+    });
+  }
+
+  private say(message: string, color: string) {
+    this.popups.add(this.api.view.width / 2, this.api.view.height * 0.3, message, color, 34);
   }
 
   override update(dt: number) {
     super.update(dt);
     if (this.over) this.clock += dt * 0.4;
-    this.camera = damp(this.camera, this.row - 2.6, 5, dt);
+    this.sparks.update(dt);
+    // La cámara también empuja un poco: así se nota que la gaviota viene.
+    this.eye.row = damp(this.eye.row, Math.max(this.row, this.gull + 3.4), 5, dt);
+    this.eye.x = damp(this.eye.x, (this.col - 4) * 0.45, 4, dt);
+    const turn = this.face - this.angle;
+    this.angle += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 18);
   }
 
   ghost() {
-    return [this.row, this.col];
+    return [this.row, Math.round(this.col * 10) / 10];
   }
 
-  protected draw(ctx: CanvasRenderingContext2D, { width, height, bottom }: View) {
-    const cell = clamp(Math.min(width / COLS, (height - bottom) / 8.6), 34, 78);
-    const left = (width - cell * COLS) / 2;
-    ctx.fillStyle = GREEN;
-    ctx.fillRect(0, 0, width, height);
-    ctx.save();
-    this.shake.apply(ctx);
-    const y0 = height - bottom - cell;
-    const rowY = (row: number) => y0 - (row - this.camera) * cell;
-    const first = Math.max(0, Math.floor(this.camera) - 2);
-    const last = Math.min(this.lanes.length - 1, Math.ceil(this.camera + height / cell) + 1);
-    for (let row = last; row >= first; row--) this.ground(ctx, this.lanes[row]!, row, rowY(row), left, cell, width);
-    if (first === 0) {
-      ctx.fillStyle = '#4aa33e';
-      ctx.fillRect(0, rowY(-1) , width, height);
-    }
-    for (let row = last; row >= first; row--) {
-      const lane = this.lanes[row]!;
-      const y = rowY(row);
-      if (lane.kind === 'river') this.traffic(ctx, lane, y, left, cell);
-      if (row === this.row && this.fate !== 'splash') this.duck(ctx, left, cell, rowY);
-      if (lane.kind === 'road') this.traffic(ctx, lane, y, left, cell);
-      for (const tree of lane.trees) at(ctx, left + (tree + 0.5) * cell, y + cell * 0.82, () => sign(ctx, (tree + row) % 4), 0, cell / 70);
-      if (lane.crumb !== null) at(ctx, left + (lane.crumb + 0.5) * cell, y + cell * 0.55 + Math.sin(this.time * 4) * 3, () => {
-        ctx.beginPath();
-        ctx.moveTo(-15, 12);
-        ctx.lineTo(-15, -4);
-        ctx.quadraticCurveTo(-20, -16, 0, -15);
-        ctx.quadraticCurveTo(20, -16, 15, -4);
-        ctx.lineTo(15, 12);
-        ctx.closePath();
-        paint(ctx, '#ffe2a6', '#a8642a', 4);
-      }, 0, cell / 70);
-      if (lane.kind === 'rail') {
-        const { x } = this.train(lane);
-        if (x !== null) for (let i = 0; i < 6; i++) {
-          const tx = lane.speed > 0 ? left + (x - 2 - i * 2) * cell : left + (COLS - x + 1 + i * 2) * cell;
-          at(ctx, tx, y + cell * 0.5, () => wagon(ctx, i === 0), 0, (cell / 70) * Math.sign(lane.speed), cell / 70);
-        }
-      }
-    }
-    if (this.fate === 'splash') {
-      const [x, y] = [left + (this.col + 0.5) * cell, rowY(this.row) + cell * 0.55];
-      for (let i = 0; i < 3; i++) ellipse(ctx, x, y, cell * (0.3 + i * 0.22 + (this.time % 1) * 0.2), cell * (0.16 + i * 0.1), null, 'rgba(255,255,255,.7)', 4);
-      line(ctx, [[x - 9, y - 6], [x - 4, y - 16]], YELLOW, 6);
-    }
-    for (const rival of this.api.rivals()) rivalFace(ctx, rival, left + (rival.pos[1]! + 0.5) * cell, rowY(rival.pos[0]!) + cell / 2, 17);
-    this.particles.render(ctx);
-    ctx.restore();
-    // Fuera de la calzada: arcenes con bandas de obra
-    if (left > 30) for (const s of [0, 1]) {
-      const x = s ? left + cell * COLS : left - 16;
-      for (let y = -40 - ((this.camera * cell) % 48) * -1; y < height + 40; y += 24) {
-        ctx.fillStyle = Math.round((y - ((this.camera * cell) % 48)) / 24) % 2 ? YELLOW : BLACK;
-        ctx.fillRect(x, y, 16, 24);
-      }
-    }
+  override hud() {
+    return [{ label: 'Pasos', value: String(this.score), hot: this.api.best !== null && this.score > this.api.best }, { label: 'Galletas', value: String(this.coins) }];
   }
 
-  private ground(ctx: CanvasRenderingContext2D, lane: Lane, row: number, y: number, left: number, cell: number, width: number) {
-    const h = cell + 1;
-    if (lane.kind === 'grass') {
-      ctx.fillStyle = row % 2 ? GREEN : '#62c053';
-      ctx.fillRect(0, y, width, h);
-      for (let i = 0; i < 6; i++) line(ctx, [[((i * 197 + row * 71) % 1000) / 1000 * width, y + cell * 0.6], [((i * 197 + row * 71) % 1000) / 1000 * width + 3, y + cell * 0.45]], '#459a39', 4);
-    } else if (lane.kind === 'road') {
-      ctx.fillStyle = ROAD;
-      ctx.fillRect(0, y, width, h);
-      if (this.lanes[row + 1]?.kind === 'road') for (let x = left % (cell * 1.2); x < width; x += cell * 1.2) {
-        ctx.fillStyle = '#fff';
-        ctx.fillRect(x, y - 2, cell * 0.6, 5);
-      } else {
-        ctx.fillStyle = '#c9ccd0';
-        ctx.fillRect(0, y, width, 6);
-      }
-    } else if (lane.kind === 'river') {
-      ctx.fillStyle = '#2f9fe0';
-      ctx.fillRect(0, y, width, h);
-      for (let i = 0; i < 7; i++) {
-        const x = ((((i * 170 + row * 60 + lane.speed * this.clock * cell) % (width + 80)) + width + 80) % (width + 80)) - 40;
-        line(ctx, [[x, y + cell * (0.3 + (i % 3) * 0.2)], [x + 24, y + cell * (0.3 + (i % 3) * 0.2)]], '#8fd2f5', 4);
-      }
-    } else {
-      const { warn } = this.train(lane);
-      ctx.fillStyle = '#8c7f73';
-      ctx.fillRect(0, y, width, h);
-      for (let x = left % (cell * 0.4); x < width; x += cell * 0.4) roundRect(ctx, x, y + cell * 0.18, cell * 0.17, cell * 0.64, 2, '#5a4636');
-      for (const k of [0.3, 0.7]) line(ctx, [[0, y + cell * k], [width, y + cell * k]], '#d7dbe0', 5);
-      const on = warn && Math.sin(this.time * 18) > 0;
-      const x = left + cell * COLS - cell * 0.4;
-      line(ctx, [[x, y + cell * 0.9], [x, y - cell * 0.1]], '#fff', 6);
-      for (const s of [-1, 1]) {
-        circle(ctx, x + s * 11, y - cell * 0.12, 10, BLACK);
-        circle(ctx, x + s * 11, y - cell * 0.12, 7, warn && on === s > 0 ? RED : '#6b1c18');
-      }
-    }
-  }
+  protected draw(ctx: CanvasRenderingContext2D, view: View) {
+    const { world, time } = this;
+    const part = this.eye.row / ZONE;
+    const zone = Math.max(0, Math.floor(part));
+    world.blend(MOODS[zone % 4]!, MOODS[(zone + 1) % 4]!, clamp((part - zone - 0.88) / 0.12, 0, 1));
+    world.begin();
+    paintLanes(world, this.lanes, Math.floor(this.eye.row) - 7, Math.floor(this.eye.row) + 19, this.clock, time, (lane, x) => this.place(lane, x), (lane) => this.train(lane));
+    const { t } = this.hop;
+    const row = lerp(this.hop.y, this.row, t);
+    const lane = this.lanes[this.row]!;
+    const x = lerp(this.hop.x, this.col, t) - 4;
+    const { group } = this.critter;
+    const lift = Math.sin(t * Math.PI) * 0.55 + (this.fly > 0 ? 1.7 : 0);
+    const down = this.fate === 'splash' ? -1 : lane.kind === 'river' && t > 0.5 ? 0.03 : lane.kind === 'pads' && t > 0.5 ? -0.06 : 0;
+    group.visible = this.fate !== 'gull' && this.fate !== 'splash' && (this.over || this.safe <= 0 || Math.sin(time * 34) > -0.2);
+    group.position.set(x, lift + down, -row);
+    group.rotation.y = this.angle;
+    group.scale.set(1, this.fate === 'splat' ? 0.16 : 1, 1);
+    this.critter.helmet.visible = this.helmet;
+    this.critter.pose(t, this.fly > 0, time);
+    if (this.magnet > 0) world.bits.halo.put(x, 0.05, -row, { color: '#ff7a6b', s: 1.9 + Math.sin(time * 8) * 0.2, sy: 1 });
+    // La gaviota se ve venir cuando está cerca.
+    const near = this.row - this.gull;
+    if (this.best > 0 && (near < 3.2 || this.fate === 'gull')) world.bits.gull.put(x + Math.sin(time * 2) * 0.5, this.fate === 'gull' ? 1.4 + this.time % 2 : 2.4, -row + clamp(near, 0, 4) * 1.5, { ry: Math.PI, rz: Math.sin(time * 9) * 0.14, s: 1.2 });
+    world.flush();
+    this.sparks.render();
 
-  private traffic(ctx: CanvasRenderingContext2D, lane: Lane, y: number, left: number, cell: number) {
-    for (const item of lane.items) {
-      const x = left + this.place(lane, item.x) * cell;
-      const w = item.w * cell;
-      if (lane.kind === 'river') {
-        ctx.beginPath();
-        ctx.roundRect(x, y + cell * 0.2, w, cell * 0.62, cell * 0.3);
-        paint(ctx, '#a8693a', '#5b3417', 4);
-        for (let i = 0; i < item.w; i++) line(ctx, [[x + cell * (0.4 + i * 0.9), y + cell * 0.4], [x + cell * (0.75 + i * 0.9), y + cell * 0.4]], '#7d4a24', 4);
-        ellipse(ctx, x + w - cell * 0.18, y + cell * 0.51, cell * 0.14, cell * 0.27, '#e5b27c', '#5b3417', 3);
-      } else at(ctx, x + w / 2, y + cell * 0.52, () => vehicle(ctx, item.w * 70, item.look), 0, (cell / 70) * Math.sign(lane.speed), cell / 70);
+    const jolt = this.shake.offset();
+    const ez = -this.eye.row;
+    world.light(this.eye.x, 0, ez - 3);
+    const tall = view.height > view.width;
+    world.aim(view, 32, [this.eye.x + 2.2 + jolt.x * 0.02, tall ? 13.5 : 12.2, ez + (tall ? 9.2 : 8.6) + jolt.y * 0.02], [this.eye.x, 0, ez - (tall ? 1.9 : 2.2)]);
+    for (const rival of this.api.rivals()) {
+      const spot = world.project(view, (rival.pos[1] ?? 4) - 4, 0.9, -(rival.pos[0] ?? 0));
+      if (spot.ahead) rivalFace(ctx, rival, spot.x, spot.y, 17);
     }
-  }
-
-  private duck(ctx: CanvasRenderingContext2D, left: number, cell: number, rowY: (row: number) => number) {
-    const t = this.hop.t;
-    const x = this.hop.x + (this.col - this.hop.x) * t;
-    const row = this.hop.y + (this.row - this.hop.y) * t;
-    const lift = Math.sin(t * Math.PI) * cell * 0.4;
-    const flat = this.fate === 'splat';
-    at(ctx, left + (x + 0.5) * cell, rowY(row) + cell * 0.62, () => {
-      ellipse(ctx, 0, 14, 23, 9, 'rgba(23,24,26,.28)');
-      at(ctx, 0, -lift * (70 / cell), () => {
-        const side = Math.sin(this.face);
-        const back = Math.cos(this.face) > 0.5;
-        for (const s of [-1, 1]) ellipse(ctx, s * 9, 15, 8, 4.5, '#ff8a1f', BLACK, 3);
-        ellipse(ctx, 0, 0, 22, 18, '#fff', BLACK, 4);
-        for (const s of [-1, 1]) ellipse(ctx, s * 18, 0, 7, 11, '#e9edf2', BLACK, 3.5, s * -0.35 - (t < 1 ? s * 0.7 : 0));
-        circle(ctx, side * 5, -21, 17, BLACK);
-        circle(ctx, side * 5, -21, 13.5, '#fff');
-        if (!back) {
-          for (const s of side === 0 ? [-1, 1] : [side]) circle(ctx, side * 7 + s * 5, -24, 2.8, BLACK);
-          ellipse(ctx, side * 18, -17, side === 0 ? 9 : 10, 5, '#ff8a1f', BLACK, 3);
-        }
-        // Casco de peatón responsable
-        ctx.beginPath();
-        ctx.arc(side * 5, -25, 15, Math.PI, 0);
-        ctx.closePath();
-        paint(ctx, YELLOW, BLACK, 3.5);
-        line(ctx, [[side * 5, -39], [side * 5, -27]], BLACK, 3);
-      });
-    }, 0, cell / 66, (cell / 66) * (flat ? 0.35 : 1));
+    let y = view.top + 8;
+    for (const [left, full, name, color] of [[this.slow, CLOCK + this.api.upgrade('clock') * 1.2, 'Lento', '#5ff08a'], [this.magnet, MAGNET + this.api.upgrade('magnet') * 1.6, 'Imán', '#ff7a6b']] as const) {
+      if (left <= 0) continue;
+      roundRect(ctx, 14, y, 132, 24, 12, 'rgba(23,24,26,.8)');
+      roundRect(ctx, 17, y + 3, Math.max(18, 126 * (left / full)), 18, 9, color);
+      text(ctx, name, 80, y + 12.5, 13, BLACK);
+      y += 30;
+    }
+    this.popups.render(ctx);
   }
 }
 
-function vehicle(ctx: CanvasRenderingContext2D, w: number, look: number) {
-  const color = [RED, BLUE, '#ffffff', '#ff8a1f', '#7a3fb0'][look]!;
-  const half = w / 2 - 4;
-  for (const x of [-half * 0.6, half * 0.6]) for (const y of [-23, 23]) roundRect(ctx, x - 9, y - 4, 18, 8, 3, BLACK);
-  ctx.beginPath();
-  ctx.roundRect(-half, -22, half * 2, 44, 11);
-  paint(ctx, color, BLACK, 4);
-  if (w > 120) {
-    ctx.beginPath();
-    ctx.roundRect(-half + 4, -19, half * 1.4, 38, 4);
-    paint(ctx, '#f2f3f5', BLACK, 3);
-    line(ctx, [[-half + 20, 8], [-half + 34, -8], [-half + 48, 8], [-half + 62, -8]], color === '#ffffff' ? BLUE : color, 6);
-  } else {
-    ctx.beginPath();
-    ctx.roundRect(-half + 13, -16, half * 1.15, 32, 7);
-    paint(ctx, '#26303c');
-    ctx.beginPath();
-    ctx.roundRect(-half + 22, -14, half * 0.7, 28, 4);
-    paint(ctx, color);
+/** Detrás del menú: el animal elegido, esperando para cruzar. */
+export class CritterShowcase extends BaseScene {
+  readonly world = new Streets();
+  private readonly critter: Critter;
+  private readonly course: Course;
+
+  constructor(api: SceneApi) {
+    super(api);
+    this.critter = new Critter(api.skin);
+    this.world.scene.add(this.critter.group);
+    this.course = new Course(this.rng, 0);
+    this.course.grow(24);
   }
-  ctx.beginPath();
-  ctx.roundRect(half - 24, -16, 9, 32, 3);
-  paint(ctx, '#9fdcf7', BLACK, 2.5);
-  for (const y of [-14, 14]) ellipse(ctx, half - 3, y, 3.5, 5, '#fff6a8');
-}
 
-function wagon(ctx: CanvasRenderingContext2D, engine: boolean) {
-  ctx.beginPath();
-  ctx.roundRect(-70, -28, 138, 56, engine ? [6, 26, 26, 6] : 6);
-  paint(ctx, engine ? YELLOW : '#e9edf2', BLACK, 5);
-  ctx.fillStyle = engine ? BLACK : RED;
-  ctx.fillRect(-66, -4, 130, 9);
-  if (engine) {
-    ctx.beginPath();
-    ctx.roundRect(28, -20, 18, 40, 6);
-    paint(ctx, '#9fdcf7', BLACK, 4);
-  } else for (const x of [-48, -16, 16, 46]) roundRect(ctx, x - 9, -21, 18, 12, 3, '#26303c');
-}
+  protected step() {}
 
-/** Las señales hacen de árboles: no se pueden cruzar. */
-function sign(ctx: CanvasRenderingContext2D, kind: number) {
-  ellipse(ctx, 0, 2, 17, 6, 'rgba(23,24,26,.25)');
-  line(ctx, [[0, 0], [0, -34]], '#8b929b', 7);
-  if (kind === 0) {
-    poly(ctx, [[0, -74], [27, -29], [-27, -29]], RED, BLACK, 3.5);
-    poly(ctx, [[0, -60], [16, -35], [-16, -35]], '#fff');
-    ellipse(ctx, -1, -41, 6, 4, BLACK);
-    circle(ctx, 4, -47, 3, BLACK);
-  } else if (kind === 1) {
-    circle(ctx, 0, -50, 25, BLACK);
-    circle(ctx, 0, -50, 22, RED);
-    roundRect(ctx, -14, -55, 28, 10, 2, '#fff');
-  } else if (kind === 2) {
-    ctx.beginPath();
-    ctx.roundRect(-22, -72, 44, 44, 6);
-    paint(ctx, BLUE, BLACK, 3.5);
-    text(ctx, 'P', 0, -49, 34, '#fff');
-  } else {
-    poly(ctx, [[0, -78], [27, -51], [0, -24], [-27, -51]], YELLOW, BLACK, 4);
-    line(ctx, [[-8, -42], [0, -60], [8, -42]], BLACK, 5);
+  protected draw(_: CanvasRenderingContext2D, view: View) {
+    const { world, time } = this;
+    world.begin();
+    for (let row = -8; row < 0; row++) world.bits.ground.put(0, 0, -row, { color: row % 2 ? PAINT[0].a : PAINT[0].b });
+    paintLanes(world, this.course.lanes, 0, 20, time, time, (lane, x) => ((((x + lane.speed * time) % LOOP) + LOOP) % LOOP) - 4, () => ({ warn: false, x: null }));
+    world.flush();
+    const beat = (time * 0.8) % 2.4;
+    const hop = beat < 1 ? 1 : Math.min(1, (beat - 1) * 3);
+    const { group } = this.critter;
+    group.position.set(0, Math.sin(hop * Math.PI) * 0.3, -1);
+    group.rotation.y = 0.35 + Math.sin(time * 0.7) * 0.5;
+    this.critter.pose(hop, false, time);
+    world.light(0, 0, -3);
+    if (view.width > view.height) world.aim(view, 34, [-0.4, 2.2, 3.6], [-1, 0.62, -1]);
+    else world.aim(view, 34, [0.5, 2.5, 3.3], [0, -0.1, -1]);
   }
 }
