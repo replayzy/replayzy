@@ -1,21 +1,22 @@
-/** Reglas de `render.yaml`, aplicadas como lo hace Render. Las usan el servidor local y los tests. */
-import { readFile } from 'node:fs/promises';
+/** Reglas de `render.yaml`. Las usan el servidor local, `add-page` y los tests. */
+import { readFile, writeFile } from 'node:fs/promises';
 
+const FILE = new URL('../render.yaml', import.meta.url);
 const RULE = /- type: rewrite\s+source: (\S+)\s+destination: (\S+)/g;
+const LAST = '      # Siempre la última.';
 
 export async function readRewrites() {
-  const yaml = await readFile(new URL('../render.yaml', import.meta.url), 'utf8');
+  const yaml = await readFile(FILE, 'utf8');
   return [...yaml.matchAll(RULE)].map(([, source, destination]) => ({ source, destination }));
 }
 
-/** Destino de una ruta sin archivo propio, o `null` si no encaja en ninguna regla. */
-export function rewrite(rules, pathname) {
-  const parts = pathname.split('/');
-  for (const { source, destination } of rules) {
-    const pattern = source.split('/');
-    if (pattern.length !== parts.length) continue;
-    if (!pattern.every((part, i) => (part.startsWith(':') ? parts[i] !== '' : part === parts[i]))) continue;
-    return destination.replace(/:(\w+)/g, (_, name) => parts[pattern.indexOf(`:${name}`)]);
-  }
-  return null;
+/** Primera regla que encaja, como en Render. */
+export const rewrite = (rules, pathname) =>
+  rules.find(({ source }) => source === pathname || source === '/*')?.destination ?? null;
+
+export async function addPageRule(path) {
+  const yaml = await readFile(FILE, 'utf8');
+  if (!yaml.includes(LAST)) throw new Error('render.yaml ha perdido la marca de la última regla');
+  const rule = `      - type: rewrite\n        source: ${path}\n        destination: ${path}/index.html\n`;
+  await writeFile(FILE, yaml.replace(LAST, () => rule + LAST));
 }

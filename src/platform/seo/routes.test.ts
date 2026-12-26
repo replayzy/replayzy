@@ -7,5 +7,8 @@ it('render.yaml sirve el HTML propio de cada página', async () => {
   for (const { path } of staticRoutes()) {
     if (path !== '/') expect(rewrite(rules, path), path).toBe(`${path}/index.html`);
   }
-  expect(rewrite(rules, '/no/existe')).toBeNull();
+  expect(rewrite(rules, '/no/existe')).toBe('/app.html');
+  // Una regla sin página detrás se vería en blanco.
+  const pages = new Set(staticRoutes().map(({ path }) => path));
+  for (const { source } of rules.slice(0, -1)) expect(pages, source).toContain(source);
 });

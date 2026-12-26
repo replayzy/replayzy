@@ -104,7 +104,8 @@ Pasa el lint, los tests y el build. Además, a mano:
 ## 6. Publicarlo
 
 1. Cambia `status` a `'published'` y pon la fecha de hoy en `publishedAt`. Los `draft` solo se ven con `npm run dev`.
+   - Añade la dirección a `render.yaml` con `npm run add-page -- /games/<slug>`. Si es el primero de su categoría, haz lo mismo con `/categories/<categoria>`. `npm run check` avisa si se te olvida.
 2. Sube tu rama y abre un pull request.
 3. Al unirlo a `main`, Render publica la web.
 
-Para retirarlo, vuelve a `status: 'draft'`. No borres la carpeta si quieres conservar los récords de la gente.
+Para retirarlo, vuelve a `status: 'draft'` y quita su regla de `render.yaml`. No borres la carpeta si quieres conservar los récords de la gente.

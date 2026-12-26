@@ -1,4 +1,4 @@
-/** Sirve `dist/` como Render: archivo exacto, reglas de `render.yaml` y, si no hay nada, `404.html`. */
+/** Sirve `dist/` como Render: archivo exacto y, si no existe, las reglas de `render.yaml`. */
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
@@ -32,9 +32,12 @@ async function resolveFile(pathname) {
 createServer(async (request, response) => {
   try {
     const { pathname } = new URL(request.url ?? '/', 'http://localhost');
-    const found = await resolveFile(decodeURIComponent(pathname));
-    const file = found ?? join(dist, '404.html');
-    response.writeHead(found ? 200 : 404, { 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream' });
+    const file = await resolveFile(decodeURIComponent(pathname));
+    if (!file) {
+      response.writeHead(200).end(); // Render responde vacío si el destino de la regla no existe
+      return;
+    }
+    response.writeHead(200, { 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream' });
     response.end(await readFile(file));
   } catch {
     response.writeHead(400).end();

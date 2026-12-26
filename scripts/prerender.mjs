@@ -1,7 +1,7 @@
 /**
  * Último paso del build. Convierte la SPA en un sitio estático indexable:
  * un HTML por página, sitemap.xml, robots.txt, imágenes Open Graph y la
- * página `404.html` para las direcciones que no existen.
+ * página de respaldo `app.html` para las rutas que no tienen regla propia en `render.yaml`.
  */
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
@@ -30,8 +30,8 @@ const HEAD = /<!--head-->[\s\S]*<!--\/head-->/;
 const ROOT = '<div id="root"></div>';
 if (!HEAD.test(template) || !template.includes(ROOT)) throw new Error('index.html ha perdido sus marcas de prerender');
 
-// Sin contenido: el navegador pinta la página de "no encontrada".
-await write('404.html', template.replace(HEAD, () => '<title>Página no encontrada | Replayzy</title>\n    <meta name="robots" content="noindex" data-seo>'));
+// Respaldo sin contenido: el navegador pinta la ruta y decide si existe.
+await write('app.html', template.replace(HEAD, () => '<title>Replayzy</title>'));
 
 const routes = staticRoutes();
 for (const { path } of routes) {

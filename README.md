@@ -112,7 +112,7 @@ Si prefieres crear el **Static Site** a mano:
 | Publish directory | `dist` |
 | Redirects/Rewrites | Las reglas de `routes` en `render.yaml`, en el mismo orden |
 
-Render solo sirve `/friends/index.html` si se pide `/friends/`, con barra. Las reglas hacen que también funcione sin ella. Los juegos y categorías nuevos ya están cubiertos; **si añades una página nueva a la web, añade su regla** (un test avisa si falta). Las direcciones que no existen reciben `404.html`.
+Render solo sirve `/friends/index.html` si se pide `/friends/`, con barra. Por eso cada página tiene su regla y la última (`/*`) cubre el resto. Un test avisa si falta o sobra alguna.
 
 Con dominio propio, define `SITE_URL` (por ejemplo `https://midominio.com`) para que el sitemap, los enlaces canónicos y las imágenes sociales lo usen. Sin ella se usa la dirección que da Render.
 

@@ -10,17 +10,11 @@ services:
         value: "22"
       # Con dominio propio, define aquí SITE_URL (https://tudominio.com).
     routes:
-      # Render solo busca index.html si la dirección acaba en barra: estas reglas cubren el resto.
-      # Lo que no encaja en ninguna recibe 404.html. Un juego nuevo no necesita regla propia.
+      # Render solo busca index.html si la dirección acaba en barra: cada página lleva su regla.
+      # No uses parámetros (:slug): si el archivo no existe, Render responde con una página vacía.
       - type: rewrite
         source: /games
         destination: /games/index.html
-      - type: rewrite
-        source: /games/:slug
-        destination: /games/:slug/index.html
-      - type: rewrite
-        source: /categories/:id
-        destination: /categories/:id/index.html
       - type: rewrite
         source: /friends
         destination: /friends/index.html
@@ -30,6 +24,46 @@ services:
       - type: rewrite
         source: /profile
         destination: /profile/index.html
+      - type: rewrite
+        source: /categories/reflejos
+        destination: /categories/reflejos/index.html
+      - type: rewrite
+        source: /categories/puzzles
+        destination: /categories/puzzles/index.html
+      - type: rewrite
+        source: /categories/carreras
+        destination: /categories/carreras/index.html
+      - type: rewrite
+        source: /categories/estrategia
+        destination: /categories/estrategia/index.html
+      - type: rewrite
+        source: /categories/fisica
+        destination: /categories/fisica/index.html
+      - type: rewrite
+        source: /categories/plataformas
+        destination: /categories/plataformas/index.html
+      - type: rewrite
+        source: /games/botarin
+        destination: /games/botarin/index.html
+      - type: rewrite
+        source: /games/goma-quemada
+        destination: /games/goma-quemada/index.html
+      - type: rewrite
+        source: /games/micelio
+        destination: /games/micelio/index.html
+      - type: rewrite
+        source: /games/paso-doble
+        destination: /games/paso-doble/index.html
+      - type: rewrite
+        source: /games/prismalia
+        destination: /games/prismalia/index.html
+      - type: rewrite
+        source: /games/ultima-orbita
+        destination: /games/ultima-orbita/index.html
+      # Siempre la última. Cualquier otra dirección la resuelve React Router.
+      - type: rewrite
+        source: /*
+        destination: /app.html
     headers:
       - path: /assets/*
         name: Cache-Control

@@ -15,7 +15,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "check": "npm run lint && npm run test && npm run build",
-    "new-game": "node scripts/new-game.mjs"
+    "new-game": "node scripts/new-game.mjs",
+    "add-page": "node scripts/add-page.mjs"
   },
   "dependencies": {
     "@fontsource-variable/figtree": "^6.0.0",
