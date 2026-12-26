@@ -1,4 +1,8 @@
-import type { SoundName } from './audio';
+import type { SoundName, Voice } from './audio';
+import type { Tune } from './music';
+
+/** `tap`: tocar. `swipe`: dibujar una raya. `drag`: llevar algo a otro sitio. `steer`: girar. `run`: moverse y saltar. */
+export type Gesture = 'tap' | 'swipe' | 'drag' | 'steer' | 'run';
 
 /** Zona visible en unidades del juego. Cambia si se gira el móvil o se pone a pantalla completa. */
 export interface View {
@@ -67,6 +71,8 @@ export interface LevelOption {
   id: string;
   name: string;
   hint?: string;
+  /** Dibujo para el selector, como trazado SVG. */
+  shape?: { path: string; viewBox: string };
 }
 
 export interface LevelSet {
@@ -90,6 +96,15 @@ export interface CanvasGameConfig {
   /** Tamaño mínimo garantizado, en unidades del juego. El lienzo llena siempre todo el hueco. */
   view: { landscape: { width: number; height: number }; portrait: { width: number; height: number } };
   background: string;
+  /** Letra de los textos dibujados en el lienzo. Cárgala en `theme.css`. */
+  font?: string;
+  /** Gesto que se enseña con un dibujo al empezar la primera partida. */
+  gesture?: Gesture;
+  music?: Tune;
+  /** Timbre de los efectos: así no suenan igual dos juegos. */
+  voice?: Voice;
+  /** `false` en juegos sin prisa, donde el modo tranquilo no aporta nada. */
+  calm?: boolean;
   /** `event.code` del teclado -> acción. */
   keys?: Record<string, string>;
   touchButtons?: TouchButton[];

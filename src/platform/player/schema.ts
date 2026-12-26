@@ -13,7 +13,7 @@ export const defaultPlayer = (): PlayerData => ({
   records: {},
   history: [],
   saves: {},
-  settings: { muted: false, motion: 'system' },
+  settings: { muted: false, calm: false, motion: 'system' },
 });
 
 /** Quita caracteres de control y espacios de más, y recorta. Puede devolver ''. */
@@ -73,6 +73,7 @@ export function parsePlayer(raw: unknown): PlayerData {
     saves: mapDict(raw.saves, (item) => item ?? null),
     settings: {
       muted: settings.muted === true,
+      calm: settings.calm === true,
       motion: settings.motion === 'reduced' ? 'reduced' : 'system',
     },
   };

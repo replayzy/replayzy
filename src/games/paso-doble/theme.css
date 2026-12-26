@@ -1,0 +1,27 @@
+/* Serigrafía a dos tintas: todo es un bloque que se puede pisar. */
+@import '@fontsource/bungee/latin-400.css';
+
+:is(.stage, .game-page)[data-game='paso-doble'] {
+  --kit-display: 'Bungee', sans-serif;
+  --kit-panel: #fff;
+  --kit-hud: #fff;
+  --kit-hot: #ffd23e;
+  --kit-on-hot: #16204a;
+  --kit-radius: 14px;
+  --blue: #2bd4f2;
+  --red: #ff5a52;
+
+  & :is(.kit-play, .kit-level, .kit-round) { box-shadow: 0 7px 0 var(--ink); }
+  & :is(.kit-play, .kit-level, .kit-round):active { transform: translateY(7px); box-shadow: none; }
+  & .kit-play { background: linear-gradient(105deg, var(--blue) 49.5%, var(--ink) 0 51.5%, var(--red) 0); color: var(--ink); font-size: 1.6rem; }
+  & .kit-round { border-radius: 14px; background: #fff; }
+  & .kit-levels { gap: 14px 8px; padding-bottom: 12px; }
+  & .kit-level { background: var(--blue); }
+  & .kit-level:nth-of-type(even) { background: var(--red); }
+  & .kit-level[aria-pressed='true'] { background: #ffd23e; color: var(--ink); }
+  & .kit-level:disabled { opacity: 1; background: #fff; color: #5a648c; }
+  & .kit-panel { border-width: 5px; border-image: linear-gradient(105deg, var(--blue) 50%, var(--red) 0) 1; border-width: 12px; border-radius: 0; }
+  & .kit-hud dd { font-size: 1rem; }
+  & .kit-title { font-size: 1.7rem; }
+  & .kit-touch__button { box-shadow: 0 7px 0 var(--ink); }
+}

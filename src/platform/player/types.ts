@@ -15,6 +15,8 @@ export interface PlayerProfile {
 
 export interface PlayerSettings {
   muted: boolean;
+  /** Partidas más lentas, para quien empieza. */
+  calm: boolean;
   /** `system` respeta la preferencia del sistema operativo. */
   motion: 'system' | 'reduced';
 }

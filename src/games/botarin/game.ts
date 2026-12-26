@@ -4,7 +4,7 @@ export default defineGame({
   id: 'botarin',
   slug: 'botarin',
   title: 'Botarín',
-  tagline: 'Dibuja el rebote. La tinta no espera.',
+  tagline: 'Dibuja camas elásticas y sube sin parar.',
   description:
     'Botarín no sabe volar, pero tú sabes dibujar. Traza camas elásticas en el aire para lanzarlo cada vez más alto, esquiva los erizos y escapa de la tinta que sube sin parar.',
   category: 'fisica',
@@ -13,14 +13,15 @@ export default defineGame({
   popularity: 88,
   featured: true,
   accent: '#ff7ac6',
+  world: { paper: '#fdf9ec', ink: '#27336b', primary: '#27336b', onPrimary: '#ffffff' },
   status: 'published',
   fullscreen: true,
   mobile: { supported: true, orientation: 'any' },
   multiplayer: { mode: 'challenge', maxPlayers: 1 },
   howToPlay: [
-    'Arrastra para dibujar una cama elástica debajo de Botarín. Mientras dibujas, el tiempo va más lento.',
-    'Las líneas cortas (amarillas) rebotan más fuerte. Inclínalas para dirigir el salto.',
-    'Cada 8 estrellas, una burbuja te sube y te protege. Huye de los erizos y de la tinta.',
+    'Dibuja una raya debajo de Botarín para que rebote.',
+    'Las rayas cortas rebotan más. Si la inclinas, sale hacia ese lado.',
+    'Con 8 estrellas tendrás una burbuja. Cuidado con los erizos y la tinta.',
   ],
   controls: {
     desktop: [{ input: 'Arrastrar con el ratón', action: 'Dibujar una cama elástica' }],

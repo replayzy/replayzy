@@ -1,7 +1,7 @@
 /**
  * Niveles dibujados con texto. Cada carácter es una casilla:
- *   #  suelo sólido siempre      A  sólido en el mundo cian (con el que se empieza)
- *   ^  pinchos                   B  sólido en el mundo coral
+ *   #  suelo sólido siempre      A  sólido en el mundo azul (con el que se empieza)
+ *   ^  pinchos                   B  sólido en el mundo rojo
  *   P  salida del jugador        o  cristal        E  meta        .  vacío
  * Cada salto cambia de mundo. Los tests juegan todos los niveles: si uno es
  * imposible, `npm test` falla.
@@ -34,7 +34,7 @@ export const LEVELS: LevelSource[] = [
     ],
   },
   {
-    id: '2', name: '2', par: 9, hint: 'Cian, coral, cian…',
+    id: '2', name: '2', par: 9, hint: 'Azul, rojo, azul…',
     rows: [
       '...................................',
       '...................................',

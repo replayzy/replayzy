@@ -8,7 +8,7 @@ export function Footer() {
     <footer className="footer">
       <div className="footer__brand">
         <Logo />
-        <p>Juegos originales para jugar al momento, solo o picándote con quien quieras.</p>
+        <p>Juegos originales para jugar al momento, solo o con quien quieras.</p>
       </div>
       <nav aria-label="Juegos populares">
         <h2>Juegos</h2>

@@ -4,6 +4,7 @@ import { Maximize, Minimize } from 'lucide-react';
 import type { GameEntry, GameProps } from '@/platform/registry/types';
 import type { Challenge } from '@/platform/challenge/challenge';
 import { useGameSession } from '@/platform/session/useGameSession';
+import { worldStyle } from './worldStyle';
 import { ErrorBoundary } from './ErrorBoundary';
 
 const components = new Map<string, ComponentType<GameProps>>();
@@ -33,7 +34,7 @@ function LoadedGame({ game, challenge, onStart }: LoadedGameProps) {
 const Loading = ({ game }: { game: GameEntry }) => (
   <div className="stage__loading">
     <img src={game.coverUrl} alt="" />
-    <p>Cargando {game.title}…</p>
+    <p>{game.logoUrl ? <img src={game.logoUrl} alt={`Cargando ${game.title}…`} /> : `Cargando ${game.title}…`}</p>
   </div>
 );
 
@@ -79,14 +80,14 @@ export function GameStage({ game, challenge }: { game: GameEntry; challenge: Cha
   };
 
   return (
-    <div ref={stage} className="stage" data-expanded={expanded || undefined}>
+    <div ref={stage} className="stage" data-game={game.slug} style={worldStyle(game)} data-expanded={expanded || undefined}>
       <ErrorBoundary message="Este juego no ha podido cargarse. Puede que haya una versión nueva: recarga la página.">
         <Suspense fallback={<Loading game={game} />}>
           {isClient ? <LoadedGame key={game.id} game={game} challenge={challenge} onStart={immerse} /> : <Loading game={game} />}
         </Suspense>
       </ErrorBoundary>
       {game.fullscreen && (
-        <button type="button" className="icon-button stage__fullscreen" aria-label={full ? 'Salir de pantalla completa' : 'Pantalla completa'} onClick={(event) => { event.currentTarget.blur(); void toggle(); }}>
+        <button type="button" className="kit-hud__button stage__fullscreen" aria-label={full ? 'Salir de pantalla completa' : 'Pantalla completa'} onClick={(event) => { event.currentTarget.blur(); void toggle(); }}>
           {full ? <Minimize aria-hidden size={20} /> : <Maximize aria-hidden size={20} />}
         </button>
       )}

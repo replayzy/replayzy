@@ -16,13 +16,17 @@ export function roundRect(
   ctx.fill();
 }
 
-const FONT = "'Lilita One', system-ui, sans-serif";
+let font = "'Lilita One'";
+/** Letra de los textos del lienzo. La fija el kit con la de cada juego. */
+export const setCanvasFont = (family: string) => {
+  font = family;
+};
 
 export function text(
   ctx: CanvasRenderingContext2D, value: string, x: number, y: number, size: number, fill: string,
   align: CanvasTextAlign = 'center',
 ) {
-  ctx.font = `${size}px ${FONT}`;
+  ctx.font = `${size}px ${font}, system-ui, sans-serif`;
   ctx.textAlign = align;
   ctx.textBaseline = 'middle';
   ctx.fillStyle = fill;

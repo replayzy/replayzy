@@ -50,7 +50,7 @@ Matices:
 ```
 src/
   games/       Un juego por carpeta. No se importan entre sí.
-  game-kit/    Piezas comunes: menús, pausa, marcador, táctil, sonido, resultados.
+  game-kit/    Piezas comunes: menús, pausa, marcador, táctil, sonido, música, resultados.
   platform/    Lógica sin interfaz.
     registry/     Descubre y valida juegos, busca y recomienda.
     session/      Lo único que un juego sabe de la plataforma.
@@ -73,7 +73,7 @@ El build crea un HTML por ruta para que buscadores y redes vean título, descrip
 
 ### Dependencias
 
-React, React Router, los iconos de Lucide y dos tipografías servidas desde la propia web. La API usa Hono (rutas) y jose (verificar la entrada con Google). En desarrollo: Vite, TypeScript, Vitest, oxlint y sharp (imágenes para redes).
+React, React Router, los iconos de Lucide y las tipografías de la web y de cada juego, servidas desde la propia web. La API usa Hono (rutas) y jose (verificar la entrada con Google). En desarrollo: Vite, TypeScript, Vitest, oxlint y sharp (imágenes para redes).
 
 ## Añadir un juego
 
@@ -104,7 +104,9 @@ Cada juego es una carpeta en `src/games/`. No hay que tocar la portada, el busca
    | `game.ts` | Nombre, descripción, etiquetas, instrucciones, controles y puntuación |
    | `scene.ts` | El juego: movimiento, dibujo, puntos y final de partida |
    | `index.tsx` | Tamaño de la vista, teclas, botones táctiles y niveles |
-   | `cover.svg` | La portada, en proporción 16:10 |
+   | `theme.css` | La tipografía, los colores y los botones de sus menús |
+   | `cover.svg` | La portada, en proporción 16:10, con el protagonista a la derecha |
+   | `logo.svg` | (Lo añades tú) El título dibujado |
 
 5. **Publícalo.** En `game.ts`, pon `status: 'published'` y la fecha de hoy en `publishedAt`. Después registra su dirección:
 

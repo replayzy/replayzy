@@ -1,9 +1,11 @@
-import { circle, clamp, createRng, damp, glow, lerp, Particles, Popups, Shake, TAU } from '@/game-kit';
+import { circle, clamp, createRng, damp, lerp, Particles, Popups, Shake, TAU } from '@/game-kit';
 import type { Scene, SceneApi, View } from '@/game-kit';
 import { OrbitSim, quickTime } from './sim';
 import type { Planet } from './sim';
 
-const COMET = '#fff4d6';
+const COMET = '#ffefcf';
+const PLUM = '#28133a';
+const TAIL = ['#fbd28b', '#f79a3e', '#f0693c', '#1fa59a'] as const;
 
 export class OrbitScene implements Scene {
   private readonly api: SceneApi;
@@ -64,19 +66,19 @@ export class OrbitScene implements Scene {
         particles.burst(s.x, s.y, { count: 8, color: COMET, speed: 90, size: 3, life: 0.4 });
       } else if (event.type === 'dust') {
         api.play('coin');
-        particles.burst(event.x, event.y, { count: 10, color: '#ffe08a', speed: 120 });
-        popups.add(event.x, event.y - 14, '+1', '#ffe08a', 20);
+        particles.burst(event.x, event.y, { count: 10, color: '#fbd28b', speed: 120 });
+        popups.add(event.x, event.y - 14, '+1', '#fbd28b', 20);
       } else if (event.type === 'capture') {
         this.bestStreak = Math.max(this.bestStreak, s.streak);
         api.play('catch', 1 + Math.min(s.streak, 8) * 0.09);
         this.shake.add(2 + event.skipped * 4);
         particles.burst(s.x, s.y, { count: 16, color: event.planet.color, speed: 170 });
         const label = event.skipped > 0 ? `¡Atajo! +${event.points}` : `+${event.points}`;
-        popups.add(event.planet.x, event.planet.y - event.planet.ring - 8, label, event.quick ? '#ffe08a' : '#fff', event.points > 1 ? 28 : 22);
+        popups.add(event.planet.x, event.planet.y - event.planet.ring - 8, label, event.quick ? '#fbd28b' : '#fff', event.points > 1 ? 28 : 22);
       } else {
         api.play('hit');
         this.shake.add(12);
-        particles.burst(s.x, s.y, { count: 40, color: [COMET, '#ff3b5c', '#ffb52e'], speed: 260, size: 6, life: 0.9 });
+        particles.burst(s.x, s.y, { count: 40, color: [COMET, '#f0693c', '#f79a3e'], speed: 260, size: 6, life: 0.9 });
       }
     }
   }
@@ -86,7 +88,7 @@ export class OrbitScene implements Scene {
     const collapsed = !s.flying;
     this.api.finish({
       outcome: 'finished',
-      headline: collapsed ? 'El planeta colapsó' : 'Perdido en el vacío',
+      headline: collapsed ? '¡El planeta se apagó!' : '¡A la deriva!',
       detail: collapsed ? 'El anillo marca el tiempo que te queda: salta antes de que se cierre.' : undefined,
       score: s.score,
       stats: [
@@ -114,8 +116,7 @@ export class OrbitScene implements Scene {
     this.shake.apply(ctx);
     for (const grain of s.dust) {
       if (grain.taken) continue;
-      glow(ctx, grain.x, grain.y, 20, '#ffe08a', 0.7);
-      circle(ctx, grain.x, grain.y, 5 + Math.sin(s.time * 5 + grain.x) * 1.2, '#ffe08a');
+      circle(ctx, grain.x, grain.y, 5 + Math.sin(s.time * 5 + grain.x) * 1.2, '#fbd28b');
     }
     s.planets.forEach((planet, i) => {
       const onScreen = Math.abs(planet.y - this.cameraY) < view.height;
@@ -132,16 +133,17 @@ export class OrbitScene implements Scene {
   }
 
   private renderSky(ctx: CanvasRenderingContext2D, view: View) {
-    const height = clamp(this.sim.state.jumps / 40, 0, 1);
-    const sky = ctx.createLinearGradient(0, 0, 0, view.height);
-    sky.addColorStop(0, height > 0.5 ? '#2a0f33' : '#131a42');
-    sky.addColorStop(1, '#0b0d18');
-    ctx.fillStyle = sky;
+    ctx.fillStyle = PLUM;
     ctx.fillRect(0, 0, view.width, view.height);
+    // Arcos de color que se quedan abajo al subir, como en un póster antiguo.
+    const y = view.height * 1.12 - Math.min(0, this.cameraY) * 0.12;
+    if (y < view.height * 2.2) {
+      ['#331a49', '#4a2150', '#6b284f', '#8f3547'].forEach((color, i) => circle(ctx, view.width / 2, y, view.height * (0.92 - i * 0.17), color));
+    }
     for (const star of this.stars) {
-      const y = (((star.y * view.height - this.cameraY * star.depth) % view.height) + view.height) % view.height;
-      ctx.globalAlpha = 0.3 + star.depth;
-      circle(ctx, star.x * view.width, y, star.r, '#cfd8ff');
+      const at = (((star.y * view.height - this.cameraY * star.depth) % view.height) + view.height) % view.height;
+      ctx.globalAlpha = 0.35 + star.depth;
+      circle(ctx, star.x * view.width, at, star.r, '#fbd28b');
     }
     ctx.globalAlpha = 1;
   }
@@ -149,39 +151,47 @@ export class OrbitScene implements Scene {
   private renderPlanet(ctx: CanvasRenderingContext2D, planet: Planet, index: number) {
     const { x, y, body, ring, color } = planet;
     const current = index === this.sim.state.current;
-    glow(ctx, x, y, ring * 1.35, color, current ? 0.55 : 0.35);
-    ctx.strokeStyle = color;
-    ctx.globalAlpha = 0.4;
-    ctx.lineWidth = 2;
-    ctx.setLineDash([3, 9]);
+    const kind = index % 3;
+    circle(ctx, x, y, ring, `${color}26`);
+    ctx.strokeStyle = COMET;
+    ctx.globalAlpha = current ? 0.3 : 0.65;
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.arc(x, y, ring, 0, TAU);
     ctx.stroke();
-    ctx.setLineDash([]);
     ctx.globalAlpha = 1;
 
+    const hoop = (from: number, to: number) => {
+      ctx.strokeStyle = COMET;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.ellipse(x, y, body * 1.55, body * 0.36, -0.3, from, to);
+      ctx.stroke();
+    };
+    if (kind === 1) hoop(Math.PI, TAU);
     ctx.save();
     ctx.beginPath();
     ctx.arc(x, y, body, 0, TAU);
     ctx.clip();
     ctx.fillStyle = color;
     ctx.fillRect(x - body, y - body, body * 2, body * 2);
-    ctx.fillStyle = 'rgba(255,255,255,.22)';
-    if (index % 3 === 0) {
-      for (let band = -1; band <= 1; band++) ctx.fillRect(x - body, y + band * body * 0.6 - body * 0.12, body * 2, body * 0.22);
-    } else {
-      circle(ctx, x - body * 0.35, y - body * 0.25, body * 0.28, 'rgba(255,255,255,.2)');
-      circle(ctx, x + body * 0.3, y + body * 0.35, body * 0.2, 'rgba(255,255,255,.2)');
+    const shade = 'rgba(40,19,58,.32)';
+    if (kind === 0) {
+      ctx.fillStyle = shade;
+      for (const band of [-0.62, -0.1, 0.42]) ctx.fillRect(x - body, y + band * body, body * 2, body * 0.24);
+    } else if (kind === 2) {
+      circle(ctx, x - body * 0.4, y - body * 0.3, body * 0.26, shade);
+      circle(ctx, x + body * 0.35, y + body * 0.1, body * 0.18, shade);
+      circle(ctx, x - body * 0.1, y + body * 0.55, body * 0.2, shade);
     }
-    circle(ctx, x + body * 0.55, y + body * 0.5, body * 1.05, 'rgba(8,8,30,.35)');
+    // Sombra dura en forma de luna.
+    ctx.fillStyle = shade;
+    ctx.beginPath();
+    ctx.arc(x, y, body, -0.9, 2.3);
+    ctx.arc(x - body * 0.55, y - body * 0.45, body * 1.25, 1.75, -0.35, true);
+    ctx.fill();
     ctx.restore();
-    if (index % 3 === 1) {
-      ctx.strokeStyle = 'rgba(255,255,255,.65)';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.ellipse(x, y, body * 1.5, body * 0.4, -0.4, -0.35, Math.PI + 0.35);
-      ctx.stroke();
-    }
+    if (kind === 1) hoop(0, Math.PI);
     if (current && this.sim.state.jumps > 0 && !this.sim.state.flying) this.renderLife(ctx, planet);
   }
 
@@ -190,41 +200,56 @@ export class OrbitScene implements Scene {
     const life = clamp(planet.life, 0, 1);
     const urgent = life < 0.35 && Math.sin(s.time * 22) > 0;
     ctx.lineCap = 'round';
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = urgent ? '#fff' : life < 0.35 ? '#ff3b5c' : planet.color;
+    ctx.lineWidth = 8;
+    ctx.strokeStyle = urgent ? '#fff' : life < 0.35 ? '#f0693c' : planet.color;
     ctx.beginPath();
     ctx.arc(planet.x, planet.y, planet.ring, -Math.PI / 2, -Math.PI / 2 + TAU * life);
     ctx.stroke();
     const quick = 1 - s.orbitTime / quickTime(s);
     if (quick > 0) {
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = '#ffe08a';
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#fbd28b';
       ctx.beginPath();
-      ctx.arc(planet.x, planet.y, planet.ring + 8, -Math.PI / 2, -Math.PI / 2 + TAU * quick);
+      ctx.arc(planet.x, planet.y, planet.ring + 10, -Math.PI / 2, -Math.PI / 2 + TAU * quick);
       ctx.stroke();
     }
   }
 
   private renderComet(ctx: CanvasRenderingContext2D) {
     const s = this.sim.state;
-    this.trail.forEach((point, i) => {
-      const t = i / this.trail.length;
-      ctx.globalAlpha = t * 0.5;
-      circle(ctx, point.x, point.y, 8 * t, s.streak > 0 ? '#ffb52e' : '#8fe9ff');
+    // Cuatro cintas paralelas que siguen el recorrido.
+    ctx.lineCap = 'butt';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 5;
+    TAIL.forEach((color, band) => {
+      ctx.strokeStyle = color;
+      ctx.beginPath();
+      this.trail.forEach((point, i) => {
+        const next = this.trail[i + 1] ?? { x: s.x, y: s.y };
+        const length = Math.hypot(next.x - point.x, next.y - point.y) || 1;
+        const side = (band - 1.5) * 4.6 * Math.min(1, i / 25);
+        ctx.lineTo(point.x - ((next.y - point.y) / length) * side, point.y + ((next.x - point.x) / length) * side);
+      });
+      ctx.stroke();
     });
-    ctx.globalAlpha = 1;
     if (s.lost) return;
     if (!s.flying) {
       // Guía corta: enseña hacia dónde se sale sin resolver el salto.
       const dx = -Math.sin(s.angle) * s.spin;
       const dy = Math.cos(s.angle) * s.spin;
       for (let i = 1; i <= 5; i++) {
-        ctx.globalAlpha = 0.6 - i * 0.1;
-        circle(ctx, s.x + dx * i * 17, s.y + dy * i * 17, 2.6, '#fff');
+        ctx.globalAlpha = 1 - i * 0.14;
+        circle(ctx, s.x + dx * (8 + i * 17), s.y + dy * (8 + i * 17), 3.4, '#fff');
       }
       ctx.globalAlpha = 1;
     }
-    glow(ctx, s.x, s.y, 34, COMET);
-    circle(ctx, s.x, s.y, 9.5, COMET);
+    circle(ctx, s.x, s.y, 14, COMET);
+    circle(ctx, s.x - 4.5, s.y - 2, 2.2, PLUM);
+    circle(ctx, s.x + 4.5, s.y - 2, 2.2, PLUM);
+    ctx.strokeStyle = PLUM;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y + 1, 5, 0.4, Math.PI - 0.4);
+    ctx.stroke();
   }
 }

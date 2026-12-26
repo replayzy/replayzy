@@ -18,6 +18,8 @@ const covers = import.meta.glob<string>('/src/games/*/cover.{svg,webp,png,jpg,av
   query: '?url',
 });
 
+const logos = import.meta.glob<string>('/src/games/*/logo.svg', { eager: true, import: 'default', query: '?url' });
+
 const problems: string[] = [];
 
 function buildEntry(file: string, definition: GameDefinition): GameEntry | null {
@@ -31,7 +33,7 @@ function buildEntry(file: string, definition: GameDefinition): GameEntry | null 
   problems.push(...issues);
   // Un juego mal definido se descarta sin tumbar el resto de la web.
   if (issues.length > 0 || !load || !coverUrl) return null;
-  return { ...definition, path, coverUrl, load };
+  return { ...definition, path, coverUrl, logoUrl: logos[`${path}/logo.svg`], load };
 }
 
 const entries = Object.entries(definitions)
@@ -60,7 +62,6 @@ export const getGameById = (id: string) => byId.get(id);
 export const getGamesByIds = (ids: readonly string[]) =>
   ids.map((id) => byId.get(id)).filter((game): game is GameEntry => game !== undefined);
 
-export const newestGames = () => [...games];
 export const popularGames = () => [...games].sort(byPopularity);
 export const featuredGames = () => popularGames().filter((game) => game.featured);
 export const gamesInCategory = (id: CategoryId) => popularGames().filter((game) => game.category === id);

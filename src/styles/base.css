@@ -1,25 +1,24 @@
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
   /* Colores del logotipo */
   --cyan: #1ad4f5;
   --coral: #ff3b5c;
-  --coral-deep: #df2348; /* fondo con texto blanco legible */
+  --coral-deep: #d61f43; /* fondo con texto blanco legible */
   --white: #fff;
 
   /* Apoyo */
-  --violet: #4b36d8;
-  --violet-soft: #a99bff;
-  --sun: #ffd35c;
+  --sun: #ffd23e;
+  --night: #17182c;
+  --link: #00617a;
 
   /* Superficies */
-  --bg: #0e1016;
-  --surface: #171a26;
-  --surface-2: #212639;
-  --surface-3: #2e3550;
-  --ink: #0b1017;
-  --text: #f3f5fc;
-  --muted: #a7aec9;
+  --bg: #e9f3f8;
+  --surface: #fff;
+  --surface-2: #d8e6ef;
+  --surface-3: #bccfdd;
+  --text: #17182c;
+  --muted: #4b5470;
 
   --radius: 16px;
   --radius-small: 11px;
@@ -63,9 +62,9 @@ button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 small { font-size: .84rem; }
 
-:focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; }
+:focus-visible { outline: 4px solid var(--night); outline-offset: 3px; box-shadow: 0 0 0 3px #fff; }
 main:focus { outline: none; }
-::selection { background: var(--cyan); color: var(--ink); }
+::selection { background: var(--cyan); color: var(--night); }
 
 .visually-hidden {
   position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden;
@@ -77,3 +76,15 @@ main:focus { outline: none; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 html[data-motion='reduced'] :is(*, *::before, *::after) { animation: none !important; transition: none !important; }
+
+/* La cabecera y el pie van en oscuro: es donde vive el logotipo. */
+:is(.header, .footer, .tabbar) {
+  --surface: #23253f;
+  --surface-2: #2d3050;
+  --surface-3: #3f436b;
+  --text: #f4f6ff;
+  --muted: #b9bfdc;
+  --link: var(--cyan);
+  background: var(--night); color: var(--text);
+}
+:is(.header, .footer, .tabbar) :focus-visible { outline-color: var(--sun); box-shadow: none; }

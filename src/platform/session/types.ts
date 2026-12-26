@@ -18,10 +18,13 @@ export interface GameSession {
   readonly playerName: string;
   readonly challenge: Challenge | null;
   readonly muted: boolean;
+  /** Modo tranquilo: el juego va más despacio. */
+  readonly calm: boolean;
   readonly reducedMotion: boolean;
   /** Sala en tiempo real. Hoy siempre es `null`: todavía no hay servidor. */
   readonly room: RoomClient | null;
   setMuted(muted: boolean): void;
+  setCalm(calm: boolean): void;
   /** Avisa de que empieza una partida (recientes y recomendaciones). */
   start(): void;
   best(board?: string): number | null;

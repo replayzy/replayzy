@@ -13,14 +13,15 @@ export default defineGame({
   popularity: 86,
   featured: true,
   accent: '#a06bff',
+  world: { paper: '#1c0f33', ink: '#f6e7c4', primary: '#e2b659', onPrimary: '#1c0f33' },
   status: 'published',
   fullscreen: true,
   mobile: { supported: true, orientation: 'any' },
   multiplayer: { mode: 'challenge', maxPlayers: 1 },
   howToPlay: [
-    'Toca un espejo para girarlo y lleva la luz hasta los cristales.',
-    'Los puntos de cada cristal indican los colores que necesita, ni uno más: rojo + verde = amarillo, rojo + azul = magenta, verde + azul = cian.',
-    'Los espejos discontinuos dividen el rayo. Resuelve en el mínimo de giros para ganar tres estrellas.',
+    'Toca un espejo para girarlo y lleva la luz a los cristales.',
+    'Los puntos de cada cristal son los colores que pide. Juntando rayos salen colores nuevos.',
+    'Los espejos de rayitas parten la luz en dos.',
   ],
   controls: {
     desktop: [

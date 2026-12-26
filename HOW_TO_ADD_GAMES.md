@@ -23,6 +23,8 @@ Eso crea un juego mínimo que ya se puede jugar en `http://localhost:5173/games/
 | `game.ts` | Sí | Ficha del juego. **Es el único registro.** |
 | `index.tsx` | Sí | Exporta por defecto el componente del juego. |
 | `cover.svg` | Sí | Portada (también vale `.webp`, `.png`, `.jpg` o `.avif`). |
+| `logo.svg` | Recomendado | El título dibujado, con fondo transparente. Sin él se escribe con la tipografía de la web. |
+| `theme.css` | Recomendado | Tipografía, papel y botones propios de los menús. |
 | `scene.ts` | Recomendado | La partida: mover, dibujar y puntuar. |
 | `sim.ts` + `sim.test.ts` | Recomendado | Reglas sin dibujo, fáciles de probar. |
 
@@ -34,7 +36,7 @@ Dentro de la carpeta del juego, por ejemplo `src/games/mi-juego/assets/nave.webp
 import shipUrl from './assets/nave.webp';
 ```
 
-- Portada en proporción **16:10**. Lo importante, en el centro: se recorta en móvil. No pongas el título dentro de la imagen.
+- Portada en proporción **16:10**. El protagonista, a la derecha, y la izquierda tranquila: ahí van el logotipo y los botones. No pongas el título dentro de la imagen.
 - Usa solo material propio o con licencia que lo permita. Nada de marcas o personajes ajenos.
 - Para sonidos cortos, usa `api.play('coin')`: se generan por código, sin archivos.
 
@@ -49,10 +51,11 @@ En `game.ts`. TypeScript marca lo que falte y el registro comprueba los valores.
 | `title`, `tagline`, `description` | Nombre, frase corta y texto para la ficha y buscadores. |
 | `category` | Una de `src/platform/registry/categories.ts`. |
 | `tags` | Palabras por las que alguien lo buscaría. |
-| `publishedAt` | `AAAA-MM-DD`. Ordena "Recién llegados". |
+| `publishedAt` | `AAAA-MM-DD`. Ordena por "Novedades". |
 | `popularity` | De 0 a 100. Es un peso que decidís vosotros, no partidas reales. |
-| `featured` | `true` para el mosaico de portada. |
+| `featured` | `true` para la estantería de la portada (caben seis; el resto sale en «Más juegos»). |
 | `accent` | Color principal, en hexadecimal. |
+| `world` | Los colores de su mundo: fondo (`paper`), texto (`ink`), botón principal (`primary`) y su texto (`onPrimary`). Tiñen su página y la portada. Se comprueba que se lean bien. |
 | `status` | `draft`, `beta` o `published`. |
 | `fullscreen`, `mobile`, `multiplayer` | Pantalla completa, compatibilidad móvil y multijugador (`none`, `challenge` o `realtime`). |
 | `howToPlay`, `controls` | Instrucciones y controles, para ordenador y táctil. |
@@ -85,7 +88,17 @@ export class GameScene implements Scene {
 
 `index.tsx` puede exportar cualquier componente de React. Recibe `{ game, session }`. Llama a `session.start()` al empezar cada partida y a `session.submit(puntos)` al acabar. No uses `localStorage` directamente: guarda con `session.writeSave(datos)` y lee con `session.readSave()`. El contrato completo está en `src/platform/session/types.ts`.
 
-## 5. Probarlo
+## 5. Que parezca un juego, no una plantilla
+
+Cada juego es un mundo aparte: al entrar no debe notarse que comparte piezas con los demás.
+
+- Elige una idea visual concreta (un cartel de rally, un cuaderno, una vidriera) y aplícala a todo: portada, logotipo, menús y partida.
+- En `theme.css`, cambia las variables `--kit-*` y las formas. Mira cómo lo hacen `botarin` o `prismalia`.
+- En `index.tsx`: `font` (la letra del lienzo), `gesture` (la mano que enseña a jugar), `voice` (el timbre de los efectos) y `music` (una melodía escrita como texto; ver `src/game-kit/music.ts`).
+- Pensamos en peques que aún no leen bien: instrucciones de una línea, iconos grandes y nada que dependa solo del color. Al perder, ánimo y nunca burla.
+- El modo tranquilo (todo más despacio) viene con el kit. Si tu juego no tiene prisa, quítalo con `calm: false`.
+
+## 6. Probarlo
 
 ```bash
 npm run check
@@ -101,7 +114,7 @@ Pasa el lint, los tests y el build. Además, a mano:
 - [ ] La consola no muestra errores.
 - [ ] Aparece al buscarlo por nombre y por etiqueta.
 
-## 6. Publicarlo
+## 7. Publicarlo
 
 1. Cambia `status` a `'published'` y pon la fecha de hoy en `publishedAt`. Los `draft` solo se ven con `npm run dev`.
    - Añade la dirección a `render.yaml` con `npm run add-page -- /games/<slug>`. Si es el primero de su categoría, haz lo mismo con `/categories/<categoria>`. `npm run check` avisa si se te olvida.

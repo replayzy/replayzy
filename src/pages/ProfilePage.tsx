@@ -73,6 +73,7 @@ export function ProfilePage() {
         <div className="settings">
           <label><input type="checkbox" checked={!settings.muted} onChange={(event) => playerStore.updateSettings({ muted: !event.target.checked })} /> Sonido en los juegos</label>
           <label><input type="checkbox" checked={settings.motion === 'reduced'} onChange={(event) => playerStore.updateSettings({ motion: event.target.checked ? 'reduced' : 'system' })} /> Reducir animaciones y sacudidas</label>
+          <label><input type="checkbox" checked={settings.calm} onChange={(event) => playerStore.updateSettings({ calm: event.target.checked })} /> Modo tranquilo: los juegos van más despacio</label>
           <ResetButton />
         </div>
         {!ACCOUNTS_ENABLED && <p className="muted">Este perfil no es una cuenta: vive solo en este navegador. Si borras los datos del sitio, desaparece.</p>}

@@ -2,7 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import type { GameProps } from '@/platform/registry/types';
 import type { CanvasGameConfig, GameResult, HudItem, Scene, View } from './types';
-import { playSound, unlockAudio } from './audio';
+import { playSound, setVoice, unlockAudio } from './audio';
+import { setCanvasFont } from './draw';
+import { GestureHint } from './GestureHint';
+import { playTune } from './music';
 import { randomSeed } from './math';
 import { isUnlocked, readKitSave, suggestedLevel, totalStars } from './progress';
 import { LevelPicker } from './LevelPicker';
@@ -15,6 +18,7 @@ import { useCanvasLoop } from './useCanvasLoop';
 
 type Phase = 'menu' | 'playing' | 'paused' | 'over';
 const HUD_INTERVAL = 80;
+const CALM_SPEED = 0.7;
 
 /** Convierte una configuración en el componente que carga la plataforma. */
 export function createCanvasGame(config: CanvasGameConfig) {
@@ -38,6 +42,18 @@ function CanvasGame({ config, game, session }: GameProps & { config: CanvasGameC
   const lastHud = useRef(0);
   const [view] = useState<View>(() => ({ width: 1, height: 1, top: 0, bottom: 0 }));
   const running = phase === 'playing';
+  const calm = session.calm && config.calm !== false;
+  /** Una partida tranquila no compite con las demás, salvo en juegos de estrellas. */
+  const unranked = calm && levels?.scoring !== 'stars';
+  const unrankedRef = useRef(unranked);
+  const [firstRun, setFirstRun] = useState(false);
+
+  useEffect(() => {
+    setVoice(config.voice ?? {});
+    setCanvasFont(config.font ?? "'Lilita One'");
+    if (config.font) void document.fonts.load(`20px ${config.font}`);
+  }, [config]);
+  useEffect(() => (running && !session.muted && config.music ? playTune(config.music) : undefined), [running, session.muted, config]);
 
   // La partida dura más que un render: siempre debe hablar con la sesión actual.
   const sessionRef = useRef(session);
@@ -58,7 +74,7 @@ function CanvasGame({ config, game, session }: GameProps & { config: CanvasGameC
   }, []);
   const pause = useCallback(() => setPhase((current) => (current === 'playing' ? 'paused' : current)), []);
 
-  useCanvasLoop({ config, canvasRef, sceneRef, view, running, onFrame: refreshHud });
+  useCanvasLoop({ config, canvasRef, sceneRef, view, running, speed: calm ? CALM_SPEED : 1, onFrame: refreshHud });
   const { set: setAction, isHeld } = useActions({ keys: config.keys, sceneRef, running, onPause: pause });
 
   useEffect(() => {
@@ -82,13 +98,15 @@ function CanvasGame({ config, game, session }: GameProps & { config: CanvasGameC
       score = totalStars(levels, stored);
     }
     if (!current.muted) playSound(result.outcome === 'lost' ? 'lose' : 'win');
-    const submitted = score === null || score <= 0 ? null : current.submit(score, board);
+    const submitted = score === null || score <= 0 || unrankedRef.current ? null : current.submit(score, board);
     setRun({ result, score, submitted, board });
     setPhase('over');
   };
 
   const start = (levelId: string) => {
     unlockAudio();
+    setFirstRun(best === null);
+    unrankedRef.current = unranked;
     session.start();
     setLevel(levelId);
     setRun(null);
@@ -113,6 +131,7 @@ function CanvasGame({ config, game, session }: GameProps & { config: CanvasGameC
       },
       readData: () => readKitSave(sessionRef.current.readSave()).data,
       writeData: (data) => {
+        if (unrankedRef.current) return;
         const { stars } = readKitSave(sessionRef.current.readSave());
         sessionRef.current.writeSave({ stars, data });
       },
@@ -136,18 +155,19 @@ function CanvasGame({ config, game, session }: GameProps & { config: CanvasGameC
             ))}
           </dl>
           <div className="kit-hud__buttons">
-            <button type="button" className="icon-button" aria-label={session.muted ? 'Activar sonido' : 'Silenciar'} onClick={(event) => { session.setMuted(!session.muted); event.currentTarget.blur(); }}>
+            <button type="button" className="kit-hud__button" aria-label={session.muted ? 'Activar sonido' : 'Silenciar'} onClick={(event) => { session.setMuted(!session.muted); event.currentTarget.blur(); }}>
               {session.muted ? <VolumeX aria-hidden size={20} /> : <Volume2 aria-hidden size={20} />}
             </button>
             {running && (
-              <button type="button" className="icon-button" aria-label="Pausar" onClick={pause}><Pause aria-hidden size={20} /></button>
+              <button type="button" className="kit-hud__button" aria-label="Pausar" onClick={pause}><Pause aria-hidden size={20} /></button>
             )}
           </div>
         </div>
       )}
+      {running && firstRun && config.gesture && <GestureHint gesture={config.gesture} touch={window.matchMedia('(pointer: coarse)').matches} />}
       {running && config.touchButtons && <TouchControls buttons={config.touchButtons} onAction={setAction} />}
       {phase === 'menu' && (
-        <StartScreen game={game} session={session} best={best} onPlay={() => start(level)}>
+        <StartScreen game={game} session={session} best={best} calm={config.calm !== false} onPlay={() => start(level)}>
           {levels && <LevelPicker levels={levels} save={save} selected={level} rules={game.score} best={session.best} onSelect={setLevel} />}
         </StartScreen>
       )}

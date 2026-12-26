@@ -1,0 +1,40 @@
+/* Cartel de rally: placas, tipografía inclinada y bandera a cuadros. */
+@import '@fontsource/racing-sans-one/latin-400.css';
+@import '@fontsource/barlow-condensed/latin-600.css';
+
+:is(.stage, .game-page)[data-game='goma-quemada'] {
+  --kit-display: 'Racing Sans One', sans-serif;
+  --kit-text: 'Barlow Condensed', sans-serif;
+  --kit-panel: #fff1cf;
+  --kit-hud: #fff1cf;
+  --kit-hot: #ffc233;
+  --kit-on-hot: #1f2430;
+  --kit-radius: 7px;
+  font-weight: 600;
+
+  & .kit-hud dt { font-size: .86rem; }
+  & .kit-hud dl div { transform: skewX(-9deg); }
+  & .kit-play { padding-inline: 44px; border-radius: 10px; box-shadow: 7px 7px 0 var(--ink); font-size: 2.2rem; transform: skewX(-9deg); }
+  & .kit-play:hover { transform: skewX(-9deg) translate(4px, 4px); box-shadow: 3px 3px 0 var(--ink); }
+  & .kit-level, & .kit-round { background: #fff1cf; }
+  & .kit-level[aria-pressed='true'] { background: var(--ink); color: #ffc233; }
+  & .kit-level[aria-pressed='true'] .kit-level__shape path { stroke: #ff4a2e; }
+  & .kit-levels .kit-level { width: calc(25% - 6px); padding-inline: 2px; }
+  & .kit-level__name { font-size: 1rem; }
+  & .kit-level__hint { display: none; }
+  & .kit-start__note { font-size: 1.2rem; }
+  & .kit-panel { padding-top: 48px; font-size: 1.2rem; }
+  & .kit-panel::before { content: ''; position: absolute; inset: 0 0 auto; height: 24px; background: conic-gradient(var(--ink) 25%, #fff1cf 0 50%, var(--ink) 0 75%, #fff1cf 0) 0 0 / 24px 24px; }
+  & .kit-help__close { top: 34px; }
+  & .button { font-size: 1.15rem; }
+}
+@container (max-height: 400px) {
+  .stage[data-game='goma-quemada'] .kit-level__name { font-size: .78rem; }
+}
+@container (max-width: 640px) {
+  .stage[data-game='goma-quemada'] {
+    & .kit-levels { width: 100%; }
+    & .kit-level__shape { width: 100%; height: 30px; }
+    & .kit-level__name { font-size: .8rem; }
+  }
+}

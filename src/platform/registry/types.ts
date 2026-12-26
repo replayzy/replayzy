@@ -37,6 +37,8 @@ export interface GameDefinition {
   featured?: boolean;
   /** Color dominante, en hexadecimal. */
   accent: string;
+  /** Colores de su página. `ink` se lee sobre `paper`, y `onPrimary` sobre `primary`. */
+  world: { paper: string; ink: string; primary: string; onPrimary: string };
   /** `draft` solo se ve en desarrollo; `beta` se publica con una etiqueta. */
   status: 'published' | 'beta' | 'draft';
   fullscreen: boolean;
@@ -63,6 +65,8 @@ export interface GameEntry extends GameDefinition {
   /** Ruta de la carpeta del juego dentro del repositorio. */
   path: string;
   coverUrl: string;
+  /** Logotipo propio (`logo.svg`). Sin él se escribe el título. */
+  logoUrl: string | undefined;
   load: () => Promise<GameModule>;
 }
 

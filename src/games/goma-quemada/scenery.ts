@@ -11,6 +11,8 @@ export interface Prop {
 export interface Scenery {
   road: Path2D;
   props: Prop[];
+  /** Manchas grandes del terreno, sin relieve. */
+  patches: Prop[];
 }
 
 /** Trazado y decorado fijos de un circuito, para no recalcularlos en cada fotograma. */
@@ -30,5 +32,6 @@ export function buildScenery(track: Track): Scenery {
     const clear = line.every((point) => distance(point.x, point.y, prop.x, prop.y) > width / 2 + prop.r + 22);
     if (clear) props.push(prop);
   }
-  return { road, props };
+  const patches = Array.from({ length: 70 }, () => ({ x: between(rng, minX, maxX), y: between(rng, minY, maxY), r: between(rng, 60, 190), tone: rng() }));
+  return { road, props, patches };
 }

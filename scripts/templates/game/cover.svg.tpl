@@ -1,5 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">
-  <rect width="800" height="500" fill="#212639"/>
-  <circle cx="400" cy="250" r="150" fill="#ffb52e" fill-opacity=".25"/>
-  <circle cx="400" cy="250" r="95" fill="#ffb52e"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+  <!-- El protagonista, a la derecha. La izquierda queda libre para el título y los botones. -->
+  <rect width="800" height="500" fill="#ffe2a8"/>
+  <circle cx="570" cy="260" r="180" fill="#ffcf73"/>
+  <circle cx="570" cy="260" r="110" fill="#ffb52e"/>
 </svg>

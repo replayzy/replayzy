@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { activeCategories, games, registryProblems } from './registry';
 import { recommendGames, relatedGames } from './recommend';
 import { searchGames } from './search';
-import { findDuplicates, validateGame } from './validate';
+import { contrast, findDuplicates, validateGame } from './validate';
 
 const titles = (query: string) => searchGames(games, query).map((game) => game.slug);
 
@@ -55,5 +55,19 @@ describe('recomendaciones', () => {
     expect(relatedGames(games, game).map((item) => item.id)).not.toContain(game.id);
     const plays = Object.fromEntries(games.slice(1).map((item) => [item.id, 3]));
     expect(recommendGames(games, { favorites: [], plays }, 1)[0]?.id).toBe(game.id);
+  });
+});
+
+describe('mundo de cada juego', () => {
+  it('todos tienen logotipo y colores que se leen', () => {
+    for (const game of games) {
+      expect(game.logoUrl, game.slug).toBeTruthy();
+      expect(contrast(game.world.ink, game.world.paper), game.slug).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('avisa si el texto no se lee sobre el fondo', () => {
+    const game = { ...games[0]!, world: { ...games[0]!.world, ink: '#eeeeee', paper: '#ffffff' } };
+    expect(validateGame(game, game.slug).join()).toContain('world.ink');
   });
 });

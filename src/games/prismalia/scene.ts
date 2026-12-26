@@ -6,8 +6,11 @@ import { BLUE, DX, DY, flipMirror, GREEN, isSolved, RED, trace } from './optics'
 import type { Beam, Board, Cell, Light, Trace } from './optics';
 
 const LIGHTS: Record<Light, string> = {
-  1: '#ff3b5c', 2: '#3ddc84', 3: '#ffd93b', 4: '#4d8dff', 5: '#ff6bf0', 6: '#1ad4f5', 7: '#ffffff',
+  1: '#ff4a68', 2: '#46d696', 3: '#ffe066', 4: '#4f9bff', 5: '#f07be0', 6: '#45d6e8', 7: '#fff7dc',
 };
+const GOLD = '#e2b659';
+const NIGHT = '#1c0f33';
+const GLASS = ['#2b1748', '#301a52', '#27143f'] as const;
 const colorOf = (light: Light) => LIGHTS[light] ?? '#6b7290';
 
 export class PrismaliaScene implements Scene {
@@ -85,7 +88,7 @@ export class PrismaliaScene implements Scene {
     if (!isSolved(this.board, this.light)) return;
     this.solvedFor = 0.001;
     this.board.cells.forEach((cell, i) => {
-      if (cell.kind === 'target') this.particles.burst(this.center(i).x, this.center(i).y, { count: 26, color: [colorOf(cell.need), '#fff'], speed: 220, size: 5, life: 0.9 });
+      if (cell.kind === 'target') this.particles.burst(this.center(i).x, this.center(i).y, { count: 26, color: [colorOf(cell.need), GOLD], speed: 220, size: 5, life: 0.9 });
     });
   }
 
@@ -127,12 +130,7 @@ export class PrismaliaScene implements Scene {
   }
 
   render(ctx: CanvasRenderingContext2D, view: View) {
-    const backdrop = ctx.createRadialGradient(view.width / 2, view.height * 0.55, 40, view.width / 2, view.height * 0.55, view.height * 0.8);
-    backdrop.addColorStop(0, '#251d4d');
-    backdrop.addColorStop(1, '#0e0b22');
-    ctx.fillStyle = backdrop;
-    ctx.fillRect(0, 0, view.width, view.height);
-
+    this.renderHall(ctx, view);
     const { cell, left, top } = this.layout();
     const { cells, size } = this.board;
     cells.forEach((item, i) => {
@@ -140,16 +138,78 @@ export class PrismaliaScene implements Scene {
       const y = top + Math.floor(i / size) * cell;
       const mirror = item.kind === 'mirror';
       const active = i === this.cursor && (mirror || this.keyboard);
-      roundRect(ctx, x + 3, y + 3, cell - 6, cell - 6, cell * 0.16, active ? 'rgba(255,255,255,.2)' : mirror ? 'rgba(255,255,255,.1)' : 'rgba(255,255,255,.035)');
-      if (active && this.keyboard) {
-        ctx.strokeStyle = '#fff';
-        ctx.lineWidth = 3;
-        ctx.strokeRect(x + 5, y + 5, cell - 10, cell - 10);
+      ctx.fillStyle = active ? '#6b469a' : mirror ? '#472a70' : GLASS[(i * 7) % 3]!;
+      ctx.fillRect(x, y, cell, cell);
+      if (mirror) {
+        // Las piezas que giran llevan un marco de rombo.
+        ctx.strokeStyle = '#8d6bb8';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        for (const [dx, dy] of [[0.5, 0.06], [0.94, 0.5], [0.5, 0.94], [0.06, 0.5]] as const) ctx.lineTo(x + dx * cell, y + dy * cell);
+        ctx.closePath();
+        ctx.stroke();
       }
     });
+    this.renderLead(ctx, left, top, cell);
+    if (this.keyboard && this.cursor !== null) {
+      const at = this.center(this.cursor);
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(at.x - cell / 2 + 3, at.y - cell / 2 + 3, cell - 6, cell - 6);
+    }
     this.renderBeams(ctx, cell);
     cells.forEach((item, i) => this.renderCell(ctx, item, i, cell));
     this.particles.render(ctx);
+  }
+
+  /** Pared de abanicos dorados tras la vidriera. */
+  private renderHall(ctx: CanvasRenderingContext2D, view: View) {
+    ctx.fillStyle = NIGHT;
+    ctx.fillRect(0, 0, view.width, view.height);
+    ctx.strokeStyle = '#3d2560';
+    ctx.lineWidth = 2;
+    const size = 92;
+    for (let row = 0; row * size * 0.5 < view.height + size; row++) {
+      for (let x = row % 2 ? size / 2 : 0; x < view.width + size; x += size) {
+        const y = row * size * 0.5;
+        ctx.fillStyle = NIGHT;
+        ctx.beginPath();
+        ctx.arc(x, y, size / 2, Math.PI, TAU);
+        ctx.fill();
+        for (const k of [0.5, 0.34, 0.18]) {
+          ctx.beginPath();
+          ctx.arc(x, y, size * k, Math.PI, TAU);
+          ctx.stroke();
+        }
+      }
+    }
+  }
+
+  /** Emplomado y marco doble. */
+  private renderLead(ctx: CanvasRenderingContext2D, left: number, top: number, cell: number) {
+    const { size } = this.board;
+    const side = cell * size;
+    ctx.strokeStyle = '#120921';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    for (let i = 1; i < size; i++) {
+      ctx.moveTo(left + i * cell, top);
+      ctx.lineTo(left + i * cell, top + side);
+      ctx.moveTo(left, top + i * cell);
+      ctx.lineTo(left + side, top + i * cell);
+    }
+    ctx.stroke();
+    ctx.strokeStyle = GOLD;
+    ctx.lineWidth = 4;
+    ctx.strokeRect(left - 2, top - 2, side + 4, side + 4);
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(left - 9, top - 9, side + 18, side + 18);
+    for (const [cx, cy] of [[left, top], [left + side, top], [left, top + side], [left + side, top + side]] as const) {
+      ctx.fillStyle = GOLD;
+      ctx.beginPath();
+      for (const [dx, dy] of [[0, -11], [11, 0], [0, 11], [-11, 0]] as const) ctx.lineTo(cx + dx, cy + dy);
+      ctx.fill();
+    }
   }
 
   private renderBeams(ctx: CanvasRenderingContext2D, cell: number) {
@@ -183,8 +243,9 @@ export class PrismaliaScene implements Scene {
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(angle);
-      roundRect(ctx, -cell * 0.3, -cell * 0.27, cell * 0.54, cell * 0.54, cell * 0.12, '#e9ecfa');
-      roundRect(ctx, cell * 0.14, -cell * 0.15, cell * 0.2, cell * 0.3, cell * 0.05, '#aeb6d6');
+      roundRect(ctx, -cell * 0.3, -cell * 0.27, cell * 0.54, cell * 0.54, cell * 0.27, GOLD);
+      roundRect(ctx, cell * 0.14, -cell * 0.15, cell * 0.2, cell * 0.3, 0, '#fff3cf');
+      circle(ctx, -cell * 0.03, 0, cell * 0.2, NIGHT);
       circle(ctx, -cell * 0.03, 0, cell * 0.16, colorOf(item.light));
       ctx.restore();
     } else if (item.kind === 'target') {
@@ -195,17 +256,17 @@ export class PrismaliaScene implements Scene {
       ctx.rotate(this.angles[index]!);
       const length = cell * 0.76;
       const thick = cell * 0.13;
-      roundRect(ctx, -length / 2, -thick / 2, length, thick, thick / 2, item.split ? 'rgba(200,170,255,.55)' : '#e9ecfa');
+      roundRect(ctx, -length / 2, -thick / 2, length, thick, thick / 2, item.split ? 'rgba(255,247,220,.35)' : '#cfe3f2');
       if (item.split) {
-        ctx.strokeStyle = '#fff';
-        ctx.lineWidth = 2;
-        ctx.setLineDash([6, 5]);
+        ctx.strokeStyle = '#fff7dc';
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([7, 5]);
         ctx.strokeRect(-length / 2, -thick / 2, length, thick);
         ctx.setLineDash([]);
       } else {
         roundRect(ctx, -length / 2 + 3, -thick / 2 + 2, length - 6, thick * 0.3, 2, '#fff');
       }
-      circle(ctx, 0, 0, cell * 0.07, '#6b5bd6');
+      circle(ctx, 0, 0, cell * 0.075, GOLD);
       ctx.restore();
     }
   }
@@ -218,20 +279,23 @@ export class PrismaliaScene implements Scene {
     ctx.beginPath();
     for (let i = 0; i < 6; i++) ctx.lineTo(x + Math.cos((i / 6) * TAU + Math.PI / 6) * r, y + Math.sin((i / 6) * TAU + Math.PI / 6) * r);
     ctx.closePath();
-    ctx.fillStyle = lit ? colorOf(need) : '#17122f';
+    ctx.fillStyle = lit ? colorOf(need) : NIGHT;
     ctx.fill();
-    ctx.lineWidth = cell * 0.055;
+    ctx.lineWidth = cell * 0.1;
+    ctx.strokeStyle = GOLD;
+    ctx.stroke();
+    ctx.lineWidth = cell * 0.05;
     ctx.strokeStyle = colorOf(need);
     ctx.stroke();
     const parts = [RED, GREEN, BLUE].filter((part) => need & part);
     parts.forEach((part, i) => {
       const px = x + (i - (parts.length - 1) / 2) * cell * 0.17;
-      circle(ctx, px, y, cell * 0.075, '#0e0b22');
+      circle(ctx, px, y, cell * 0.075, NIGHT);
       circle(ctx, px, y, cell * 0.055, got & part ? '#fff' : colorOf(part));
     });
     if (got & ~need) {
       // Sobra un color: aspa roja encima.
-      ctx.strokeStyle = '#ff3b5c';
+      ctx.strokeStyle = '#ff4a68';
       ctx.lineWidth = cell * 0.05;
       ctx.beginPath();
       ctx.moveTo(x - r * 0.75, y - r * 0.75);

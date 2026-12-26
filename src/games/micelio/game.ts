@@ -13,14 +13,15 @@ export default defineGame({
   popularity: 84,
   featured: true,
   accent: '#35d69b',
+  world: { paper: '#cfe08a', ink: '#1e3b1c', primary: '#b8321f', onPrimary: '#ffffff' },
   status: 'published',
   fullscreen: true,
   mobile: { supported: true, orientation: 'any' },
   multiplayer: { mode: 'challenge', maxPlayers: 1 },
   howToPlay: [
-    'Arrastra desde una seta cian hasta otra para enviarle la mitad de sus esporas.',
-    'Pasa por varias setas tuyas antes de soltar para atacar con todas a la vez.',
-    'Conquistas una seta cuando llegan más esporas de las que tiene. Las madres (puntos amarillos) crecen el doble y los escudos resisten el doble.',
+    'Arrastra desde una seta roja tuya hasta otra para enviarle esporas.',
+    'Si llegan más de las que tiene, la seta es tuya.',
+    'Pasa por varias de tus setas antes de soltar y atacarán juntas.',
   ],
   controls: {
     desktop: [

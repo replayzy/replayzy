@@ -4,7 +4,7 @@ export default defineGame({
   id: 'ultima-orbita',
   slug: 'ultima-orbita',
   title: 'Última Órbita',
-  tagline: 'Un toque, un salto. Que no te trague el vacío.',
+  tagline: 'Un toque y saltas al siguiente planeta.',
   description:
     'Eres un cometa que va de planeta en planeta. Suéltate en el momento justo, entra en la siguiente órbita antes de que el planeta colapse y encadena saltos rápidos para multiplicar los puntos.',
   category: 'reflejos',
@@ -13,14 +13,15 @@ export default defineGame({
   popularity: 92,
   featured: true,
   accent: '#4d7cff',
+  world: { paper: '#28133a', ink: '#ffefcf', primary: '#f79a3e', onPrimary: '#28133a' },
   status: 'published',
   fullscreen: true,
   mobile: { supported: true, orientation: 'any' },
   multiplayer: { mode: 'challenge', maxPlayers: 1 },
   howToPlay: [
-    'Giras alrededor de un planeta. Los puntos blancos marcan hacia dónde saldrás.',
-    'Toca para soltarte y entra en el anillo del planeta siguiente.',
-    'Sal antes de dar una vuelta entera para mantener la racha. Si el anillo se cierra, el planeta colapsa.',
+    'Das vueltas a un planeta. Los puntitos dicen hacia dónde saldrás.',
+    'Toca para saltar al siguiente.',
+    'No te quedes mucho: si el anillo se cierra, el planeta se apaga.',
   ],
   controls: {
     desktop: [{ input: 'Espacio o clic', action: 'Saltar' }],

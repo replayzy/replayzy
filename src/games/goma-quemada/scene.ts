@@ -1,16 +1,19 @@
-import { circle, clamp, damp, glow, Particles, Popups, roundRect, Shake } from '@/game-kit';
+import { circle, clamp, damp, glow, Particles, Popups, roundRect, Shake, TAU } from '@/game-kit';
 import type { Scene, SceneApi, View } from '@/game-kit';
 import { formatTime } from '@/platform/registry/score';
 import { LAPS, RaceSim } from './sim';
 import { getTrack } from './tracks';
 import type { Track } from './tracks';
 import { buildScenery } from './scenery';
-import type { Scenery } from './scenery';
+import type { Prop, Scenery } from './scenery';
 import { ghostAt, GhostRecorder, readGhosts } from './ghost';
 import type { Ghost } from './ghost';
 
 const COUNTDOWN = 2.4;
 const MAX_SKIDS = 900;
+const INK = '#1f2430';
+const CREAM = '#fff1cf';
+const RED = '#e63329';
 
 export class RaceScene implements Scene {
   private readonly api: SceneApi;
@@ -74,10 +77,10 @@ export class RaceScene implements Scene {
       if (event.type === 'boost') {
         this.api.play('boost', 0.8 + event.power * 0.5);
         this.shake.add(4);
-        this.popups.add(car.x, car.y - 40, event.power > 0.85 ? '¡Turbo máximo!' : '¡Turbo!', '#ffb52e', 24);
+        this.popups.add(car.x, car.y - 40, event.power > 0.85 ? '¡Turbo máximo!' : '¡Turbo!', CREAM, 28);
       } else if (event.type === 'lap') {
         this.api.play('lap');
-        this.popups.add(car.x, car.y - 50, formatTime(event.time), '#fff', 30);
+        this.popups.add(car.x, car.y - 50, formatTime(event.time), CREAM, 34);
       } else if (event.type === 'reset') {
         this.api.play('hit');
       }
@@ -96,15 +99,15 @@ export class RaceScene implements Scene {
         const x = car.x - cos * 14 - sin * side;
         const y = car.y - sin * 14 + cos * side;
         this.skids.push({ x, y });
-        const color = car.charge > 0.85 ? '#ff3b5c' : car.charge > 0.3 ? '#ffb52e' : '#cfd3e6';
-        this.particles.burst(x, y, { count: 1, color, speed: 40, size: 8, life: 0.5 });
+        const color = car.charge > 0.85 ? '#ff6a3d' : car.charge > 0.3 ? '#ffc233' : CREAM;
+        this.particles.burst(x, y, { count: 1, color, speed: 40, size: 11, life: 0.6 });
       }
       if (this.skids.length > MAX_SKIDS) this.skids.splice(0, this.skids.length - MAX_SKIDS);
     }
     if (car.boost > 0) {
-      this.particles.burst(car.x - cos * 20, car.y - sin * 20, { count: 2, color: ['#1ad4f5', '#fff'], speed: 120, size: 5, life: 0.3, angle: car.heading + Math.PI, spread: 0.6 });
+      this.particles.burst(car.x - cos * 20, car.y - sin * 20, { count: 2, color: ['#ffc233', '#ff6a3d', CREAM], speed: 120, size: 5, life: 0.3, angle: car.heading + Math.PI, spread: 0.6 });
     }
-    if (car.offroad) this.particles.burst(car.x, car.y, { count: 1, color: this.track.accent, speed: 70, size: 6 });
+    if (car.offroad) this.particles.burst(car.x, car.y, { count: 1, color: this.track.look.patch, speed: 70, size: 6 });
   }
 
   private finish() {
@@ -118,7 +121,7 @@ export class RaceScene implements Scene {
     this.api.finish({
       outcome: 'finished',
       headline: medal,
-      detail: goal === null ? 'No queda medalla mejor: ahora ve a por tu fantasma.' : `Baja de ${formatTime(goal)} para la siguiente medalla.`,
+      detail: goal === null ? '¡No hay medalla mejor! Ahora gana a tu fantasma.' : `Baja de ${formatTime(goal)} para la siguiente medalla.`,
       score: Math.round(time * 100) / 100,
       stats: [
         { label: 'Circuito', value: this.track.name },
@@ -140,13 +143,19 @@ export class RaceScene implements Scene {
 
   render(ctx: CanvasRenderingContext2D, view: View) {
     const { track, camera, zoom } = this;
-    ctx.fillStyle = track.ground;
+    ctx.fillStyle = track.look.ground;
     ctx.fillRect(0, 0, view.width, view.height);
     ctx.save();
     ctx.translate(view.width / 2, view.height / 2 + view.top * 0.3);
     ctx.scale(zoom, zoom);
     ctx.translate(-camera.x, -camera.y);
     this.shake.apply(ctx);
+    for (const { x, y, r } of this.scenery.patches) {
+      ctx.fillStyle = track.look.patch;
+      ctx.beginPath();
+      ctx.ellipse(x, y, r * 1.5, r * 0.6, -0.3, 0, TAU);
+      ctx.fill();
+    }
     this.renderProps(ctx, view, false);
     this.renderRoad(ctx);
     ctx.fillStyle = 'rgba(8,8,14,.4)';
@@ -155,11 +164,11 @@ export class RaceScene implements Scene {
     if (this.ghost) {
       const at = ghostAt(this.ghost, this.sim.state.time);
       ctx.globalAlpha = 0.4;
-      this.renderCar(ctx, at.x, at.y, at.heading, '#cfd3e6');
+      this.renderCar(ctx, at.x, at.y, at.heading, CREAM);
       ctx.globalAlpha = 1;
     }
     const car = this.sim.state;
-    this.renderCar(ctx, car.x, car.y, car.heading, '#ff3b5c');
+    this.renderCar(ctx, car.x, car.y, car.heading, RED);
     this.renderProps(ctx, view, true);
     this.popups.render(ctx);
     ctx.restore();
@@ -173,21 +182,21 @@ export class RaceScene implements Scene {
     const { road } = this.scenery;
     ctx.lineJoin = 'round';
     ctx.lineCap = 'butt';
-    ctx.strokeStyle = 'rgba(0,0,0,.25)';
-    ctx.lineWidth = width + 44;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = width + 26;
     ctx.stroke(road);
-    ctx.strokeStyle = '#f4f5fb';
+    ctx.strokeStyle = CREAM;
     ctx.lineWidth = width + 14;
     ctx.stroke(road);
-    ctx.strokeStyle = this.track.accent;
-    ctx.setLineDash([26, 26]);
+    ctx.strokeStyle = this.track.look.curb;
+    ctx.setLineDash([30, 30]);
     ctx.stroke(road);
     ctx.setLineDash([]);
-    ctx.strokeStyle = '#34384a';
+    ctx.strokeStyle = this.track.look.road;
     ctx.lineWidth = width;
     ctx.stroke(road);
-    ctx.strokeStyle = 'rgba(255,255,255,.16)';
-    ctx.lineWidth = 4;
+    ctx.strokeStyle = 'rgba(255,241,207,.55)';
+    ctx.lineWidth = 5;
     ctx.setLineDash([30, 40]);
     ctx.stroke(road);
     ctx.setLineDash([]);
@@ -199,7 +208,7 @@ export class RaceScene implements Scene {
     const cell = width / 10;
     for (let row = 0; row < 10; row++) {
       for (let col = 0; col < 2; col++) {
-        ctx.fillStyle = (row + col) % 2 ? '#fff' : '#14161f';
+        ctx.fillStyle = (row + col) % 2 ? CREAM : INK;
         ctx.fillRect(col * cell - cell + 26, row * cell - width / 2, cell, cell);
       }
     }
@@ -208,17 +217,58 @@ export class RaceScene implements Scene {
 
   /** Sombras y copas en dos pasadas: las copas tapan al coche si pasa por debajo. */
   private renderProps(ctx: CanvasRenderingContext2D, view: View, tops: boolean) {
-    const reachX = view.width * 0.62 + 50;
-    const reachY = view.height * 0.62 + 50;
+    const reachX = view.width * 0.62 + 60;
+    const reachY = view.height * 0.62 + 60;
     for (const prop of this.scenery.props) {
       if (Math.abs(prop.x - this.camera.x) > reachX || Math.abs(prop.y - this.camera.y) > reachY) continue;
-      if (!tops) circle(ctx, prop.x + 7, prop.y + 9, prop.r, 'rgba(0,0,0,.22)');
+      if (tops) this.renderProp(ctx, prop);
       else {
-        ctx.globalAlpha = 0.45 + prop.tone * 0.35;
-        circle(ctx, prop.x, prop.y, prop.r, this.track.accent);
-        circle(ctx, prop.x - prop.r * 0.25, prop.y - prop.r * 0.3, prop.r * 0.55, 'rgba(255,255,255,.16)');
-        ctx.globalAlpha = 1;
+        ctx.fillStyle = 'rgba(31,36,48,.25)';
+        ctx.beginPath();
+        ctx.ellipse(prop.x + prop.r * 0.5, prop.y + prop.r * 0.5, prop.r * 1.15, prop.r * 0.9, 0.7, 0, TAU);
+        ctx.fill();
       }
+    }
+  }
+
+  private renderProp(ctx: CanvasRenderingContext2D, { x, y, r, tone }: Prop) {
+    const { prop, light, dark } = this.track.look;
+    const star = (points: number, outer: number, inner: number, color: string) => {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      for (let i = 0; i < points * 2; i++) {
+        const radius = i % 2 ? inner : outer;
+        const angle = (i / points) * Math.PI + tone * 6;
+        ctx.lineTo(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius);
+      }
+      ctx.fill();
+    };
+    if (prop === 'tree' && tone > 0.88) {
+      // Balas de paja entre los árboles.
+      circle(ctx, x, y, r * 0.7, '#b98a2c');
+      circle(ctx, x, y, r * 0.56, '#f0c755');
+      circle(ctx, x, y, r * 0.24, '#d9a93b');
+    } else if (prop === 'tree') {
+      for (let i = 0; i < 5; i++) circle(ctx, x + Math.cos(i * 1.257 + tone) * r * 0.5, y + Math.sin(i * 1.257 + tone) * r * 0.5, r * 0.62, dark);
+      for (let i = 0; i < 4; i++) circle(ctx, x - r * 0.14 + Math.cos(i * 1.57 + tone) * r * 0.32, y - r * 0.16 + Math.sin(i * 1.57 + tone) * r * 0.32, r * 0.42, light);
+    } else if (prop === 'cactus' && tone > 0.45) {
+      star(4, r * 0.95, r * 0.7, '#a8643c');
+      star(4, r * 0.62, r * 0.45, '#cf8450');
+    } else if (prop === 'cactus') {
+      star(9, r, r * 0.72, dark);
+      star(9, r * 0.72, r * 0.45, light);
+      circle(ctx, x, y, r * 0.2, '#ff7fa8');
+    } else if (prop === 'pine') {
+      star(8, r * 1.15, r * 0.75, dark);
+      star(8, r * 0.85, r * 0.5, light);
+      star(8, r * 0.5, r * 0.28, '#f6fbfd');
+    } else if (tone > 0.7) {
+      glow(ctx, x, y, r * 4, light, 0.6);
+      circle(ctx, x, y, r * 0.4, INK);
+      circle(ctx, x, y, r * 0.26, light);
+    } else {
+      star(7, r, r * 0.78, dark);
+      star(7, r * 0.66, r * 0.5, '#1d2748');
     }
   }
 
@@ -226,23 +276,27 @@ export class RaceScene implements Scene {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(heading);
-    roundRect(ctx, -19, -10, 42, 26, 8, 'rgba(0,0,0,.28)');
+    ctx.scale(1.15, 1.15);
+    roundRect(ctx, -20, -9, 46, 28, 9, 'rgba(31,36,48,.35)');
     const steer = (Number(this.api.isHeld('right')) - Number(this.api.isHeld('left'))) * 0.35;
     for (const side of [-1, 1]) {
-      roundRect(ctx, -17, side * 12 - 3, 10, 6, 2, '#11131b');
+      roundRect(ctx, -18, side * 13 - 4, 12, 8, 2, INK);
       ctx.save();
-      ctx.translate(12, side * 12);
+      ctx.translate(12, side * 13);
       ctx.rotate(steer);
-      roundRect(ctx, -5, -3, 10, 6, 2, '#11131b');
+      roundRect(ctx, -6, -4, 12, 8, 2, INK);
       ctx.restore();
     }
-    roundRect(ctx, -21, -12, 43, 24, 8, color);
-    roundRect(ctx, -21, -4, 43, 8, 2, 'rgba(255,255,255,.85)');
-    roundRect(ctx, -9, -9, 17, 18, 5, '#1b2033');
-    roundRect(ctx, 3, -8, 5, 16, 3, '#8fe9ff');
-    roundRect(ctx, -25, -13, 5, 26, 2, '#11131b');
-    circle(ctx, 20, -8, 2.5, '#fff6cf');
-    circle(ctx, 20, 8, 2.5, '#fff6cf');
+    roundRect(ctx, -26, -15, 7, 30, 2, INK);
+    roundRect(ctx, -23, -14, 48, 28, 10, INK);
+    roundRect(ctx, -20, -11, 42, 22, 8, color);
+    roundRect(ctx, -20, -3.5, 42, 7, 0, color === CREAM ? '#d8c694' : CREAM);
+    roundRect(ctx, -11, -10, 20, 20, 5, INK);
+    roundRect(ctx, 3, -8, 5, 16, 2, '#bfeaf5');
+    roundRect(ctx, -9, -8, 10, 16, 4, color);
+    circle(ctx, -4, 0, 5, CREAM);
+    circle(ctx, 20, -8, 3, '#ffc233');
+    circle(ctx, 20, 8, 3, '#ffc233');
     ctx.restore();
   }
 
@@ -273,28 +327,28 @@ export class RaceScene implements Scene {
     for (const point of line) ctx.lineTo(...place(point.x, point.y));
     ctx.closePath();
     ctx.lineJoin = 'round';
-    ctx.strokeStyle = 'rgba(8,10,18,.7)';
-    ctx.lineWidth = 9;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 11;
     ctx.stroke();
-    ctx.strokeStyle = '#fff';
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = CREAM;
+    ctx.lineWidth = 5;
     ctx.stroke();
     if (this.ghost) {
       const at = ghostAt(this.ghost, this.sim.state.time);
-      circle(ctx, ...place(at.x, at.y), 4, '#9aa1bd');
+      circle(ctx, ...place(at.x, at.y), 4, '#8d8468');
     }
-    circle(ctx, ...place(this.sim.state.x, this.sim.state.y), 5.5, '#ff3b5c');
+    circle(ctx, ...place(this.sim.state.x, this.sim.state.y), 7, RED);
   }
 
   private renderLights(ctx: CanvasRenderingContext2D, view: View) {
     const lit = Math.floor((COUNTDOWN - this.countdown) / 0.8) + 1;
     const x = view.width / 2;
     const y = view.height * 0.27 + view.top * 0.5;
-    roundRect(ctx, x - 95, y - 32, 190, 64, 20, 'rgba(8,10,18,.85)');
+    roundRect(ctx, x - 95, y - 32, 190, 64, 12, INK);
     for (let i = 0; i < 3; i++) {
       const on = clamp(lit, 0, 3) > i;
-      if (on) glow(ctx, x - 56 + i * 56, y, 44, '#ff3b5c', 0.7);
-      circle(ctx, x - 56 + i * 56, y, 19, on ? '#ff3b5c' : '#2a2e3f');
+      if (on) glow(ctx, x - 56 + i * 56, y, 44, '#ff6a3d', 0.7);
+      circle(ctx, x - 56 + i * 56, y, 19, on ? RED : '#474e66');
     }
   }
 }

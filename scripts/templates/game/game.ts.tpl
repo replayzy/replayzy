@@ -13,6 +13,7 @@ export default defineGame({
   popularity: 50,
   featured: false,
   accent: '#ffb52e',
+  world: { paper: '#ffe2a8', ink: '#2a2110', primary: '#7a3d00', onPrimary: '#ffffff' },
   status: 'draft', // 'published' cuando esté listo
   fullscreen: true,
   mobile: { supported: true, orientation: 'any' },

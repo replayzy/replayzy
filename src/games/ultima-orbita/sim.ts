@@ -2,7 +2,7 @@ import { between, clamp, createRng, damp, distance, TAU } from '@/game-kit/math'
 import type { Rng } from '@/game-kit/math';
 
 export const HALF_WIDTH = 240;
-const PALETTE = ['#1ad4f5', '#ff3b5c', '#ffb52e', '#a06bff', '#35d69b', '#ff7ac6'];
+const PALETTE = ['#1fa59a', '#f0693c', '#fbd28b', '#c9506b', '#5fa8c9', '#f79a3e'];
 
 export interface Planet {
   baseX: number;
@@ -66,7 +66,7 @@ export class OrbitSim {
   constructor(seed: number) {
     this.rng = createRng(seed);
     const first: Planet = {
-      baseX: 0, x: 0, y: 0, body: 34, ring: 92, color: '#1ad4f5', sway: 0, swaySpeed: 0, phase: 0, visited: true, life: 1,
+      baseX: 0, x: 0, y: 0, body: 34, ring: 92, color: '#1fa59a', sway: 0, swaySpeed: 0, phase: 0, visited: true, life: 1,
     };
     this.state = {
       planets: [first], dust: [], current: 0, flying: false, lost: false,

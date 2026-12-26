@@ -1,5 +1,5 @@
 /** Efectos de sonido sintetizados: no hay archivos que descargar ni licencias que revisar. */
-interface Voice {
+interface Tone {
   wave: OscillatorType;
   from: number;
   to: number;
@@ -33,11 +33,23 @@ const SOUNDS = {
     { wave: 'triangle', from: 392, to: 370, time: 0.18, gain: 0.18 },
     { wave: 'triangle', from: 294, to: 196, time: 0.4, gain: 0.18, delay: 0.17 },
   ],
-} satisfies Record<string, Voice[]>;
+} satisfies Record<string, Tone[]>;
 
 export type SoundName = keyof typeof SOUNDS;
 
+/** Timbre y tono propios de un juego. */
+export interface Voice {
+  wave?: OscillatorType;
+  pitch?: number;
+}
+
 let context: AudioContext | null = null;
+let timbre: Voice = {};
+
+export const setVoice = (voice: Voice) => {
+  timbre = voice;
+};
+export const audioContext = () => (context?.state === 'running' ? context : null);
 
 /** Hay que llamarla desde un gesto del usuario: los navegadores bloquean el audio hasta entonces. */
 export function unlockAudio() {
@@ -51,14 +63,15 @@ export function unlockAudio() {
 
 export function playSound(name: SoundName, pitch = 1) {
   if (!context || context.state !== 'running') return;
-  const voices: Voice[] = SOUNDS[name];
+  const voices: Tone[] = SOUNDS[name];
   for (const voice of voices) {
     const start = context.currentTime + (voice.delay ?? 0);
     const oscillator = context.createOscillator();
     const gain = context.createGain();
-    oscillator.type = voice.wave;
-    oscillator.frequency.setValueAtTime(voice.from * pitch, start);
-    oscillator.frequency.exponentialRampToValueAtTime(voice.to * pitch, start + voice.time);
+    oscillator.type = timbre.wave ?? voice.wave;
+    const tone = pitch * (timbre.pitch ?? 1);
+    oscillator.frequency.setValueAtTime(voice.from * tone, start);
+    oscillator.frequency.exponentialRampToValueAtTime(voice.to * tone, start + voice.time);
     gain.gain.setValueAtTime(voice.gain, start);
     gain.gain.exponentialRampToValueAtTime(0.0001, start + voice.time);
     oscillator.connect(gain).connect(context.destination);

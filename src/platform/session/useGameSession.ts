@@ -10,7 +10,7 @@ import type { GameSession } from './types';
 /** Conecta un juego con los datos del jugador. `onStart` avisa a la página al empezar cada partida. */
 export function useGameSession(game: GameEntry, challenge: Challenge | null, onStart: () => void): GameSession {
   const { profile, settings } = usePlayer();
-  const { muted, motion } = settings;
+  const { muted, calm, motion } = settings;
   const { name } = profile;
 
   return useMemo<GameSession>(
@@ -19,9 +19,11 @@ export function useGameSession(game: GameEntry, challenge: Challenge | null, onS
       playerName: name,
       challenge,
       muted,
+      calm,
       reducedMotion: motion === 'reduced' || window.matchMedia('(prefers-reduced-motion: reduce)').matches,
       room: null,
       setMuted: (next) => playerStore.updateSettings({ muted: next }),
+      setCalm: (next) => playerStore.updateSettings({ calm: next }),
       start() {
         playerStore.registerPlay(game.id);
         onStart();
@@ -40,6 +42,6 @@ export function useGameSession(game: GameEntry, challenge: Challenge | null, onS
         return shareLink(challengePath(game, { score, board, from: name }), text);
       },
     }),
-    [game, challenge, onStart, muted, motion, name],
+    [game, challenge, onStart, muted, calm, motion, name],
   );
 }
