@@ -19,6 +19,9 @@ if (registryProblems.length > 0) {
   process.exit(1);
 }
 
+// Cloudflare Pages sirve `games.html` en `/games`; con `games/index.html` añadiría una barra al final.
+const cloudflare = process.env.CF_PAGES === '1';
+
 const write = async (file, content) => {
   const target = join(dist, file);
   await mkdir(dirname(target), { recursive: true });
@@ -31,7 +34,8 @@ const ROOT = '<div id="root"></div>';
 if (!HEAD.test(template) || !template.includes(ROOT)) throw new Error('index.html ha perdido sus marcas de prerender');
 
 // Respaldo sin contenido: el navegador pinta la ruta y decide si existe.
-await write('app.html', template.replace(HEAD, () => '<title>Replayzy</title>'));
+const fallback = template.replace(HEAD, () => '<title>Replayzy</title>');
+await write(cloudflare ? '404.html' : 'app.html', fallback);
 
 const routes = staticRoutes();
 for (const { path } of routes) {
@@ -39,7 +43,7 @@ for (const { path } of routes) {
   const html = template
     .replace(HEAD, () => head)
     .replace(ROOT, () => `<div id="root" data-route="${path}">${body}</div>`);
-  await write(path === '/' ? 'index.html' : `${path.slice(1)}/index.html`, html);
+  await write(path === '/' ? 'index.html' : `${path.slice(1)}${cloudflare ? '.html' : '/index.html'}`, html);
 }
 
 const urls = routes
@@ -47,6 +51,16 @@ const urls = routes
   .map(({ path, lastmod }) => `  <url><loc>${SITE_URL}${path}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}</url>`);
 await write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`);
 await write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}/sitemap.xml\n`);
+
+if (cloudflare) {
+  await write('_headers', `/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: SAMEORIGIN
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+`);
+}
 
 const OG = { width: 1200, height: 630 };
 for (const { slug, path } of gameFolders) {

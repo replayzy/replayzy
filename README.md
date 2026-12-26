@@ -186,6 +186,19 @@ Con dominio propio, define `SITE_URL` (por ejemplo `https://midominio.com`) para
 
 Tras el primer despliegue, abre `/games/botarin` directamente y recárgala.
 
+## Publicar en Cloudflare Pages
+
+Sirve para tener una dirección corta y gratis (`<proyecto>.pages.dev`). La API sigue en Render.
+
+| Ajuste | Valor |
+| --- | --- |
+| Rama | `main` |
+| Build command | `npm run build` |
+| Build output directory | `dist` |
+| Variable `NODE_VERSION` | `22` |
+
+El build detecta Cloudflare y se adapta solo: no usa las reglas de `render.yaml`. `functions/api/` pasa `/api/*` a la API. Para que las cuentas funcionen en esa dirección, `SITE_URL` de `replayzy-api` en `render.yaml` tiene que ser la misma.
+
 ## Seguridad
 
 - No hay claves en el proyecto. Todo lo que llega al navegador es público: **nunca** pongas un secreto en una variable `VITE_*` ni en `src/`.
