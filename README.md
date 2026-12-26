@@ -110,15 +110,13 @@ Si prefieres crear el **Static Site** a mano:
 | Rama | `main` |
 | Build command | `npm ci --include=dev && npm run build` |
 | Publish directory | `dist` |
-| Redirects/Rewrites | Source `/*`, Destination `/app.html`, Action **Rewrite** |
+| Redirects/Rewrites | Las reglas de `routes` en `render.yaml`, en el mismo orden |
 
-La regla de reescritura hace que las rutas sin archivo propio las resuelva React Router. No sustituye a los archivos que existen.
+Render solo sirve `/friends/index.html` si se pide `/friends/`, con barra. Las reglas hacen que también funcione sin ella. Los juegos y categorías nuevos ya están cubiertos; **si añades una página nueva a la web, añade su regla** (un test avisa si falta). Las direcciones que no existen reciben `404.html`.
 
 Con dominio propio, define `SITE_URL` (por ejemplo `https://midominio.com`) para que el sitemap, los enlaces canónicos y las imágenes sociales lo usen. Sin ella se usa la dirección que da Render.
 
 Tras el primer despliegue, abre `/games/botarin` directamente y recárgala.
-
-Una ruta inexistente responde con código 200 y la página "no encontrada" lleva `noindex`: es la limitación normal de una web estática con reescritura.
 
 ## Seguridad
 

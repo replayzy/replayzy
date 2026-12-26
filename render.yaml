@@ -10,10 +10,26 @@ services:
         value: "22"
       # Con dominio propio, define aquí SITE_URL (https://tudominio.com).
     routes:
-      # Los archivos que existen se sirven tal cual; el resto de rutas las resuelve React Router.
+      # Render solo busca index.html si la dirección acaba en barra: estas reglas cubren el resto.
+      # Lo que no encaja en ninguna recibe 404.html. Un juego nuevo no necesita regla propia.
       - type: rewrite
-        source: /*
-        destination: /app.html
+        source: /games
+        destination: /games/index.html
+      - type: rewrite
+        source: /games/:slug
+        destination: /games/:slug/index.html
+      - type: rewrite
+        source: /categories/:id
+        destination: /categories/:id/index.html
+      - type: rewrite
+        source: /friends
+        destination: /friends/index.html
+      - type: rewrite
+        source: /favorites
+        destination: /favorites/index.html
+      - type: rewrite
+        source: /profile
+        destination: /profile/index.html
     headers:
       - path: /assets/*
         name: Cache-Control

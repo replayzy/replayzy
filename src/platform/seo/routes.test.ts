@@ -1,0 +1,11 @@
+import { expect, it } from 'vitest';
+import { readRewrites, rewrite } from '../../../scripts/render-routes.mjs';
+import { staticRoutes } from './seo';
+
+it('render.yaml sirve el HTML propio de cada página', async () => {
+  const rules = await readRewrites();
+  for (const { path } of staticRoutes()) {
+    if (path !== '/') expect(rewrite(rules, path), path).toBe(`${path}/index.html`);
+  }
+  expect(rewrite(rules, '/no/existe')).toBeNull();
+});
