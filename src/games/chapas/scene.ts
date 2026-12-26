@@ -9,6 +9,7 @@ const CREAM = '#fff4dd';
 const RED = '#d8392b';
 const GREEN = '#1f7a4d';
 const WOOD = '#b9743c';
+const DUEL_GOALS = 2;
 
 /** Fútbol con chapas: arrastra hacia atrás una de las tuyas y suelta. */
 export class ChapasScene extends BaseScene {
@@ -42,10 +43,10 @@ export class ChapasScene extends BaseScene {
   }
 
   protected pointer({ type, x, y, touch }: PointerInput) {
-    if (type === 'down' && this.turn === 1 && !this.rolling && this.pause <= 0) {
+    if (type === 'down' && this.mine(this.turn) && !this.rolling && this.pause <= 0) {
       const { at: spot, scale } = this.field();
       const reach = Math.max(touch ? 38 : 28, 5 * scale);
-      const near = [0, 1, 2].map((cap) => {
+      const near = (this.turn === 1 ? [0, 1, 2] : [3, 4, 5]).map((cap) => {
         const p = spot(this.bodies[cap]!.x, this.bodies[cap]!.y);
         return { cap, d: Math.hypot(p.x - x, p.y - y) };
       }).toSorted((a, b) => a.d - b.d)[0]!;
@@ -60,14 +61,18 @@ export class ChapasScene extends BaseScene {
       if (force < 0.08) return;
       const angle = Math.atan2(dy, dx);
       this.shots += 1;
-      this.kick({ cap, force, angle: this.field().tall ? angle + Math.PI / 2 : angle });
+      const turned = this.field().tall ? angle + Math.PI / 2 : angle;
+      // En un duelo viajan las velocidades ya calculadas: así no depende de cada navegador.
+      if (!this.sendMove([cap, Math.cos(turned) * force * MAX, Math.sin(turned) * force * MAX])) this.kick({ cap, force, angle: turned });
     } else if (type === 'cancel') this.pull = null;
   }
 
   private kick({ cap, angle, force }: Shot) {
-    const body = this.bodies[cap]!;
-    body.vx = Math.cos(angle) * force * MAX;
-    body.vy = Math.sin(angle) * force * MAX;
+    this.launch(cap, Math.cos(angle) * force * MAX, Math.sin(angle) * force * MAX);
+  }
+
+  private launch(cap: number, vx: number, vy: number) {
+    Object.assign(this.bodies[cap]!, { vx, vy });
     this.rolling = true;
     this.api.play('bounce', 1.2);
   }
@@ -89,6 +94,14 @@ export class ChapasScene extends BaseScene {
       }
       return;
     }
+    if (this.api.versus) {
+      const shot = this.nextMove();
+      if (!Array.isArray(shot)) return;
+      const [cap, vx, vy] = shot.map(Number) as [number, number, number];
+      const own = this.turn === 1 ? cap >= 0 && cap <= 2 : cap >= 3 && cap <= 5;
+      if (own && Number.isInteger(cap) && Math.sqrt(vx * vx + vy * vy) <= MAX * 1.01) this.launch(cap, vx, vy);
+      return;
+    }
     if (this.turn !== 2) return;
     if (!this.plan) this.plan = { shot: chooseShot(this.bodies, this.level.tries, this.level.aim, this.rng), wait: 0.75 };
     this.plan.wait -= dt;
@@ -101,20 +114,26 @@ export class ChapasScene extends BaseScene {
     this.goals[team] += 1;
     this.rolling = false;
     this.turn = team === 1 ? 2 : 1;
-    const mine = team === 1;
+    const { versus } = this.api;
+    const mine = team === 1 || versus !== null;
     this.api.play(mine ? 'coin' : 'hit');
     this.shake.add(mine ? 12 : 6);
-    const { x, y } = this.field().at(mine ? FIELD.width : 0, 30);
+    const { x, y } = this.field().at(team === 1 ? FIELD.width : 0, 30);
     if (mine) this.particles.burst(x, y, { count: 36, color: [RED, '#ffc72c', CREAM], speed: 320, size: 9 });
-    this.banner = { text: mine ? '¡GOOOL!' : `Gol de ${this.level.name}`, t: 1.5 };
+    this.banner = { text: versus ? `¡Gol de ${versus.names[team]}!` : mine ? '¡GOOOL!' : `Gol de ${this.level.name}`, t: 1.5 };
     this.pause = 1.5;
     const stats = [{ label: 'Resultado', value: `${this.goals[1]}–${this.goals[2]}` }, { label: 'Tus tiros', value: String(this.shots) }];
-    if (this.goals[team] < this.level.goals) return;
+    if (this.goals[team] < (versus ? DUEL_GOALS : this.level.goals)) return;
+    if (versus) {
+      this.end('Fin del partido', { delay: 1.6, winner: team });
+      return;
+    }
     if (mine) this.end('¡Partidazo!', { delay: 1.6, outcome: 'won', stars: this.goals[2] === 0 ? 3 : this.goals[2] === 1 ? 2 : 1, stats });
     else this.end('Pide la revancha', { delay: 1.6, outcome: 'lost', stars: 0, detail: 'Tapa tu portería con una chapa antes de lanzarte al ataque.', stats });
   }
 
   override hud() {
+    if (this.api.versus) return this.versusHud(this.turn, (side) => `${this.goals[side]}/${DUEL_GOALS}`);
     return [{ label: 'Tú', value: String(this.goals[1]), hot: this.turn === 1 && !this.over }, { label: this.level.name, value: String(this.goals[2]), hot: this.turn === 2 && !this.over }, { label: 'Gana con', value: String(this.level.goals) }];
   }
 
@@ -179,7 +198,7 @@ export class ChapasScene extends BaseScene {
         paint(ctx, null, '#a87a35', 2.5);
         return;
       }
-      const ready = body.team === 1 && this.turn === 1 && !this.rolling && this.pause <= 0 && !this.over;
+      const ready = body.team === this.turn && this.mine(this.turn) && !this.rolling && this.pause <= 0 && !this.over;
       if (ready && !this.pull) ellipse(ctx, p.x, p.y, r + 7 + Math.sin(this.time * 5 + i) * 2, r + 7 + Math.sin(this.time * 5 + i) * 2, null, 'rgba(255,244,221,.85)', 3);
       cap(ctx, p.x, p.y, r, body.team, this.bodies[i]!.x * 0.12, this.level.id);
     });

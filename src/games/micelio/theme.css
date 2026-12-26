@@ -10,7 +10,9 @@
   --kit-radius: 22px;
   --cap: 60px 60px 18px 18px;
 
-  & .kit-play { min-width: 210px; min-height: 86px; border-radius: 110px 110px 26px 26px; padding-top: 16px; background: radial-gradient(circle at 24% 26%, #fff4dc 0 8px, transparent 9px), radial-gradient(circle at 76% 24%, #fff4dc 0 10px, transparent 11px), radial-gradient(circle at 50% 3%, #fff4dc 0 12px, transparent 13px), var(--primary); font-size: 2rem; }
+  & .kit-play--party { --primary: #5b3a8e; color: #fff4dc; }
+  & .kit-play { min-height: 86px; border-radius: 110px 110px 26px 26px; padding-top: 16px; background: radial-gradient(circle at 24% 26%, #fff4dc 0 8px, transparent 9px), radial-gradient(circle at 76% 24%, #fff4dc 0 10px, transparent 11px), radial-gradient(circle at 50% 3%, #fff4dc 0 12px, transparent 13px), var(--primary); font-size: 2rem; }
+  & .kit-start__actions { flex-wrap: nowrap; }
   & .kit-round { background: #fff4dc; }
   & .kit-level { border-radius: var(--cap); background: #fff4dc; }
   & .kit-level[aria-pressed='true'] { background: var(--primary); }

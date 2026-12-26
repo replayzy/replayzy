@@ -17,7 +17,6 @@ export default defineGame({
   status: 'published',
   fullscreen: true,
   mobile: { supported: true, orientation: 'any' },
-  multiplayer: { mode: 'challenge', maxPlayers: 1 },
   howToPlay: [
     'Toca la arena y elige una torre.',
     'Los cangrejos caídos dan conchas para más.',

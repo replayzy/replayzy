@@ -51,7 +51,7 @@ export function ChallengeBuilder() {
         ) : (
           marks.map(([board, record]) => (
             <div key={board} className="challenge__mark">
-              <span><strong>{formatScore(record.value, game.score.format)}</strong> {boardName(game.score, board)}</span>
+              <span><strong>{formatScore(record.value, game.score.format)}</strong> {boardName(game, board)}</span>
               <button type="button" className="button button--primary" onClick={() => share(board, record.value)}><Send aria-hidden size={16} /> Retar</button>
             </div>
           ))

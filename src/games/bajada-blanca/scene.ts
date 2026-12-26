@@ -1,4 +1,4 @@
-import { at, BaseScene, between, circle, clamp, damp, ellipse, line, poly, roundRect } from '@/game-kit';
+import { at, BaseScene, between, circle, clamp, damp, ellipse, line, poly, rivalFace, roundRect } from '@/game-kit';
 import type { Point, PointerInput, View } from '@/game-kit';
 
 const NAVY = '#17375e';
@@ -121,6 +121,10 @@ export class BajadaBlancaScene extends BaseScene {
     return { x: width / 2 + x - this.camera, y: top + (height - top) * 0.3 + (d - this.distance) };
   }
 
+  ghost() {
+    return [Math.round(this.distance), Math.round(this.x)];
+  }
+
   protected draw(ctx: CanvasRenderingContext2D, { width, height }: View) {
     ctx.fillStyle = SNOW;
     ctx.fillRect(0, 0, width, height);
@@ -153,6 +157,10 @@ export class BajadaBlancaScene extends BaseScene {
       if (x > -70 && x < width + 70 && y < height + 130) fir(ctx, x, y, tree.s);
     }
     if (!drawn) this.skier(ctx);
+    for (const rival of this.api.rivals()) {
+      const { x, y } = this.spot(rival.pos[0]!, rival.pos[1]!);
+      rivalFace(ctx, rival, x, y, 15);
+    }
     this.particles.render(ctx);
     this.popups.render(ctx);
   }

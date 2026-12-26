@@ -1,4 +1,4 @@
-import { at, BaseScene, between, circle, clamp, damp, ellipse, glow, line, paint, poly } from '@/game-kit';
+import { at, BaseScene, between, circle, clamp, damp, ellipse, glow, line, paint, poly, rivalFace } from '@/game-kit';
 import type { PointerInput, SceneApi, View } from '@/game-kit';
 
 const INK = '#160c22';
@@ -127,6 +127,10 @@ export class CabezaAbajoScene extends BaseScene {
     return [...this.scoreHud(), { label: 'Vidas', value: '●'.repeat(this.lives) || '–', hot: this.lives === 1 }];
   }
 
+  ghost() {
+    return [Math.round(this.x), Math.round(this.y)];
+  }
+
   protected draw(ctx: CanvasRenderingContext2D, { width, height, top, bottom }: View) {
     ctx.fillStyle = INK;
     ctx.fillRect(0, 0, width, height);
@@ -170,6 +174,7 @@ export class CabezaAbajoScene extends BaseScene {
       line(ctx, [[-4, -5], [3, 6]], '#fff', 2.5);
     }, 0.4);
     if (this.blink <= 0 || Math.sin(this.time * 38) > -0.2) this.hero(ctx);
+    for (const rival of this.api.rivals()) rivalFace(ctx, rival, rival.pos[0]!, rival.pos[1]!, 15);
     this.particles.render(ctx);
     ctx.restore();
   }

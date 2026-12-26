@@ -12,7 +12,7 @@ export function PlayerRecords({ game }: { game: GameEntry }) {
     <>
       <dl className="records">
         {marks.map(([board, record]) => (
-          <div key={board}><dt>{boardName(game.score, board) || 'Récord'}</dt><dd>{formatScore(record.value, game.score.format)}</dd></div>
+          <div key={board}><dt>{boardName(game, board) || 'Récord'}</dt><dd>{formatScore(record.value, game.score.format)}</dd></div>
         ))}
       </dl>
       {recent.length > 1 && (

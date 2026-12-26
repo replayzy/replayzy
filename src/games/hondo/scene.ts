@@ -1,4 +1,4 @@
-import { at, BaseScene, between, circle, clamp, ellipse, glow, line, paint, poly, roundRect } from '@/game-kit';
+import { at, BaseScene, between, circle, clamp, ellipse, glow, line, paint, poly, rivalFace, roundRect } from '@/game-kit';
 import type { PointerInput, SceneApi, View } from '@/game-kit';
 
 const DEEP = '#031a2b';
@@ -129,6 +129,10 @@ export class HondoScene extends BaseScene {
     return [...this.scoreHud(), { label: 'Aire', value: `${Math.max(0, Math.ceil(this.air * 100))} %`, hot: this.air < 0.3 }, { label: 'Casco', value: '●'.repeat(this.hull) || '–', hot: this.hull === 1 }];
   }
 
+  ghost() {
+    return [Math.round(this.x), Math.round(this.y)];
+  }
+
   protected draw(ctx: CanvasRenderingContext2D, { width, height, top, bottom }: View) {
     ctx.fillStyle = DEEP;
     ctx.fillRect(0, 0, width, height);
@@ -187,6 +191,7 @@ export class HondoScene extends BaseScene {
     }
     for (const thing of this.things) if (!thing.gone && thing.x > from * GAP && thing.x < to * GAP) at(ctx, thing.x, this.swim(thing), () => this.thing(ctx, thing));
     if (this.safe <= 0 || Math.sin(this.time * 38) > -0.2) at(ctx, this.x, this.y, () => submarine(ctx, this.time, this.up), clamp(this.vy / 900, -0.3, 0.3));
+    for (const rival of this.api.rivals()) rivalFace(ctx, rival, rival.pos[0]!, rival.pos[1]!, 15);
     this.particles.render(ctx);
     this.popups.render(ctx);
     ctx.restore();

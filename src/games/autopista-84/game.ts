@@ -17,7 +17,6 @@ export default defineGame({
   status: 'published',
   fullscreen: true,
   mobile: { supported: true, orientation: 'any' },
-  multiplayer: { mode: 'challenge', maxPlayers: 1 },
   howToPlay: [
     'Acelera solo: tú llevas el volante.',
     'Cada peaje te regala segundos.',

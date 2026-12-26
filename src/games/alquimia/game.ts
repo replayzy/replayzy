@@ -17,7 +17,6 @@ export default defineGame({
   status: 'published',
   fullscreen: true,
   mobile: { supported: true, orientation: 'any' },
-  multiplayer: { mode: 'challenge', maxPlayers: 1 },
   howToPlay: [
     'Toca un matraz y luego otro para verter.',
     'Solo sobre el mismo color o en uno vacío.',

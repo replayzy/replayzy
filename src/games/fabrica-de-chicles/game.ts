@@ -17,7 +17,6 @@ export default defineGame({
   status: 'published',
   fullscreen: true,
   mobile: { supported: true, orientation: 'any' },
-  multiplayer: { mode: 'challenge', maxPlayers: 1 },
   howToPlay: [
     'Apunta y suelta para disparar.',
     'Tres o más iguales explotan.',

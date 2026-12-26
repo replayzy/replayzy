@@ -65,7 +65,7 @@ export const getGamesByIds = (ids: readonly string[]) =>
 export const popularGames = () => [...games].sort(byPopularity);
 export const featuredGames = () => popularGames().filter((game) => game.featured);
 export const gamesInCategory = (id: CategoryId) => popularGames().filter((game) => game.category === id);
-export const socialGames = () => popularGames().filter((game) => game.multiplayer.mode !== 'none');
+export const socialGames = () => popularGames();
 
 /** Categorías con al menos un juego visible. */
 export const activeCategories = () =>

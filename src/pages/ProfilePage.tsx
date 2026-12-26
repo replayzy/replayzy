@@ -58,7 +58,7 @@ export function ProfilePage() {
               {marks.map(({ game, board, record }) => (
                 <li key={`${game.id}/${board}`}>
                   <img src={game.coverUrl} alt="" width={64} height={40} loading="lazy" />
-                  <span><Link to={`/games/${game.slug}`}>{game.title}</Link><small>{boardName(game.score, board) || game.score.label}</small></span>
+                  <span><Link to={`/games/${game.slug}`}>{game.title}</Link><small>{boardName(game, board) || game.score.label}</small></span>
                   <strong>{formatScore(record.value, game.score.format)}</strong>
                 </li>
               ))}

@@ -37,6 +37,31 @@ export interface GameResult {
   /** De 0 a 3, solo en juegos por niveles con estrellas. */
   stars?: number;
   stats?: { label: string; value: string }[];
+  /** En un duelo entre personas, el bando que gana (0 = empate). */
+  winner?: 0 | Side;
+}
+
+export type Side = 1 | 2;
+
+/** Dos personas en el mismo tablero, en línea o en el mismo dispositivo. */
+export interface Versus {
+  names: Record<Side, string>;
+  /** ¿Este bando se maneja desde este dispositivo? */
+  controls(side: Side): boolean;
+  /**
+   * Manda una jugada. No la apliques aquí: a todos les llega por `onMove`, en el
+   * mismo orden, y así los tableros no pueden acabar distintos.
+   */
+  send(move: unknown): void;
+}
+
+/** Otra persona jugando a la vez la misma partida, para dibujar su fantasma. */
+export interface Rival {
+  id: string;
+  name: string;
+  color: string;
+  /** Lo que devuelve `ghost()` en su pantalla. */
+  pos: number[];
 }
 
 /** Una partida en marcha. El kit la crea, la actualiza y la dibuja. */
@@ -47,11 +72,23 @@ export interface Scene {
   hud?(): HudItem[];
   onPointer?(input: PointerInput): void;
   onAction?(action: string, down: boolean): void;
+  /** Puntuación en este momento: la ven los demás y es la que cuenta si se acaba el tiempo. */
+  live?(): number | null;
+  /** Posición que se manda a los demás para que dibujen un fantasma. */
+  ghost?(): number[];
+  /** Jugada de un duelo, propia o ajena. */
+  onMove?(move: unknown): void;
 }
 
 export interface SceneApi {
   /** Nivel, circuito o modo elegido. '' si el juego no tiene. */
   level: string;
+  /** Variante elegida en el menú. '' = la normal. */
+  variant: string;
+  /** Duelo entre dos personas. `null` contra la máquina o a solas. */
+  versus: Versus | null;
+  /** Los demás en una Party. Vacío a solas. */
+  rivals(): Rival[];
   /** Vista actual; el mismo objeto se actualiza al cambiar de tamaño. */
   view: Readonly<View>;
   /** Semilla de la partida. Usa `createRng(seed)` en vez de `Math.random`. */

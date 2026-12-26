@@ -1,3 +1,4 @@
+import type { Rival } from './types';
 import { TAU } from './math';
 
 export function circle(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, fill: string) {
@@ -97,6 +98,29 @@ export function paint(ctx: CanvasRenderingContext2D, fill: string | null, stroke
     ctx.lineJoin = 'round';
     ctx.stroke();
   }
+}
+
+/** Fantasma de otra persona de la Party: su cara, medio transparente, con el nombre encima. */
+export function rivalFace(ctx: CanvasRenderingContext2D, { name, color }: Pick<Rival, 'name' | 'color'>, x: number, y: number, r = 15) {
+  ctx.save();
+  ctx.globalAlpha = 0.72;
+  ctx.beginPath();
+  ctx.roundRect(x - r, y - r, r * 2, r * 2, r * 0.62);
+  paint(ctx, color, '#12141d', r * 0.17);
+  for (const s of [-1, 1]) {
+    circle(ctx, x + s * r * 0.4, y - r * 0.12, r * 0.27, '#fff');
+    circle(ctx, x + s * r * 0.4 + r * 0.07, y - r * 0.12, r * 0.13, '#12141d');
+  }
+  ctx.font = `700 ${Math.round(r * 0.95)}px 'Figtree Variable', sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  ctx.lineWidth = r * 0.3;
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#12141d';
+  ctx.strokeText(name, x, y - r * 1.4);
+  ctx.fillStyle = '#fff';
+  ctx.fillText(name, x, y - r * 1.4);
+  ctx.restore();
 }
 
 /** Dibuja con el origen en un punto, con giro y escala. */

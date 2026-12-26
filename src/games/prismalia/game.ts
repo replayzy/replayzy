@@ -17,7 +17,6 @@ export default defineGame({
   status: 'published',
   fullscreen: true,
   mobile: { supported: true, orientation: 'any' },
-  multiplayer: { mode: 'challenge', maxPlayers: 1 },
   howToPlay: [
     'Toca un espejo para girarlo y lleva la luz a los cristales.',
     'Los puntos de cada cristal son los colores que pide. Juntando rayos salen colores nuevos.',

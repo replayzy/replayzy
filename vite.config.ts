@@ -13,6 +13,6 @@ export default defineConfig({
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   build: { assetsInlineLimit: 0 },
   // En local, la API se arranca aparte con `npm run dev:api`.
-  server: { proxy: { '/api': 'http://localhost:8787' } },
+  server: { proxy: { '/api': { target: 'http://localhost:8787', ws: true } } },
   test: { environment: 'node', include: ['src/**/*.test.ts', 'server/**/*.test.ts'], testTimeout: 60_000 },
 });

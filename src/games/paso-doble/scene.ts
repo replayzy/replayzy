@@ -1,4 +1,4 @@
-import { circle, clamp, damp, Particles, roundRect, Shake, TAU } from '@/game-kit';
+import { circle, clamp, damp, Particles, rivalFace, roundRect, Shake, TAU } from '@/game-kit';
 import type { Scene, SceneApi, View } from '@/game-kit';
 import { LEVELS } from './levels';
 import type { LevelSource } from './levels';
@@ -143,6 +143,10 @@ export class PasoDobleScene implements Scene {
     ];
   }
 
+  ghost() {
+    return [Math.round(this.player.x), Math.round(this.player.y)];
+  }
+
   render(ctx: CanvasRenderingContext2D, view: View) {
     this.renderBackground(ctx, view);
     ctx.translate(-this.camera.x, -this.camera.y);
@@ -157,6 +161,7 @@ export class PasoDobleScene implements Scene {
     this.renderExit(ctx);
     const { crystal } = this.level;
     if (crystal && !this.player.crystal) this.renderCrystal(ctx, crystal.x, crystal.y);
+    for (const rival of this.api.rivals()) rivalFace(ctx, rival, rival.pos[0]!, rival.pos[1]!, 15);
     this.particles.render(ctx);
     if (this.respawn <= 0) this.renderPlayer(ctx);
   }

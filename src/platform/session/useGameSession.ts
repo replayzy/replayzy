@@ -8,22 +8,32 @@ import { shareLink } from '../share';
 import type { GameSession } from './types';
 
 /** Conecta un juego con los datos del jugador. `onStart` avisa a la página al empezar cada partida. */
-export function useGameSession(game: GameEntry, challenge: Challenge | null, onStart: () => void): GameSession {
+export function useGameSession(game: GameEntry, challenge: Challenge | null, invite: string | null, onStart: () => void): GameSession {
   const { profile, settings } = usePlayer();
   const { muted, calm, motion } = settings;
-  const { name } = profile;
+  const { name, avatar } = profile;
 
   return useMemo<GameSession>(
     () => ({
       gameId: game.id,
       playerName: name,
+      avatar,
+      invite,
+      showRoom(code) {
+        const url = new URL(window.location.href);
+        if (code) url.searchParams.set('sala', code);
+        else url.searchParams.delete('sala');
+        window.history.replaceState(window.history.state, '', url);
+      },
+      setAvatar: (next) => playerStore.updateProfile({ avatar: next }),
+      setName: (next) => playerStore.updateProfile({ name: next }),
       challenge,
       muted,
       calm,
       reducedMotion: motion === 'reduced' || window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-      room: null,
       setMuted: (next) => playerStore.updateSettings({ muted: next }),
       setCalm: (next) => playerStore.updateSettings({ calm: next }),
+      immerse: onStart,
       start() {
         playerStore.registerPlay(game.id);
         onStart();
@@ -42,6 +52,6 @@ export function useGameSession(game: GameEntry, challenge: Challenge | null, onS
         return shareLink(challengePath(game, { score, board, from: name }), text);
       },
     }),
-    [game, challenge, onStart, muted, calm, motion, name],
+    [game, challenge, invite, onStart, muted, calm, motion, name, avatar],
   );
 }

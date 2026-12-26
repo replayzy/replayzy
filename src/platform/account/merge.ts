@@ -22,7 +22,8 @@ const highest = (a: number, b: number) => Math.max(a, b);
 function mergeSave(local: unknown, remote: unknown) {
   const [a, b] = [readKitSave(local), readKitSave(remote)];
   const data = isDict(a.data) && isDict(b.data) ? { ...b.data, ...a.data } : (a.data ?? b.data);
-  return { stars: mergeWith(a.stars, b.stars, highest), data };
+  const daily = (a.daily?.day ?? -1) >= (b.daily?.day ?? -1) ? a.daily : b.daily;
+  return { stars: mergeWith(a.stars, b.stars, highest), data, daily, awards: [...new Set([...a.awards, ...b.awards])] };
 }
 
 /** Une dos progresos de la misma persona sin perder récords, estrellas ni favoritos. */

@@ -1,4 +1,4 @@
-import { circle, clamp, damp, Particles, Popups, Shake, TAU } from '@/game-kit';
+import { circle, clamp, damp, Particles, Popups, rivalFace, Shake, TAU } from '@/game-kit';
 import type { PointerInput, Scene, SceneApi, View } from '@/game-kit';
 import { BotarinSim, linePower, MAX_LINE, metersOf, MIN_LINE, RADIUS, STARS_FOR_BUBBLE, WORLD_WIDTH } from './sim';
 
@@ -142,6 +142,10 @@ export class BotarinScene implements Scene {
     });
   }
 
+  live() {
+    return metersOf(this.sim.state);
+  }
+
   hud() {
     const s = this.sim.state;
     const meters = metersOf(s);
@@ -151,6 +155,10 @@ export class BotarinScene implements Scene {
       { label: 'Burbuja', value: `${s.starCount % STARS_FOR_BUBBLE}/${STARS_FOR_BUBBLE}`, hot: s.bubble > 0 },
       ...(goal === null ? [] : [{ label: this.api.target === null ? 'Récord' : 'Reto', value: `${goal} m` }]),
     ];
+  }
+
+  ghost() {
+    return [Math.round(this.sim.state.x), Math.round(this.sim.state.y)];
   }
 
   render(ctx: CanvasRenderingContext2D, view: View) {
@@ -173,6 +181,7 @@ export class BotarinScene implements Scene {
       const end = this.lineEnd(this.drawing);
       this.renderLine(ctx, this.drawing.x, this.drawing.y, end.x, end.y, end.length >= MIN_LINE ? 0.75 : 0.25);
     }
+    for (const rival of this.api.rivals()) rivalFace(ctx, rival, rival.pos[0]!, rival.pos[1]!, 16);
     this.particles.render(ctx);
     if (!s.dead) this.renderHero(ctx);
     this.renderInk(ctx, view);

@@ -46,15 +46,16 @@ export class CuatroLunasScene extends BaseScene {
   }
 
   private play(col: number) {
-    if (this.turn === 1 && !this.falling) this.drop(col, 1);
+    if (this.falling || !this.mine(this.turn) || landing(this.board, col) < 0) {
+      if (!this.falling && this.mine(this.turn)) this.api.play('hit', 1.4);
+      return;
+    }
+    if (!this.sendMove(col)) this.drop(col, 1);
   }
 
   private drop(col: number, side: Side) {
     const row = landing(this.board, col);
-    if (row < 0) {
-      this.api.play('hit', 1.4);
-      return;
-    }
+    if (row < 0) return;
     this.falling = { col, row, side, y: -1, v: 0 };
     if (side === 1) this.moves += 1;
   }
@@ -69,6 +70,9 @@ export class CuatroLunasScene extends BaseScene {
       this.board[falling.row * COLS + falling.col] = falling.side;
       this.api.play('bounce', falling.side === 1 ? 1.2 : 0.8);
       this.settle(falling.side);
+    } else if (this.api.versus) {
+      const col = this.nextMove();
+      if (typeof col === 'number' && Number.isInteger(col) && col >= 0 && col < COLS) this.drop(col, this.turn);
     } else if (this.turn === 2) {
       this.wait -= dt;
       if (this.wait <= 0) this.drop(choose(this.board, this.level.depth, this.level.slip, this.rng), 2);
@@ -79,25 +83,35 @@ export class CuatroLunasScene extends BaseScene {
     this.line = winner(this.board);
     const { name } = this.level;
     if (this.line) {
+      if (this.api.versus) {
+        this.sparkle(this.line);
+        this.end(`Gana ${this.api.versus.names[side]}`, { delay: 1.8, winner: side });
+        return;
+      }
       const stats = [{ label: 'Tus jugadas', value: String(this.moves) }];
       if (side === 1) {
-        for (const cell of this.line) {
-          const { x, y } = this.spot(cell % COLS, Math.floor(cell / COLS));
-          this.particles.burst(x, y, { count: 12, color: [GOLD, '#fff'], speed: 200, size: 5 });
-        }
+        this.sparkle(this.line);
         this.end(`Has vencido a ${name}`, { delay: 1.8, outcome: 'won', stars: this.moves <= 11 ? 3 : this.moves <= 15 ? 2 : 1, stats });
       } else this.end(`Gana ${name}`, { delay: 1.8, outcome: 'lost', stars: 0, detail: 'Antes de soltar la tuya, mira dónde quiere caer la suya.', stats });
       return;
     }
     if (!this.board.includes(0)) {
-      this.end('Eclipse: empate', { delay: 1.4, outcome: 'won', stars: 1 });
+      this.end('Eclipse: empate', { delay: 1.4, outcome: 'won', stars: 1, winner: 0 });
       return;
     }
     this.turn = side === 1 ? 2 : 1;
     this.wait = 0.45;
   }
 
+  private sparkle(cells: number[]) {
+    for (const cell of cells) {
+      const { x, y } = this.spot(cell % COLS, Math.floor(cell / COLS));
+      this.particles.burst(x, y, { count: 12, color: [GOLD, '#fff'], speed: 200, size: 5 });
+    }
+  }
+
   override hud() {
+    if (this.api.versus) return this.versusHud(this.turn, (side) => (side === 1 ? 'Soles' : 'Lunas'));
     return [{ label: 'Rival', value: this.level.name }, { label: 'Turno', value: this.turn === 1 ? 'Tú' : 'Oráculo', hot: this.turn === 1 }];
   }
 
@@ -124,14 +138,14 @@ export class CuatroLunasScene extends BaseScene {
       line(ctx, [[cx + Math.cos(a) * r * 0.5, cy + Math.sin(a) * r * 0.5], [cx + Math.cos(a) * r * (i % 3 ? 0.62 : 0.85), cy + Math.sin(a) * r * (i % 3 ? 0.62 : 0.85)]], 'rgba(233,185,73,.2)', 2);
     }
     for (let i = 0; i < 60; i++) star(ctx, ((i * 173) % 587) / 587 * width, ((i * 109) % 397) / 397 * height, 2 + (i % 4) * 1.4 + Math.sin(this.time * 2 + i), i % 5 ? SILVER : GOLD);
-    if (this.turn === 1 && !this.falling && !this.over) {
+    if (this.mine(this.turn) && !this.falling && !this.over) {
       const { x, y } = this.spot(this.hover, -1);
-      token(ctx, x, y + Math.sin(this.time * 4) * 4, cell * 0.4, 1, this.time);
+      token(ctx, x, y + Math.sin(this.time * 4) * 4, cell * 0.4, this.turn, this.time);
       const row = landing(this.board, this.hover);
       if (row >= 0) {
         ctx.globalAlpha = 0.3;
         const ghost = this.spot(this.hover, row);
-        circle(ctx, ghost.x, ghost.y, cell * 0.36, GOLD);
+        circle(ctx, ghost.x, ghost.y, cell * 0.36, this.turn === 1 ? GOLD : SILVER);
         ctx.globalAlpha = 1;
       }
     }

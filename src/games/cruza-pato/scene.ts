@@ -1,4 +1,4 @@
-import { at, BaseScene, circle, clamp, damp, ellipse, line, paint, poly, roundRect, text } from '@/game-kit';
+import { at, BaseScene, circle, clamp, damp, ellipse, line, paint, poly, rivalFace, roundRect, text } from '@/game-kit';
 import type { PointerInput, SceneApi, View } from '@/game-kit';
 
 const YELLOW = '#ffcd00';
@@ -155,6 +155,10 @@ export class CruzaPatoScene extends BaseScene {
     this.camera = damp(this.camera, this.row - 2.6, 5, dt);
   }
 
+  ghost() {
+    return [this.row, this.col];
+  }
+
   protected draw(ctx: CanvasRenderingContext2D, { width, height, bottom }: View) {
     const cell = clamp(Math.min(width / COLS, (height - bottom) / 8.6), 34, 78);
     const left = (width - cell * COLS) / 2;
@@ -201,6 +205,7 @@ export class CruzaPatoScene extends BaseScene {
       for (let i = 0; i < 3; i++) ellipse(ctx, x, y, cell * (0.3 + i * 0.22 + (this.time % 1) * 0.2), cell * (0.16 + i * 0.1), null, 'rgba(255,255,255,.7)', 4);
       line(ctx, [[x - 9, y - 6], [x - 4, y - 16]], YELLOW, 6);
     }
+    for (const rival of this.api.rivals()) rivalFace(ctx, rival, left + (rival.pos[1]! + 0.5) * cell, rowY(rival.pos[0]!) + cell / 2, 17);
     this.particles.render(ctx);
     ctx.restore();
     // Fuera de la calzada: arcenes con bandas de obra

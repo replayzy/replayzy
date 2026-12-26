@@ -1,4 +1,4 @@
-import type { GameResult, HudItem, PointerInput, Scene, SceneApi, View } from './types';
+import type { GameResult, HudItem, PointerInput, Scene, SceneApi, Side, View } from './types';
 import { createRng } from './math';
 import type { Rng } from './math';
 import { Particles, Popups, Shake } from './particles';
@@ -63,6 +63,43 @@ export abstract class BaseScene implements Scene {
 
   onAction(action: string, down: boolean) {
     if (!this.ending) this.action?.(action, down);
+  }
+
+  /** Jugadas de un duelo que aún no se han aplicado, en orden. */
+  private readonly inbox: unknown[] = [];
+  private sending = false;
+  onMove(move: unknown) {
+    this.inbox.push(move);
+  }
+
+  /** ¿Puede mover este bando quien está delante de la pantalla? Contra la máquina, siempre es el 1. */
+  protected mine(side: Side): boolean {
+    const { versus } = this.api;
+    return versus ? versus.controls(side) && !this.sending && this.inbox.length === 0 : side === 1;
+  }
+
+  /** En un duelo manda la jugada y devuelve `true`: se aplicará cuando vuelva por `nextMove`. */
+  protected sendMove(move: unknown): boolean {
+    if (!this.api.versus) return false;
+    this.sending = true;
+    this.api.versus.send(move);
+    return true;
+  }
+
+  /** Siguiente jugada que toca aplicar. Pídela solo cuando el tablero esté quieto. */
+  protected nextMove(): unknown {
+    if (this.inbox.length > 0) this.sending = false;
+    return this.inbox.shift();
+  }
+
+  /** Marcador de un duelo: los dos nombres, con el turno encendido. */
+  protected versusHud(turn: Side, value: (side: Side) => string): HudItem[] {
+    const { names } = this.api.versus!;
+    return ([1, 2] as const).map((side) => ({ label: names[side], value: value(side), hot: side === turn && !this.over }));
+  }
+
+  live(): number | null {
+    return this.score;
   }
 
   hud(): HudItem[] {

@@ -1,5 +1,4 @@
 import type { Challenge } from '../challenge/challenge';
-import type { RoomClient } from '../multiplayer/roomClient';
 
 export interface SubmitOutcome {
   isRecord: boolean;
@@ -16,15 +15,22 @@ export interface SubmitOutcome {
 export interface GameSession {
   readonly gameId: string;
   readonly playerName: string;
+  readonly avatar: string;
   readonly challenge: Challenge | null;
   readonly muted: boolean;
   /** Modo tranquilo: el juego va más despacio. */
   readonly calm: boolean;
   readonly reducedMotion: boolean;
-  /** Sala en tiempo real. Hoy siempre es `null`: todavía no hay servidor. */
-  readonly room: RoomClient | null;
+  /** Código de sala si se ha entrado por una invitación. */
+  readonly invite: string | null;
+  /** Deja el código en la dirección: al recargar se vuelve a la sala. */
+  showRoom(code: string | null): void;
+  setAvatar(avatar: string): void;
+  setName(name: string): void;
   setMuted(muted: boolean): void;
   setCalm(calm: boolean): void;
+  /** En el móvil, el juego pasa a ocupar toda la pantalla. */
+  immerse(): void;
   /** Avisa de que empieza una partida (recientes y recomendaciones). */
   start(): void;
   best(board?: string): number | null;

@@ -1,4 +1,4 @@
-import { at, BaseScene, clamp, createRng, line, TAU, text } from '@/game-kit';
+import { at, BaseScene, clamp, createRng, line, rivalFace, TAU, text } from '@/game-kit';
 import type { Point, PointerInput, SceneApi, View } from '@/game-kit';
 import { LEVELS } from './levels';
 
@@ -143,6 +143,10 @@ export class AlunizajeScene extends BaseScene {
     return [{ label: 'Combustible', value: `${Math.round(this.fuel)} %`, hot: this.fuel < 25 }, { label: 'Altura', value: String(high) }, { label: 'Caída', value: (Math.max(0, this.vy) / 10).toFixed(1).replace('.', ','), hot: this.vy > SOFT.vy }];
   }
 
+  ghost() {
+    return [Math.round(this.x), Math.round(this.y)];
+  }
+
   protected draw(ctx: CanvasRenderingContext2D, { width, height, top, bottom }: View) {
     ctx.fillStyle = BLACK;
     ctx.fillRect(0, 0, width, height);
@@ -193,6 +197,7 @@ export class AlunizajeScene extends BaseScene {
       line(ctx, [[x, -600 + ((i * 97) % 380)], [x + 46, -600 + ((i * 97) % 380)]], DIM, w);
     }
     for (const bit of this.debris) line(ctx, [[bit.x - Math.cos(bit.a) * bit.len, bit.y - Math.sin(bit.a) * bit.len], [bit.x + Math.cos(bit.a) * bit.len, bit.y + Math.sin(bit.a) * bit.len]], GREEN, w * 1.4);
+    for (const rival of this.api.rivals()) rivalFace(ctx, rival, rival.pos[0]!, rival.pos[1]!, 15);
     if (this.debris.length === 0) at(ctx, this.x, this.y, () => glowing((color, size) => this.ship(ctx, color, size)), this.tilt);
     ctx.restore();
     // Si la plataforma queda fuera de la pantalla, una flecha dice hacia dónde

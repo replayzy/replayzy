@@ -17,7 +17,6 @@ export default defineGame({
   status: 'published',
   fullscreen: true,
   mobile: { supported: true, orientation: 'any' },
-  multiplayer: { mode: 'challenge', maxPlayers: 1 },
   howToPlay: [
     'Arrastra desde una seta roja tuya hasta otra para enviarle esporas.',
     'Si llegan más de las que tiene, la seta es tuya.',

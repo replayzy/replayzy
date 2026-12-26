@@ -18,6 +18,29 @@ export interface ControlHint {
   action: string;
 }
 
+/** Otra forma de jugar al mismo juego, con su propia tabla de récords. */
+export interface Variant {
+  id: string;
+  name: string;
+  hint: string;
+  /** Velocidad de todo el juego. */
+  speed?: number;
+  /** Contrarreloj: segundos hasta que se corta la partida. */
+  limit?: number;
+}
+
+/** Logros propios del juego. */
+export interface AwardSet {
+  /** Por puntuación en una partida normal: [marca, nombre], de fácil a difícil. */
+  score?: [number, string][];
+  /** Por estrellas en total. */
+  stars?: [number, string][];
+  /** Ganar una Party. */
+  party: string;
+  /** Jugar tres días seguidos el reto del día. */
+  daily: string;
+}
+
 export interface GameDefinition {
   /** Identificador permanente. Es la clave de los récords: no lo cambies tras publicar. */
   id: string;
@@ -43,8 +66,10 @@ export interface GameDefinition {
   status: 'published' | 'beta' | 'draft';
   fullscreen: boolean;
   mobile: { supported: boolean; orientation: 'any' | 'portrait' | 'landscape' };
-  /** `challenge`: retos por enlace. `realtime`: salas en vivo (cuando exista servidor). */
-  multiplayer: { mode: 'none' | 'challenge' | 'realtime'; maxPlayers: number };
+  /** Admite duelos de dos personas en el mismo tablero: la partida entiende `api.versus`. */
+  versus?: boolean;
+  variants?: Variant[];
+  awards?: AwardSet;
   howToPlay: string[];
   controls: { desktop: ControlHint[]; touch: ControlHint[] };
   score: ScoreRules;

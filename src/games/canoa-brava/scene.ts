@@ -1,4 +1,4 @@
-import { at, BaseScene, between, circle, clamp, damp, ellipse, line, paint, poly } from '@/game-kit';
+import { at, BaseScene, between, circle, clamp, damp, ellipse, line, paint, poly, rivalFace } from '@/game-kit';
 import type { Point, PointerInput, SceneApi, View } from '@/game-kit';
 
 const INK = '#1d1a16';
@@ -132,6 +132,10 @@ export class CanoaBravaScene extends BaseScene {
     return { x: width / 2 + x, y: height - bottom - 150 - (d - this.distance) };
   }
 
+  ghost() {
+    return [Math.round(this.distance), Math.round(this.x)];
+  }
+
   protected draw(ctx: CanvasRenderingContext2D, { width, height }: View) {
     ctx.fillStyle = PAPER;
     ctx.fillRect(0, 0, width, height);
@@ -168,6 +172,10 @@ export class CanoaBravaScene extends BaseScene {
     for (const thing of this.things) if (!thing.gone || thing.kind !== 'fish') this.thing(ctx, thing);
     const me = this.spot(this.distance, this.x);
     if (this.lives > 0 && (this.safe <= 0 || Math.sin(this.time * 30) > -0.3)) this.canoe(ctx, me.x, me.y);
+    for (const rival of this.api.rivals()) {
+      const { x, y } = this.spot(rival.pos[0]!, rival.pos[1]!);
+      rivalFace(ctx, rival, x, y, 15);
+    }
     this.particles.render(ctx);
     this.popups.render(ctx);
   }

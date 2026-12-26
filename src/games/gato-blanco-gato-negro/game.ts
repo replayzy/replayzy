@@ -17,7 +17,7 @@ export default defineGame({
   status: 'published',
   fullscreen: true,
   mobile: { supported: true, orientation: 'any' },
-  multiplayer: { mode: 'challenge', maxPlayers: 1 },
+  versus: true,
   howToPlay: [
     'Coloca un gato junto a otro blanco.',
     'Los blancos que queden encerrados se vuelven negros.',

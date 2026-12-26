@@ -17,7 +17,7 @@ export default defineGame({
   status: 'published',
   fullscreen: true,
   mobile: { supported: true, orientation: 'any' },
-  multiplayer: { mode: 'challenge', maxPlayers: 1 },
+  versus: true,
   howToPlay: [
     'Arrastra hacia atrás y suelta para golpear.',
     'Cuanto más tires, más fuerte sale.',

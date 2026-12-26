@@ -22,14 +22,18 @@ interface LoopOptions {
   canvasRef: RefObject<HTMLCanvasElement | null>;
   sceneRef: RefObject<Scene | null>;
   view: View;
+  /** Cambia con cada partida: así se ve antes de que empiece a moverse. */
+  drawKey: unknown;
   running: boolean;
   /** Velocidad del juego: 1 es la normal. */
   speed: number;
+  /** Segundos de partida jugados. */
+  clock: RefObject<number>;
   onFrame: () => void;
 }
 
 /** Tamaño del lienzo, bucle de paso fijo y puntero. */
-export function useCanvasLoop({ config, canvasRef, sceneRef, view, running, speed, onFrame }: LoopOptions) {
+export function useCanvasLoop({ config, canvasRef, sceneRef, view, drawKey, running, speed, clock, onFrame }: LoopOptions) {
   const scaleRef = useRef(1);
 
   useEffect(() => {
@@ -71,6 +75,7 @@ export function useCanvasLoop({ config, canvasRef, sceneRef, view, running, spee
         while (pending >= STEP) {
           sceneRef.current?.update(STEP);
           pending -= STEP;
+          clock.current += STEP;
         }
         draw();
         onFrame();
@@ -82,7 +87,7 @@ export function useCanvasLoop({ config, canvasRef, sceneRef, view, running, spee
       observer.disconnect();
       cancelAnimationFrame(frame);
     };
-  }, [config, canvasRef, sceneRef, view, running, speed, onFrame]);
+  }, [config, canvasRef, sceneRef, view, drawKey, running, speed, clock, onFrame]);
 
   useEffect(() => {
     const canvas = canvasRef.current;

@@ -1,5 +1,6 @@
 /** Sirve `dist/` como Render: archivo exacto y, si no existe, las reglas de `render.yaml`. */
 import { createServer, request as httpRequest } from 'node:http';
+import { connect } from 'node:net';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -53,4 +54,14 @@ createServer(async (request, response) => {
   } catch {
     response.writeHead(400).end();
   }
+}).on('upgrade', (request, socket, head) => {
+  // Salas en vivo: el WebSocket también va a la API.
+  const target = connect(8787, 'localhost', () => {
+    const headers = Object.entries(request.headers).map(([name, value]) => `${name}: ${value}`).join('\r\n');
+    target.write(`GET ${request.url} HTTP/1.1\r\n${headers}\r\n\r\n`);
+    target.write(head);
+    socket.pipe(target).pipe(socket);
+  });
+  target.on('error', () => socket.destroy());
+  socket.on('error', () => target.destroy());
 }).listen(port, () => console.log(`http://localhost:${port}`));

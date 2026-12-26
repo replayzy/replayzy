@@ -1,4 +1,4 @@
-import { at, BaseScene, between, circle, clamp, damp, ellipse, line, paint, poly } from '@/game-kit';
+import { at, BaseScene, between, circle, clamp, damp, ellipse, line, paint, poly, rivalFace } from '@/game-kit';
 import type { PointerInput, SceneApi, View } from '@/game-kit';
 
 const LAYERS = ['#f7c46c', '#e98a4b', '#3f8f6a', '#1f6350', '#123f38'] as const;
@@ -134,6 +134,10 @@ export class LianaScene extends BaseScene {
     this.camera = damp(this.camera, this.x - this.api.view.width * 0.34 + clamp(this.vx * 0.12, -40, 90), 5, dt);
   }
 
+  ghost() {
+    return [Math.round(this.x), Math.round(this.y)];
+  }
+
   protected draw(ctx: CanvasRenderingContext2D, { width, height }: View) {
     ctx.fillStyle = '#fbe0a0';
     ctx.fillRect(0, 0, width, height);
@@ -198,6 +202,7 @@ export class LianaScene extends BaseScene {
       ctx.arc(x + 30 + Math.sin(this.time + x) * 6, 252, 32, Math.PI * 1.15, Math.PI * 1.85);
       paint(ctx, '#2f8f8a', '#8fd3c4', 5);
     }
+    for (const rival of this.api.rivals()) rivalFace(ctx, rival, rival.pos[0]!, rival.pos[1]!, 16);
     this.particles.render(ctx);
     ctx.restore();
   }

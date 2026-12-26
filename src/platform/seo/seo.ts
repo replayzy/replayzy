@@ -10,6 +10,9 @@ export interface SeoData {
   index: boolean;
   type: 'website' | 'article';
   jsonLd?: object;
+  /** Carpeta con los iconos y el manifiesto. Cada juego tiene la suya y se instala aparte. */
+  app: string;
+  themeColor: string;
 }
 
 export const SITE_URL = __SITE_URL__;
@@ -30,6 +33,8 @@ const page = (path: string, title: string, description: string, extra: Partial<S
   image: DEFAULT_IMAGE,
   index: true,
   type: 'website',
+  app: '',
+  themeColor: '#17182c',
   ...extra,
 });
 
@@ -54,14 +59,16 @@ export function seoForPath(pathname: string): SeoData {
     const game = getGameBySlug(slug);
     if (game) {
       const category = CATEGORIES[game.category].name;
-      return page(path, `${game.title} — Juega gratis online | ${BRAND}`, `${game.tagline} ${game.description}`, {
+      return page(path, `${game.title} — Juega gratis, solo o con amigos | ${BRAND}`, `${game.tagline} ${game.description}`, {
         image: `/og/${game.slug}.jpg`,
         type: 'article',
+        app: `/apps/${game.slug}`,
+        themeColor: game.world.paper,
         jsonLd: {
           '@context': 'https://schema.org', '@type': 'VideoGame', name: game.title, description: game.description,
           url: absolute(path), image: absolute(`/og/${game.slug}.jpg`), genre: category, inLanguage: 'es',
           datePublished: game.publishedAt, applicationCategory: 'Game', operatingSystem: 'Navegador web',
-          gamePlatform: ['Navegador web', ...(game.mobile.supported ? ['Móvil'] : [])], playMode: 'SinglePlayer',
+          gamePlatform: ['Navegador web', ...(game.mobile.supported ? ['Móvil'] : [])], playMode: ['SinglePlayer', 'MultiPlayer'],
           offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
           publisher: { '@type': 'Organization', name: BRAND, url: absolute('/') },
         },
@@ -89,7 +96,12 @@ type Tag = { tag: 'meta' | 'link'; attrs: Record<string, string> };
 
 function tagsFor(seo: SeoData): Tag[] {
   const meta = (key: 'name' | 'property', name: string, content: string): Tag => ({ tag: 'meta', attrs: { [key]: name, content } });
+  const link = (rel: string, href: string, extra: Record<string, string> = {}): Tag => ({ tag: 'link', attrs: { rel, href, ...extra } });
   return [
+    meta('name', 'theme-color', seo.themeColor),
+    seo.app ? link('icon', `${seo.app}/icon-192.png`, { type: 'image/png' }) : link('icon', '/favicon.svg', { type: 'image/svg+xml' }),
+    link('apple-touch-icon', `${seo.app}/icon-180.png`),
+    link('manifest', `${seo.app}/manifest.webmanifest`),
     meta('name', 'description', seo.description),
     meta('name', 'robots', seo.index ? 'index,follow,max-image-preview:large' : 'noindex,follow'),
     { tag: 'link', attrs: { rel: 'canonical', href: absolute(seo.path) } },

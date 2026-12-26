@@ -4,6 +4,17 @@ import type { LevelSet } from './types';
 export interface KitSave {
   stars: Record<string, number>;
   data: unknown;
+  /** Reto del día: el último jugado y los días seguidos. */
+  daily: DailySave | null;
+  awards: string[];
+}
+
+export interface DailySave {
+  day: number;
+  /** Mejor resultado de ese día, ya escrito para mostrarlo. */
+  mark: string;
+  value: number;
+  streak: number;
 }
 
 const isDict = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
@@ -15,7 +26,13 @@ export function readKitSave(raw: unknown): KitSave {
       if (typeof value === 'number' && value >= 0 && value <= 3) stars[level] = Math.floor(value);
     }
   }
-  return { stars, data: isDict(raw) ? raw.data : undefined };
+  const { data, daily, awards } = isDict(raw) ? raw : {};
+  return {
+    stars, data,
+    daily: isDict(daily) && typeof daily.day === 'number' && typeof daily.value === 'number' && typeof daily.streak === 'number' && typeof daily.mark === 'string'
+      ? { day: daily.day, value: daily.value, streak: daily.streak, mark: daily.mark } : null,
+    awards: Array.isArray(awards) ? [...new Set(awards.filter((id): id is string => typeof id === 'string'))] : [],
+  };
 }
 
 export const totalStars = (levels: LevelSet, save: KitSave) =>

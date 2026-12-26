@@ -10,7 +10,7 @@ import sharp from 'sharp';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const dist = join(root, 'dist');
-const { gameFolders, registryProblems, renderPage, SITE_URL, staticRoutes } = await import(
+const { gameFolders, gameManifest, registryProblems, renderPage, SITE_URL, staticRoutes } = await import(
   pathToFileURL(join(root, '.prerender/entry-prerender.js')).href
 );
 
@@ -63,12 +63,18 @@ if (cloudflare) {
 }
 
 const OG = { width: 1200, height: 630 };
-for (const { slug, path } of gameFolders) {
+/** Recorte cuadrado de la portada, donde está el personaje. */
+const ICON = { left: 640, top: 0, size: 720 };
+await Promise.all(gameFolders.map(async ({ slug, path }) => {
   const folder = join(root, path);
   const cover = (await readdir(folder)).find((file) => /^cover\.(svg|webp|png|jpe?g|avif)$/.test(file));
   const image = await sharp(join(folder, cover), { density: 144 }).resize({ ...OG, fit: 'cover' }).jpeg({ quality: 84 }).toBuffer();
   await write(`og/${slug}.jpg`, image);
-}
+  const square = await sharp(join(folder, cover), { density: 144 }).resize({ width: 1280, height: 720, fit: 'cover' })
+    .extract({ left: Math.min(ICON.left, 1280 - ICON.size), top: ICON.top, width: ICON.size, height: ICON.size }).png().toBuffer();
+  for (const size of [180, 192, 512]) await write(`apps/${slug}/icon-${size}.png`, await sharp(square).resize(size).png({ palette: true }).toBuffer());
+  await write(`apps/${slug}/manifest.webmanifest`, JSON.stringify(gameManifest(slug)));
+}));
 
 await rm(join(root, '.prerender'), { recursive: true, force: true });
 console.log(`Prerender: ${routes.length} páginas, ${gameFolders.length} imágenes sociales, sitio ${SITE_URL}`);

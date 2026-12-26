@@ -3,6 +3,8 @@ export interface Config {
   port: number;
   /** Dirección pública de la web, la que ve el navegador. */
   siteUrl: string;
+  /** Webs desde las que se puede entrar en una sala: la principal y las de PARTY_ORIGINS. */
+  origins: string[];
   redis: { url: string; token: string } | null;
   google: { clientId: string; clientSecret: string } | null;
   /** Entrar sin Google, solo para desarrollar en local. */
@@ -27,6 +29,7 @@ export function readConfig(env: Record<string, string | undefined>): Config {
   return {
     port: Number(env.PORT) || 8787,
     siteUrl,
+    origins: [siteUrl, ...(env.PARTY_ORIGINS ?? '').split(',').map((origin) => origin.trim()).filter(Boolean)],
     redis: redis && { url: redis[0].replace(/\/+$/, ''), token: redis[1] },
     google: google && { clientId: google[0], clientSecret: google[1] },
     devLogin: env.DEV_LOGIN === '1',

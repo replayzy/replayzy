@@ -1,4 +1,4 @@
-import { at, BaseScene, circle, damp, ellipse, line, paint, roundRect, TAU, text } from '@/game-kit';
+import { at, BaseScene, circle, damp, ellipse, line, paint, rivalFace, roundRect, TAU, text } from '@/game-kit';
 import type { PointerInput, SceneApi, View } from '@/game-kit';
 import { LEVELS } from './levels';
 
@@ -140,6 +140,10 @@ export class GranPremioCaracolScene extends BaseScene {
     return [{ label: 'Puesto', value: `${place}.º`, hot: place === 1 }, { label: 'Quedan', value: `${Math.max(0, Math.ceil((this.level.length - me.x) / 10))} cm` }];
   }
 
+  ghost() {
+    return [Math.round(this.snails[0]!.x)];
+  }
+
   protected draw(ctx: CanvasRenderingContext2D, { width, height, top }: View) {
     ctx.fillStyle = '#bfe3e6';
     ctx.fillRect(0, 0, width, height);
@@ -193,6 +197,7 @@ export class GranPremioCaracolScene extends BaseScene {
       circle(ctx, width / 2, track.top + track.height / 2, 54, CREAM);
       text(ctx, String(n), width / 2, track.top + track.height / 2 + 4, 72, INK);
     }
+    for (const rival of this.api.rivals()) rivalFace(ctx, rival, ox + rival.pos[0]! * scale, track.top + lane * 3.9, 14);
     this.particles.render(ctx);
   }
 

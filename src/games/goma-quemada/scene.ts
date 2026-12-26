@@ -1,4 +1,4 @@
-import { circle, clamp, damp, glow, Particles, Popups, roundRect, Shake, TAU } from '@/game-kit';
+import { circle, clamp, damp, glow, Particles, Popups, rivalFace, roundRect, Shake, TAU } from '@/game-kit';
 import type { Scene, SceneApi, View } from '@/game-kit';
 import { formatTime } from '@/platform/registry/score';
 import { LAPS, RaceSim } from './sim';
@@ -21,7 +21,7 @@ export class RaceScene implements Scene {
   private readonly sim: RaceSim;
   private readonly scenery: Scenery;
   private readonly ghosts: Record<string, Ghost>;
-  private readonly ghost: Ghost | undefined;
+  private readonly record: Ghost | undefined;
   private readonly recorder = new GhostRecorder();
   private readonly particles = new Particles();
   private readonly popups = new Popups();
@@ -39,7 +39,7 @@ export class RaceScene implements Scene {
     this.sim = new RaceSim(this.track);
     this.scenery = buildScenery(this.track);
     this.ghosts = readGhosts(api.readData());
-    this.ghost = this.ghosts[this.track.id];
+    this.record = this.ghosts[this.track.id];
     this.shake = new Shake(!api.reducedMotion);
     this.camera = { x: this.sim.state.x, y: this.sim.state.y };
   }
@@ -112,7 +112,7 @@ export class RaceScene implements Scene {
 
   private finish() {
     const { time, laps } = this.sim.state;
-    if (!this.ghost || time < this.ghost.time) {
+    if (!this.record || time < this.record.time) {
       this.api.writeData({ ...this.ghosts, [this.track.id]: { time: Math.round(time * 100) / 100, samples: this.recorder.samples } });
     }
     const [gold, silver, bronze] = this.track.medals;
@@ -141,6 +141,10 @@ export class RaceScene implements Scene {
     ];
   }
 
+  ghost() {
+    return [Math.round(this.sim.state.x), Math.round(this.sim.state.y), Math.round(this.sim.state.heading * 100) / 100];
+  }
+
   render(ctx: CanvasRenderingContext2D, view: View) {
     const { track, camera, zoom } = this;
     ctx.fillStyle = track.look.ground;
@@ -161,11 +165,17 @@ export class RaceScene implements Scene {
     ctx.fillStyle = 'rgba(8,8,14,.4)';
     for (const skid of this.skids) ctx.fillRect(skid.x - 3, skid.y - 3, 6, 6);
     this.particles.render(ctx);
-    if (this.ghost) {
-      const at = ghostAt(this.ghost, this.sim.state.time);
+    if (this.record) {
+      const at = ghostAt(this.record, this.sim.state.time);
       ctx.globalAlpha = 0.4;
       this.renderCar(ctx, at.x, at.y, at.heading, CREAM);
       ctx.globalAlpha = 1;
+    }
+    for (const { name, color, pos: [x = 0, y = 0, heading = 0] } of this.api.rivals()) {
+      ctx.globalAlpha = 0.6;
+      this.renderCar(ctx, x, y, heading, color);
+      ctx.globalAlpha = 1;
+      rivalFace(ctx, { name, color }, x, y - 34, 11);
     }
     const car = this.sim.state;
     this.renderCar(ctx, car.x, car.y, car.heading, RED);
@@ -333,8 +343,8 @@ export class RaceScene implements Scene {
     ctx.strokeStyle = CREAM;
     ctx.lineWidth = 5;
     ctx.stroke();
-    if (this.ghost) {
-      const at = ghostAt(this.ghost, this.sim.state.time);
+    if (this.record) {
+      const at = ghostAt(this.record, this.sim.state.time);
       circle(ctx, ...place(at.x, at.y), 4, '#8d8468');
     }
     circle(ctx, ...place(this.sim.state.x, this.sim.state.y), 7, RED);

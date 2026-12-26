@@ -17,7 +17,6 @@ export default defineGame({
   status: 'published',
   fullscreen: true,
   mobile: { supported: true, orientation: 'any' },
-  multiplayer: { mode: 'challenge', maxPlayers: 1 },
   howToPlay: [
     'Cada salto cambia el mundo: ahora azul, ahora rojo.',
     'Solo puedes pisar los bloques del color que toca.',

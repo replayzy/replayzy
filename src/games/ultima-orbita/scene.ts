@@ -98,6 +98,10 @@ export class OrbitScene implements Scene {
     });
   }
 
+  live() {
+    return this.sim.state.score;
+  }
+
   hud() {
     const { score, streak } = this.sim.state;
     const { target, best } = this.api;

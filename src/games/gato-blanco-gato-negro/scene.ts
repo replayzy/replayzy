@@ -49,8 +49,10 @@ export class GatoBlancoGatoNegroScene extends BaseScene {
   }
 
   private tryPlay(cell: number) {
-    if (this.turn !== 1 || this.flipping.size > 0) return;
-    if (this.options.includes(cell)) this.place(cell);
+    if (!this.mine(this.turn) || this.flipping.size > 0) return;
+    if (this.options.includes(cell)) {
+      if (!this.sendMove(cell)) this.place(cell);
+    }
     else if (this.board[cell] === 0) this.api.play('hit', 1.5);
   }
 
@@ -72,7 +74,7 @@ export class GatoBlancoGatoNegroScene extends BaseScene {
     if (this.options.length > 0) return;
     this.turn = side;
     this.options = moves(this.board, this.size, side);
-    if (this.options.length > 0) this.note = { text: side === 1 ? 'El blanco pasa' : 'No puedes mover: pasas', t: 1.6 };
+    if (this.options.length > 0) this.note = { text: this.api.versus ? `${this.api.versus.names[other(side)]} no puede mover: pasa` : side === 1 ? 'El blanco pasa' : 'No puedes mover: pasas', t: 1.6 };
     else this.finish();
   }
 
@@ -80,13 +82,20 @@ export class GatoBlancoGatoNegroScene extends BaseScene {
     const [mine, yours] = [count(this.board, 1), count(this.board, 2)];
     const lead = mine - yours;
     const stats = [{ label: 'Negros', value: String(mine) }, { label: 'Blancos', value: String(yours) }];
-    if (lead > 0) this.end('La noche es tuya', { delay: 1.6, outcome: 'won', stars: lead >= this.board.length * 0.3 ? 3 : lead >= this.board.length * 0.12 ? 2 : 1, stats });
+    if (this.api.versus) this.end(lead ? 'Fin' : 'Empate', { delay: 1.8, winner: lead > 0 ? 1 : lead < 0 ? 2 : 0 });
+    else if (lead > 0) this.end('La noche es tuya', { delay: 1.6, outcome: 'won', stars: lead >= this.board.length * 0.3 ? 3 : lead >= this.board.length * 0.12 ? 2 : 1, stats });
     else if (lead === 0) this.end('Todos los gatos son pardos', { delay: 1.6, outcome: 'won', stars: 1, detail: 'Empate exacto.', stats });
     else this.end('Mañana será otro día', { delay: 1.6, outcome: 'lost', stars: 0, detail: 'Una esquina no se puede voltear nunca. Ve a por ellas.', stats });
   }
 
   protected step(dt: number) {
-    if (this.turn !== 2 || this.flipping.size > 0) return;
+    if (this.flipping.size > 0) return;
+    if (this.api.versus) {
+      const cell = this.nextMove();
+      if (typeof cell === 'number' && this.options.includes(cell)) this.place(cell);
+      return;
+    }
+    if (this.turn !== 2) return;
     this.wait -= dt;
     if (this.wait <= 0) this.place(choose(this.board, this.size, this.level.depth, this.level.slip, this.rng));
   }
@@ -101,6 +110,7 @@ export class GatoBlancoGatoNegroScene extends BaseScene {
   }
 
   override hud() {
+    if (this.api.versus) return this.versusHud(this.turn, (side) => String(count(this.board, side)));
     return [{ label: 'Negros', value: String(count(this.board, 1)), hot: this.turn === 1 && !this.over }, { label: 'Blancos', value: String(count(this.board, 2)), hot: this.turn === 2 && !this.over }];
   }
 
@@ -127,7 +137,7 @@ export class GatoBlancoGatoNegroScene extends BaseScene {
         ctx.strokeRect(x + 5, y + 5, cell - 10, cell - 10);
       }
     }
-    if (this.turn === 1 && this.flipping.size === 0 && !this.over) for (const i of this.options) {
+    if (this.mine(this.turn) && this.flipping.size === 0 && !this.over) for (const i of this.options) {
       const { x, y } = center(i % this.size, Math.floor(i / this.size));
       const r = cell * (0.13 + Math.sin(this.time * 4) * 0.015);
       paw(ctx, x, y, r);

@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, LayoutGrid, RotateCcw, Share2 } from 'lucide-react';
+import { ArrowRight, CalendarDays, LayoutGrid, RotateCcw, Share2, Trophy } from 'lucide-react';
 import type { GameEntry } from '@/platform/registry/types';
 import type { GameSession, ShareOutcome, SubmitOutcome } from '@/platform/session/types';
 import { formatScore } from '@/platform/registry/score';
+import type { Award } from './awards';
+import type { DailySave } from './progress';
 import type { GameResult } from './types';
 
 export interface FinishedRun {
@@ -10,7 +12,11 @@ export interface FinishedRun {
   /** Puntuación enviada a la plataforma y su efecto. `null` si no puntúa (derrota en un nivel). */
   score: number | null;
   submitted: SubmitOutcome | null;
-  board: string | undefined;
+  board: string;
+  /** Logros recién conseguidos. */
+  awards: Award[];
+  /** Solo en el reto del día. */
+  daily: DailySave | null;
 }
 
 interface Props {
@@ -30,7 +36,7 @@ const SHARE_MESSAGE: Record<ShareOutcome, string> = {
 };
 
 export function ResultScreen({ game, session, run, onReplay, onNext, onMenu }: Props) {
-  const { result, score, submitted, board } = run;
+  const { result, score, submitted, board, awards, daily } = run;
   const [message, setMessage] = useState('');
   const main = useRef<HTMLButtonElement>(null);
   const { challenge } = session;
@@ -44,7 +50,8 @@ export function ResultScreen({ game, session, run, onReplay, onNext, onMenu }: P
   return (
     <div className="kit-screen kit-result" data-outcome={result.outcome}>
       <div className="kit-panel" role="status">
-        {submitted?.isRecord && <p className="tag kit-record">{submitted.previousBest === null ? 'Primera marca' : 'Nuevo récord'}</p>}
+        {daily && <p className="tag kit-record"><CalendarDays aria-hidden size={16} /> Reto del día{daily.streak > 1 && ` · ${daily.streak} días seguidos`}</p>}
+        {!daily && submitted?.isRecord && <p className="tag kit-record">{submitted.previousBest === null ? 'Primera marca' : 'Nuevo récord'}</p>}
         <h2 className="kit-title">{result.headline}</h2>
         {result.stars !== undefined && (
           <p className="kit-stars" role="img" aria-label={`${result.stars} de 3 estrellas`}>
@@ -52,6 +59,9 @@ export function ResultScreen({ game, session, run, onReplay, onNext, onMenu }: P
           </p>
         )}
         {result.stars === undefined && score !== null && <p className="kit-score">{formatScore(score, game.score.format)}</p>}
+        {awards.map(({ id, name }) => (
+          <p key={id} className="kit-award"><Trophy aria-hidden size={20} /> <span>Logro: <strong>{name}</strong></span></p>
+        ))}
         {result.detail && <p className="kit-lead">{result.detail}</p>}
         {challenge && submitted?.challengeBeaten !== null && submitted && (
           <p className="kit-challenge" data-beaten={submitted.challengeBeaten || undefined}>

@@ -1,4 +1,4 @@
-import { at, BaseScene, between, circle, clamp, damp, ellipse, line, paint, poly } from '@/game-kit';
+import { at, BaseScene, between, circle, clamp, damp, ellipse, line, paint, poly, rivalFace } from '@/game-kit';
 import type { PointerInput, SceneApi, View } from '@/game-kit';
 
 const INK = '#1d1026';
@@ -141,6 +141,10 @@ export class GatoDeAzoteaScene extends BaseScene {
     this.camera = damp(this.camera, clamp(this.y, -170, 120) * 0.55, 4, dt);
   }
 
+  ghost() {
+    return [Math.round(this.x), Math.round(this.y)];
+  }
+
   protected draw(ctx: CanvasRenderingContext2D, { width, height }: View) {
     SKY.toReversed().forEach((color, i) => {
       ctx.fillStyle = color;
@@ -189,6 +193,7 @@ export class GatoDeAzoteaScene extends BaseScene {
       });
     }
     this.cat(ctx);
+    for (const rival of this.api.rivals()) rivalFace(ctx, rival, rival.pos[0]!, rival.pos[1]! - 26, 15);
     this.particles.render(ctx);
     ctx.restore();
     if (this.x < 700) {

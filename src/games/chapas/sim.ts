@@ -18,7 +18,7 @@ export const moving = (bodies: readonly Body[]) => bodies.some((body) => body.vx
 export function stepField(bodies: Body[], dt: number): 1 | 2 | 'knock' | null {
   let knock = false;
   for (const body of bodies) {
-    const speed = Math.hypot(body.vx, body.vy);
+    const speed = Math.sqrt(body.vx * body.vx + body.vy * body.vy);
     if (speed === 0) continue;
     const next = Math.max(0, speed - FRICTION * dt * (body.team === 0 ? 0.8 : 1));
     body.vx *= next / speed;
@@ -43,7 +43,7 @@ export function stepField(bodies: Body[], dt: number): 1 | 2 | 'knock' | null {
   for (let i = 0; i < bodies.length; i++) for (let j = i + 1; j < bodies.length; j++) {
     const [a, b] = [bodies[i]!, bodies[j]!];
     const [dx, dy] = [b.x - a.x, b.y - a.y];
-    const d = Math.hypot(dx, dy);
+    const d = Math.sqrt(dx * dx + dy * dy);
     if (d >= a.r + b.r || d === 0) continue;
     const [nx, ny] = [dx / d, dy / d];
     const total = a.mass + b.mass;

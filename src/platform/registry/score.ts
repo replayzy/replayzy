@@ -1,4 +1,4 @@
-import type { ScoreRules } from './types';
+import type { GameDefinition, ScoreRules } from './types';
 
 export const MAIN_BOARD = 'main';
 
@@ -26,4 +26,14 @@ export function formatScore(value: number, format: ScoreRules['format']): string
 export const isBetter = (value: number, than: number | null | undefined, order: ScoreRules['order']) =>
   than === null || than === undefined || (order === 'desc' ? value > than : value < than);
 
-export const boardName = (rules: ScoreRules, board: string) => rules.boards?.[board] ?? '';
+/** Cada variante de un juego tiene su propia tabla. */
+export const variantBoard = (variant: string) => `v-${variant}`;
+
+type Boards = Pick<GameDefinition, 'score' | 'variants'>;
+const boardVariant = ({ variants }: Boards, board: string) => variants?.find(({ id }) => variantBoard(id) === board);
+
+export const boardName = (game: Boards, board: string) =>
+  (Object.hasOwn(game.score.boards ?? {}, board) ? game.score.boards?.[board] : boardVariant(game, board)?.name) ?? '';
+
+export const isBoard = (game: Boards, board: string) =>
+  board === MAIN_BOARD ? !game.score.boards : boardName(game, board) !== '';

@@ -12,5 +12,18 @@ export const renderPage = (path: string) => ({
   body: renderToString(<StaticRouter location={path}><App /></StaticRouter>),
 });
 
-/** Carpeta de cada juego: de ahí sale su imagen para redes sociales. */
+/** Carpeta de cada juego: de ahí salen su imagen para redes y sus iconos. */
 export const gameFolders = games.map(({ slug, path }) => ({ slug, path }));
+
+/** Manifiesto propio: al instalar un juego se instala solo ese juego. */
+export const gameManifest = (slug: string) => {
+  const game = games.find((item) => item.slug === slug)!;
+  const { orientation } = game.mobile;
+  return {
+    id: `/games/${slug}`, name: game.title, short_name: game.title, description: game.tagline, lang: 'es',
+    start_url: `/games/${slug}`, scope: `/games/${slug}`, display: 'fullscreen', display_override: ['fullscreen', 'standalone'],
+    ...(orientation === 'any' ? {} : { orientation }),
+    categories: ['games'], background_color: game.world.paper, theme_color: game.world.paper,
+    icons: [192, 512].map((size) => ({ src: `/apps/${slug}/icon-${size}.png`, sizes: `${size}x${size}`, type: 'image/png', purpose: 'any maskable' })),
+  };
+};

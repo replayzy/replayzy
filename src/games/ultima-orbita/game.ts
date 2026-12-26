@@ -17,7 +17,6 @@ export default defineGame({
   status: 'published',
   fullscreen: true,
   mobile: { supported: true, orientation: 'any' },
-  multiplayer: { mode: 'challenge', maxPlayers: 1 },
   howToPlay: [
     'Das vueltas a un planeta. Los puntitos dicen hacia dónde saldrás.',
     'Toca para saltar al siguiente.',

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { ComponentType } from 'react';
-import { Maximize, Minimize } from 'lucide-react';
+import { Link } from 'react-router';
+import { LayoutGrid, Maximize, Minimize } from 'lucide-react';
 import type { GameEntry, GameProps } from '@/platform/registry/types';
 import type { Challenge } from '@/platform/challenge/challenge';
 import { useGameSession } from '@/platform/session/useGameSession';
@@ -21,11 +22,12 @@ function gameComponent(game: GameEntry): ComponentType<GameProps> {
 interface LoadedGameProps {
   game: GameEntry;
   challenge: Challenge | null;
+  invite: string | null;
   onStart: () => void;
 }
 
-function LoadedGame({ game, challenge, onStart }: LoadedGameProps) {
-  const session = useGameSession(game, challenge, onStart);
+function LoadedGame({ game, challenge, invite, onStart }: LoadedGameProps) {
+  const session = useGameSession(game, challenge, invite, onStart);
   const Component = gameComponent(game);
   // oxlint-disable-next-line react/static-components -- el componente está memorizado fuera del render
   return <Component game={game} session={session} />;
@@ -42,7 +44,14 @@ const noop = () => () => {};
 /** `false` en el HTML prerenderizado y en la primera pasada; los juegos solo existen en el navegador. */
 const useIsClient = () => useSyncExternalStore(noop, () => true, () => false);
 
-export function GameStage({ game, challenge }: { game: GameEntry; challenge: Challenge | null }) {
+interface StageProps {
+  game: GameEntry;
+  challenge: Challenge | null;
+  /** Código de sala de una invitación. */
+  invite: string | null;
+}
+
+export function GameStage({ game, challenge, invite }: StageProps) {
   const stage = useRef<HTMLDivElement>(null);
   const isClient = useIsClient();
   const [native, setNative] = useState(false);
@@ -83,9 +92,10 @@ export function GameStage({ game, challenge }: { game: GameEntry; challenge: Cha
     <div ref={stage} className="stage" data-game={game.slug} style={worldStyle(game)} data-expanded={expanded || undefined}>
       <ErrorBoundary message="Este juego no ha podido cargarse. Puede que haya una versión nueva: recarga la página.">
         <Suspense fallback={<Loading game={game} />}>
-          {isClient ? <LoadedGame key={game.id} game={game} challenge={challenge} onStart={immerse} /> : <Loading game={game} />}
+          {isClient ? <LoadedGame key={game.id} game={game} challenge={challenge} invite={invite} onStart={immerse} /> : <Loading game={game} />}
         </Suspense>
       </ErrorBoundary>
+      <Link className="stage__home" to="/games" aria-label="Más juegos de Replayzy"><LayoutGrid aria-hidden size={18} /> <span>Más juegos</span></Link>
       {game.fullscreen && (
         <button type="button" className="kit-hud__button stage__fullscreen" aria-label={full ? 'Salir de pantalla completa' : 'Pantalla completa'} onClick={(event) => { event.currentTarget.blur(); void toggle(); }}>
           {full ? <Minimize aria-hidden size={20} /> : <Maximize aria-hidden size={20} />}

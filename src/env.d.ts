@@ -6,4 +6,6 @@ interface ImportMetaEnv {
   readonly VITE_ACCOUNTS?: string;
   /** Correo público para dudas de privacidad. */
   readonly VITE_CONTACT_EMAIL?: string;
+  /** Otro servidor de salas (`wss://...`). */
+  readonly VITE_PARTY_URL?: string;
 }

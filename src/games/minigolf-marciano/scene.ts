@@ -1,5 +1,5 @@
 import { at, BaseScene, circle, clamp, damp, ellipse, line, paint, poly, roundRect, TAU } from '@/game-kit';
-import type { PointerInput, SceneApi, View } from '@/game-kit';
+import type { PointerInput, SceneApi, Side, View } from '@/game-kit';
 import { LEVELS } from './levels';
 import type { Hole } from './levels';
 import { BALL, CUP, FIELD, MAX_SPEED, moveBall } from './sim';
@@ -14,10 +14,11 @@ const MUSTARD = '#e8b13c';
 /** Arrastra hacia atrás y suelta, como un tirachinas. */
 export class MinigolfMarcianoScene extends BaseScene {
   private readonly hole: Hole;
-  private readonly ball: Ball;
+  /** En un duelo hay dos bolas y se tira por turnos. A solas solo se usa la primera. */
+  private readonly balls: Record<Side, Ball & { strokes: number; done: boolean }>;
+  private turn: Side = 1;
   private moving = false;
   private slow = 0;
-  private strokes = 0;
   private pull: { x: number; y: number; dx: number; dy: number } | null = null;
   private sink = 0;
   private trail: { x: number; y: number }[] = [];
@@ -25,7 +26,13 @@ export class MinigolfMarcianoScene extends BaseScene {
   constructor(api: SceneApi) {
     super(api);
     this.hole = LEVELS.find((item) => item.id === api.level) ?? LEVELS[0]!;
-    this.ball = { x: this.hole.start[0], y: this.hole.start[1], vx: 0, vy: 0 };
+    const [x, y] = this.hole.start;
+    const ball = () => ({ x, y, vx: 0, vy: 0, strokes: 0, done: false });
+    this.balls = { 1: ball(), 2: ball() };
+  }
+
+  private get ball() {
+    return this.balls[this.turn];
   }
 
   private field() {
@@ -38,7 +45,7 @@ export class MinigolfMarcianoScene extends BaseScene {
   }
 
   protected pointer({ type, x, y }: PointerInput) {
-    if (type === 'down' && !this.moving) this.pull = { x, y, dx: 0, dy: 0 };
+    if (type === 'down' && !this.moving && this.mine(this.turn)) this.pull = { x, y, dx: 0, dy: 0 };
     else if (type === 'move' && this.pull) {
       this.pull.dx = this.pull.x - x;
       this.pull.dy = this.pull.y - y;
@@ -58,17 +65,27 @@ export class MinigolfMarcianoScene extends BaseScene {
     const [vx, vy] = [Math.cos(angle) * force * MAX_SPEED, Math.sin(angle) * force * MAX_SPEED];
     // Del lienzo al campo, que en vertical está girado.
     const { tall } = this.field();
-    this.ball.vx = tall ? -vy : vx;
-    this.ball.vy = tall ? vx : vy;
+    const move: [number, number] = tall ? [-vy, vx] : [vx, vy];
+    if (!this.sendMove(move)) this.launch(...move);
+  }
+
+  private launch(vx: number, vy: number) {
+    Object.assign(this.ball, { vx, vy });
     this.moving = true;
     this.slow = 0;
-    this.strokes += 1;
+    this.ball.strokes += 1;
     this.trail = [];
-    this.api.play('bounce', 0.8 + force * 0.6);
+    this.api.play('bounce', 0.8 + (Math.hypot(vx, vy) / MAX_SPEED) * 0.6);
   }
 
   protected step(dt: number) {
-    if (!this.moving) return;
+    if (!this.moving) {
+      const move = this.api.versus && this.nextMove();
+      if (!Array.isArray(move)) return;
+      const [vx, vy] = move.map(Number) as [number, number];
+      if (Math.sqrt(vx * vx + vy * vy) <= MAX_SPEED * 1.01) this.launch(vx, vy);
+      return;
+    }
     const event = moveBall(this.ball, this.hole, dt);
     this.slow += dt;
     if (this.trail.length === 0 || Math.hypot(this.trail.at(-1)!.x - this.ball.x, this.trail.at(-1)!.y - this.ball.y) > 1.2) this.trail.push({ x: this.ball.x, y: this.ball.y });
@@ -77,7 +94,11 @@ export class MinigolfMarcianoScene extends BaseScene {
     if (event === 'stop' || this.slow > 12) {
       this.ball.vx = this.ball.vy = 0;
       this.moving = false;
-      if (this.strokes >= this.hole.par + 5) this.end('Se acabaron los golpes', { outcome: 'lost', stars: 0, detail: 'Prueba a rebotar en las paredes: a veces es el camino más corto.' });
+      const spent = this.ball.strokes >= this.hole.par + 5;
+      if (this.api.versus) {
+        if (spent) Object.assign(this.ball, { done: true, strokes: this.ball.strokes + 1 });
+        this.pass();
+      } else if (spent) this.end('Se acabaron los golpes', { outcome: 'lost', stars: 0, detail: 'Prueba a rebotar en las paredes: a veces es el camino más corto.' });
       return;
     }
     if (event !== 'cup') return;
@@ -86,9 +107,26 @@ export class MinigolfMarcianoScene extends BaseScene {
     const { x, y } = this.field().at(...this.hole.cup);
     this.particles.burst(x, y, { count: 26, color: [TEAL, PINK, MUSTARD, CREAM], speed: 260, size: 7 });
     this.api.play('coin');
-    const over = this.strokes - this.hole.par;
-    const name = this.strokes === 1 ? '¡Hoyo en uno!' : over < 0 ? '¡Bajo par!' : over === 0 ? '¡Par!' : 'Dentro';
-    this.end(name, { delay: 1.3, outcome: 'won', stars: over <= 0 ? 3 : over === 1 ? 2 : 1, stats: [{ label: 'Golpes', value: String(this.strokes) }, { label: 'Par', value: String(this.hole.par) }] });
+    if (this.api.versus) {
+      this.ball.done = true;
+      this.pass();
+      return;
+    }
+    const { strokes } = this.ball;
+    const over = strokes - this.hole.par;
+    const name = strokes === 1 ? '¡Hoyo en uno!' : over < 0 ? '¡Bajo par!' : over === 0 ? '¡Par!' : 'Dentro';
+    this.end(name, { delay: 1.3, outcome: 'won', stars: over <= 0 ? 3 : over === 1 ? 2 : 1, stats: [{ label: 'Golpes', value: String(strokes) }, { label: 'Par', value: String(this.hole.par) }] });
+  }
+
+  /** Turno del otro, si aún no ha metido la suya. */
+  private pass() {
+    const { 1: a, 2: b } = this.balls;
+    if (a.done && b.done) {
+      this.end('Hoyo terminado', { delay: 1.5, winner: a.strokes === b.strokes ? 0 : a.strokes < b.strokes ? 1 : 2 });
+      return;
+    }
+    const other = this.turn === 1 ? 2 : 1;
+    if (!this.balls[other].done) this.turn = other;
   }
 
   override update(dt: number) {
@@ -97,7 +135,8 @@ export class MinigolfMarcianoScene extends BaseScene {
   }
 
   override hud() {
-    return [{ label: 'Hoyo', value: this.api.level }, { label: 'Par', value: String(this.hole.par) }, { label: 'Golpes', value: String(this.strokes), hot: this.strokes > this.hole.par }];
+    if (this.api.versus) return this.versusHud(this.turn, (side) => `${this.balls[side].strokes}${this.balls[side].done ? ' ✓' : ''}`);
+    return [{ label: 'Hoyo', value: this.api.level }, { label: 'Par', value: String(this.hole.par) }, { label: 'Golpes', value: String(this.ball.strokes), hot: this.ball.strokes > this.hole.par }];
   }
 
   protected draw(ctx: CanvasRenderingContext2D, { width, height }: View) {
@@ -175,8 +214,17 @@ export class MinigolfMarcianoScene extends BaseScene {
       if (force > 0.05) for (let i = 1; i <= 9; i++) circle(ctx, b.x + Math.cos(angle) * i * force * 17, b.y + Math.sin(angle) * i * force * 17, 5.5 - i * 0.35, force > 0.8 ? MUSTARD : CREAM);
       line(ctx, [[b.x, b.y], [b.x - Math.cos(angle) * force * 60, b.y - Math.sin(angle) * force * 60]], INK, 6);
       circle(ctx, b.x - Math.cos(angle) * force * 60, b.y - Math.sin(angle) * force * 60, 10, INK);
-    } else if (!this.moving && !this.over) ellipse(ctx, b.x, b.y, 20 + Math.sin(this.time * 4) * 3, 20 + Math.sin(this.time * 4) * 3, null, CREAM, 3);
-    if (!this.over || this.sink > 0.75) {
+    } else if (!this.moving && !this.over && this.mine(this.turn)) ellipse(ctx, b.x, b.y, 20 + Math.sin(this.time * 4) * 3, 20 + Math.sin(this.time * 4) * 3, null, CREAM, 3);
+    if (this.api.versus) {
+      for (const side of [1, 2] as const) {
+        const ball = this.balls[side];
+        if (ball.done) continue;
+        const p = spot(ball.x, ball.y);
+        const r = Math.max(8, BALL * scale);
+        circle(ctx, p.x, p.y, r + 2, INK);
+        circle(ctx, p.x, p.y, r, side === 1 ? '#fff' : MUSTARD);
+      }
+    } else if (!this.over || this.sink > 0.75) {
       const r = Math.max(8, BALL * scale) * (this.over ? this.sink : 1);
       ellipse(ctx, b.x + 2, b.y + 4, r, r, 'rgba(28,43,51,.4)');
       circle(ctx, b.x, b.y, r + 2, INK);

@@ -17,7 +17,6 @@ export default defineGame({
   status: 'draft', // 'published' cuando esté listo
   fullscreen: true,
   mobile: { supported: true, orientation: 'any' },
-  multiplayer: { mode: 'challenge', maxPlayers: 1 },
   howToPlay: ['Toca los círculos antes de que desaparezcan.', 'Si fallas tres, se acabó.'],
   controls: {
     desktop: [{ input: 'Clic', action: 'Tocar un círculo' }],

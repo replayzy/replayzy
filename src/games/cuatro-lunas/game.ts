@@ -17,7 +17,7 @@ export default defineGame({
   status: 'published',
   fullscreen: true,
   mobile: { supported: true, orientation: 'any' },
-  multiplayer: { mode: 'challenge', maxPlayers: 1 },
+  versus: true,
   howToPlay: [
     'Elige una columna y suelta tu sol.',
     'Cuatro seguidos en cualquier dirección ganan.',

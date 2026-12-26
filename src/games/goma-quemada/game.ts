@@ -17,7 +17,6 @@ export default defineGame({
   status: 'published',
   fullscreen: true,
   mobile: { supported: true, orientation: 'any' },
-  multiplayer: { mode: 'challenge', maxPlayers: 1 },
   howToPlay: [
     'Gira para tomar las curvas. El coche acelera solo.',
     'Aguanta el giro y cargarás el turbo. Suéltalo y ¡a volar!',

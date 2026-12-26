@@ -11,13 +11,18 @@ import { FavoritesPage } from '@/pages/FavoritesPage';
 import { ProfilePage } from '@/pages/ProfilePage';
 import { PrivacyPage } from '@/pages/PrivacyPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
-import { applyHead, seoForPath } from '@/platform/seo/seo';
+import { applyHead, cleanPath, seoForPath } from '@/platform/seo/seo';
 import { useAccountLifecycle } from '@/platform/account/account';
+import { getGameBySlug } from '@/platform/registry/registry';
 import { usePlayer } from '@/platform/player/usePlayer';
 
 export function App() {
   const { pathname } = useLocation();
   const { motion } = usePlayer().settings;
+
+  // Cada juego es su propia web: sin la cabecera ni los menús de Replayzy.
+  const [, section, slug, ...rest] = cleanPath(pathname).split('/');
+  const standalone = section === 'games' && rest.length === 0 && getGameBySlug(slug) !== undefined;
 
   useAccountLifecycle();
   useEffect(() => {
@@ -25,13 +30,16 @@ export function App() {
     window.scrollTo(0, 0);
   }, [pathname]);
   useEffect(() => {
+    document.body.dataset.standalone = String(standalone);
+  }, [standalone]);
+  useEffect(() => {
     document.documentElement.dataset.motion = motion;
   }, [motion]);
 
   return (
     <>
       <a className="skip-link" href="#main">Saltar al contenido</a>
-      <Header />
+      {!standalone && <Header />}
       <main id="main" tabIndex={-1}>
         <ErrorBoundary key={pathname} message="Algo ha fallado al mostrar esta página.">
           <Routes>
@@ -47,8 +55,7 @@ export function App() {
           </Routes>
         </ErrorBoundary>
       </main>
-      <Footer />
-      <TabBar />
+      {!standalone && <><Footer /><TabBar /></>}
     </>
   );
 }
