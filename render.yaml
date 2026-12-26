@@ -13,7 +13,7 @@ services:
       # Cuentas y amigos: el navegador solo ve este dominio. Debe ser la primera regla.
       - type: rewrite
         source: /api/*
-        destination: https://replayzy-api.onrender.com/api/*
+        destination: https://replayzy-api-itex.onrender.com/api/*
       # Render solo busca index.html si la dirección acaba en barra: cada página lleva su regla.
       # El destino debe existir: si no, Render responde con una página vacía.
       - type: rewrite
@@ -105,7 +105,7 @@ services:
       - key: NODE_VERSION
         value: "22"
       - key: SITE_URL
-        value: https://replayzy-9vk1.onrender.com
+        value: https://replayzy-itex.onrender.com
       # Secretos: se escriben en el panel de Render, nunca aquí.
       - key: UPSTASH_REDIS_REST_URL
         sync: false

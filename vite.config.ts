@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
 // Render define RENDER_EXTERNAL_URL durante el build; con dominio propio, define SITE_URL.
-const siteUrl = (process.env.SITE_URL || process.env.RENDER_EXTERNAL_URL || 'https://replayzy.onrender.com').replace(/\/+$/, '');
+const siteUrl = (process.env.SITE_URL || process.env.RENDER_EXTERNAL_URL || 'https://replayzy-itex.onrender.com').replace(/\/+$/, '');
 
 export default defineConfig({
   plugins: [react()],
