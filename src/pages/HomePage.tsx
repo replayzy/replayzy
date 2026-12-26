@@ -1,16 +1,16 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { Link } from 'react-router';
-import { activeCategories, games, gamesInCategory, getGamesByIds, popularGames } from '@/platform/registry/registry';
-import { gameOfDay, useToday } from '@/platform/registry/daily';
+import { UsersRound } from 'lucide-react';
+import { activeCategories, getGamesByIds, popularGames } from '@/platform/registry/registry';
 import { usePlayer } from '@/platform/player/usePlayer';
-import { CategoryBar } from '@/components/Sidebar';
-import { GameCard } from '@/components/GameCard';
-import { GameRow } from '@/components/GameRow';
+import { CategoryIcon } from '@/components/CategoryIcon';
+import { GameTile } from '@/components/GameTile';
+import type { TileSize } from '@/components/GameTile';
 
-const MOSAIC = 12;
-const ONE_BUTTON = 'un botón';
-const together = [...popularGames().filter((game) => game.versus), ...popularGames().filter((game) => !game.versus)].slice(0, 10);
-const oneButton = popularGames().filter((game) => game.tags.includes(ONE_BUTTON));
+const RECENT = 6;
+const popular = popularGames();
+/** Los rehechos a fondo van en grande, el primero el que más. Entre los demás, uno de cada seis destaca para romper la cuadrícula; al final no, para que acabe recta. */
+const sizes = popular.map(({ flagship }, i): TileSize => (i === 0 ? 'l' : flagship || (i % 6 === 2 && i < popular.length - 9) ? 'm' : 's'));
 const shelves = activeCategories().toSorted((a, b) => b.count - a.count);
 
 const FAQ: { ask: string; answer: ReactNode }[] = [
@@ -22,27 +22,28 @@ const FAQ: { ask: string; answer: ReactNode }[] = [
 
 export function HomePage() {
   const { recents } = usePlayer();
-  const day = useToday();
-  const popular = popularGames();
-  const first = (day === null ? undefined : gameOfDay(games, day)) ?? popular[0];
-  const mosaic = popular.filter((game) => game !== first).slice(0, MOSAIC - 1);
-  const played = getGamesByIds(recents.map((item) => item.gameId));
+  const played = getGamesByIds(recents.map((item) => item.gameId)).slice(0, RECENT);
 
   return (
     <div className="home">
-      <CategoryBar />
-      <header className="home__intro">
-        <h1>Juegos gratis para jugar ahora</h1>
-        <p>Toca uno y empieza. Sin descargas ni registro.</p>
-      </header>
-      <ul className="mosaic">
-        {first && <li><GameCard game={first} tag="Juego del día" /></li>}
-        {mosaic.map((game) => <li key={game.id}><GameCard game={game} /></li>)}
+      <h1 className="visually-hidden">Juegos gratis para jugar ahora</h1>
+      {played.length > 0 && (
+        <section aria-labelledby="again" className="again">
+          <h2 id="again">Sigue jugando</h2>
+          <ul className="tiles">{played.map((game) => <GameTile key={game.id} game={game} eager />)}</ul>
+        </section>
+      )}
+      <ul className="tiles">
+        {popular.map((game, i) => <GameTile key={game.id} game={game} size={sizes[i]!} eager={i < 14} />)}
       </ul>
-      {played.length > 0 && <GameRow title="Sigue jugando" games={played} category />}
-      <GameRow title="Para jugar con amigos" games={together} more="/friends" category />
-      <GameRow title="Fáciles: con un solo botón" games={oneButton} more={`/games?q=${encodeURIComponent(ONE_BUTTON)}`} category />
-      {shelves.map(({ id, name }) => <GameRow key={id} title={name} games={gamesInCategory(id)} more={`/categories/${id}`} />)}
+      <nav aria-label="Categorías">
+        <ul className="topics">
+          {shelves.map(({ id, name, color, count }) => (
+            <li key={id}><Link to={`/categories/${id}`} style={{ '--accent': color } as CSSProperties}><CategoryIcon id={id} size={34} /><strong>{name}</strong><small>{count} juegos</small></Link></li>
+          ))}
+          <li><Link to="/friends" style={{ '--accent': 'var(--sun)' } as CSSProperties}><UsersRound aria-hidden size={34} /><strong>Con amigos</strong><small>Hasta 8 a la vez</small></Link></li>
+        </ul>
+      </nav>
 
       <section className="faq" aria-labelledby="faq">
         <h2 id="faq">¿Primera vez en Replayzy?</h2>

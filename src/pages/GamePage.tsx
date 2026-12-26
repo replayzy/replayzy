@@ -9,13 +9,14 @@ import { parseChallenge } from '@/platform/challenge/challenge';
 import { shareLink } from '@/platform/share';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { FavoriteButton } from '@/components/FavoriteButton';
-import { GameGrid } from '@/components/GameGrid';
+import { GameTile } from '@/components/GameTile';
 import { GameStage } from '@/components/GameStage';
 import { InstallButton } from '@/components/InstallButton';
 import { PlayerRecords } from '@/components/PlayerRecords';
 import { NotFoundPage } from './NotFoundPage';
 
-const MORE = 14;
+/** Los que caben al lado del juego; el resto va debajo. */
+const BESIDE = 21;
 
 /** El juego en grande, lo imprescindible debajo y otros juegos al lado. */
 export function GamePage() {
@@ -28,6 +29,8 @@ export function GamePage() {
   const [invite] = useState(() => params.get('sala'));
   if (!game) return <NotFoundPage />;
 
+  const others = relatedGames(games, game, games.length);
+  const [near, rest] = [others.slice(0, BESIDE), others.slice(BESIDE)];
   const category = CATEGORIES[game.category];
   const share = async () => {
     const result = await shareLink(`/games/${game.slug}`, `${game.title}: ${game.tagline}`, game.title);
@@ -79,8 +82,9 @@ export function GamePage() {
       </div>
       <aside className="game-page__more" aria-labelledby="more">
         <h2 id="more">Más juegos</h2>
-        <GameGrid games={relatedGames(games, game, MORE)} category={false} />
+        <ul className="tiles">{near.map((item, i) => <GameTile key={item.id} game={item} size={i % 5 === 0 && i < 16 ? 'm' : 's'} />)}</ul>
       </aside>
+      <ul className="tiles game-page__rest" aria-label="Todavía más juegos">{rest.map((item, i) => <GameTile key={item.id} game={item} size={i % 9 === 4 && i < rest.length - 9 ? 'm' : 's'} />)}</ul>
     </div>
   );
 }

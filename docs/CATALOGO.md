@@ -4,7 +4,7 @@ Cada juego tiene una mecánica, una época gráfica y una letra que no repite ni
 
 | Juego | Mecánica | Mundo |
 | --- | --- | --- |
-| Goma Quemada | Carreras con derrape | Cartel de rally |
+| Goma Quemada | Carreras con derrape y objetos | Rally de juguete en 3D |
 | Última Órbita | Saltar de planeta en planeta | Póster espacial de los 70 |
 | Paso Doble | Plataformas de dos colores | Serigrafía a dos tintas |
 | Botarín | Dibujar camas elásticas | Cuaderno de cuadros |
@@ -36,21 +36,21 @@ Cada juego tiene una mecánica, una época gráfica y una letra que no repite ni
 | Gato Blanco, Gato Negro | Voltear fichas contra la máquina | Blanco y negro absoluto |
 | Taquería | Montar pedidos con prisa | Papel picado |
 | Gallina Bala | Lanzar lo más lejos posible | Cartel de circo |
-| Minigolf Marciano | Golf en pocos golpes | Revista de ciencia ficción |
+| Minigolf Marciano | Golf por tres planetas | Ciencia ficción de los 50 en 3D |
 | Liana | Balancearse | Selva de papel recortado |
 | Volcán | Pinball | Bar tiki |
 | Chapas | Fútbol por turnos | Mesa de bar |
 | Alunizaje | Aterrizar con poco combustible | Monitor de fósforo |
-| Gato de Azotea | Correr y saltar | Siluetas al atardecer |
+| Gato de Azotea | Correr por tres carriles | Azoteas en 3D, del atardecer a la nieve |
 | Hondo | Submarino en cuevas | Bioluminiscencia |
 | Cabeza Abajo | Invertir la gravedad | Mansión de murciélagos |
 | Tren de la Tarde | El tren que crece | Cartel de ferrocarril |
 | Rompehielos | Pala, bola y bloques | Ártico |
-| Cruza, Pato | Cruzar calles y ríos | Señales de tráfico |
+| Cruza, Pato | Cruzar calles, vías y ríos | Bloques en 3D y señales de tráfico |
 | Lluvia de Croquetas | Atrapar lo que cae | Tebeo |
 | La Gran Pesca | Bajar esquivando, subir pescando | Tatuaje marinero |
 | ¡Buuu! | Laberinto | Cine de terror mudo |
 | Fábrica de Chicles | Disparar y juntar colores | Máquina de bolas |
 | Huerto Asediado | Defender disparando | Sobres de semillas |
-| Noche de Calabazas | Sobrevivir mejorando | Recortes de Halloween |
+| Noche de Calabazas | Sobrevivir combinando armas | Pueblo de Halloween en 3D |
 | Mosquito | Esquivar manotazos | Periódico antiguo |

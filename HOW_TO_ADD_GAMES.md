@@ -36,7 +36,7 @@ Dentro de la carpeta del juego, por ejemplo `src/games/mi-juego/assets/nave.webp
 import shipUrl from './assets/nave.webp';
 ```
 
-- Portada en proporción **16:10**. El protagonista, a la derecha, y la izquierda tranquila: ahí van el logotipo y los botones. No pongas el título dentro de la imagen.
+- Portada en proporción **16:10**. El protagonista, a la derecha, y la izquierda tranquila: ahí van el logotipo y los botones. No pongas el título ni otro texto dentro de la imagen. En la web se recorta en cuadrado por la derecha y se ve desde muy pequeña: un solo protagonista, grande.
 - Usa solo material propio o con licencia que lo permita. Nada de marcas o personajes ajenos.
 - Para sonidos cortos, usa `api.play('coin')`: se generan por código, sin archivos.
 
@@ -85,11 +85,13 @@ export class GameScene implements Scene {
 
 `BaseScene` ya trae el reloj (`time`), los puntos, las partículas, la sacudida y el final (`end`). Tú escribes `step` (mover) y `draw` (dibujar). Para tableros, `fitBoard` calcula el tamaño de la casilla y qué casilla se ha tocado.
 
-### Party, modos y logros
+### Party, tienda, 3D y logros
 
 La Party funciona sin tocar nada: todos reciben la misma semilla y se comparan las marcas. Por eso no uses `Math.random()`, solo `this.rng`. Lo demás es opcional, y es lo que hace que un juego se sienta completo:
 
-- **Modos propios.** En `game.ts`, `variants: [{ id, name, hint }]`. En la escena, `this.mode('id')` dice si se está jugando a ese. Con `speed` y `limit` (segundos) hay modos sin escribir código. Cada uno tiene su récord. No cambies el `id` después de publicar.
+- **Tienda, mejoras y misiones.** Un `bag.ts` con un `BagConfig` (moneda, aspectos, mejoras y misiones) y `bag: BAG` en `index.tsx`. En la escena: `api.skin`, `api.upgrade('id')`, y al acabar `coins` y `counts` en el resultado. En Party y en el reto del día las mejoras valen 0, para que sea justo. No cambies los `id` después de publicar.
+- **3D.** `stage: createStage` en `index.tsx` y un `world` en la escena (`src/game-kit/three/`): modelos hechos con piezas de colores, copias en una sola llamada con `Batch`, chispas y cámara. `showcase` pone una escena viva detrás del menú. Mira `cruza-pato`.
+- **Destacado.** `flagship: true` solo para juegos completos: salen en grande en la portada.
 - **Logros.** `awards`, con tres marcas en `score` o en `stars`, de fácil a difícil, y los nombres de ganar una Party y de jugar tres días el reto del día.
 - **Rivales a la vista.** En juegos de recorrido, `ghost()` devuelve dónde estás y `this.api.rivals()` dónde van los demás; píntalos con `rivalFace`.
 - **Duelo en el mismo tablero.** `versus: true` en `game.ts`. Mueve solo si `this.mine(bando)`, manda la jugada con `this.sendMove(jugada)` y aplícala cuando llegue por `this.nextMove()`, comprobando que sea válida. Las dos pantallas pueden medir distinto: no mandes píxeles. `src/games/versus.test.ts` comprueba que las dos acaban igual.
@@ -134,7 +136,7 @@ Además, a mano:
 
 1. Cambia `status` a `'published'` y pon la fecha de hoy en `publishedAt`. Los `draft` solo se ven con `npm run dev`.
    - Añade la dirección a `render.yaml` con `npm run add-page -- /games/<slug>`. Si es el primero de su categoría, haz lo mismo con `/categories/<categoria>`. `npm run check` avisa si se te olvida.
-   - Apúntalo en `docs/CATALOGO.md`. En la portada sale solo, en la fila de su categoría.
+   - Apúntalo en `docs/CATALOGO.md`. En la portada sale solo, en el mosaico.
 2. Sube tu rama y abre un pull request.
 3. Al unirlo a `main`, Render publica la web.
 

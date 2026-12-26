@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { Route, Routes, useLocation } from 'react-router';
 import { Header, TabBar } from '@/components/Header';
-import { Sidebar } from '@/components/Sidebar';
 import { Footer } from '@/components/Footer';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { HomePage } from '@/pages/HomePage';
@@ -21,7 +20,7 @@ export function App() {
   const { pathname } = useLocation();
   const { motion } = usePlayer().settings;
 
-  // En la página de un juego el menú lateral se encoge para dejarle sitio.
+  // En la página de un juego se esconde lo que estorba para jugar.
   const [, section, slug, ...rest] = cleanPath(pathname).split('/');
   const playing = section === 'games' && rest.length === 0 && getGameBySlug(slug) !== undefined;
 
@@ -41,24 +40,21 @@ export function App() {
     <>
       <a className="skip-link" href="#main">Saltar al contenido</a>
       <Header />
-      <div className="shell" data-rail={playing || undefined}>
-        <Sidebar />
-        <main id="main" tabIndex={-1}>
-          <ErrorBoundary key={pathname} message="Algo ha fallado al mostrar esta página.">
-            <Routes>
-              <Route path="/" element={<HomePage />} />
-              <Route path="/games" element={<CatalogPage />} />
-              <Route path="/games/:slug" element={<GamePage />} />
-              <Route path="/categories/:category" element={<CatalogPage />} />
-              <Route path="/friends" element={<FriendsPage />} />
-              <Route path="/favorites" element={<FavoritesPage />} />
-              <Route path="/profile" element={<ProfilePage />} />
-              <Route path="/privacy" element={<PrivacyPage />} />
-              <Route path="*" element={<NotFoundPage />} />
-            </Routes>
-          </ErrorBoundary>
-        </main>
-      </div>
+      <main id="main" tabIndex={-1}>
+        <ErrorBoundary key={pathname} message="Algo ha fallado al mostrar esta página.">
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/games" element={<CatalogPage />} />
+            <Route path="/games/:slug" element={<GamePage />} />
+            <Route path="/categories/:category" element={<CatalogPage />} />
+            <Route path="/friends" element={<FriendsPage />} />
+            <Route path="/favorites" element={<FavoritesPage />} />
+            <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/privacy" element={<PrivacyPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </ErrorBoundary>
+      </main>
       <Footer />
       <TabBar />
     </>

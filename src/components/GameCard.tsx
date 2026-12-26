@@ -18,8 +18,7 @@ export function GameCard({ game, tag = game.status === 'beta' ? 'Beta' : undefin
     <article className="game-card" style={worldStyle(game)}>
       <Link to={`/games/${game.slug}`} className="game-card__link">
         <span className="game-card__cover">
-          <img src={game.coverUrl} alt="" width={800} height={500} loading="lazy" decoding="async" />
-          {game.logoUrl && <img className="game-title" src={game.logoUrl} alt="" loading="lazy" decoding="async" />}
+          <img src={game.coverUrl} alt="" width={500} height={500} loading="lazy" decoding="async" />
           {tag && <span className="tag tag--small">{tag}</span>}
         </span>
         <h3>{game.title}</h3>

@@ -26,7 +26,7 @@ function paintLanes(world: Streets, lanes: readonly Lane[], from: number, to: nu
     const paint = PAINT[zone]!;
     if (!lane) {
       bits.ground.put(0, 0, z, { color: paint.a });
-      for (let x = -14; x <= 14; x++) if ((x * 7 + row * 13) % 3) world.trees[zone]![0]!.put(x + 0.3, 0, z, { s: 1.1, ry: x });
+      for (let x = -14; x <= 14; x++) if ((x * 7 + row * 13) % 3 && (Math.abs(x) > 4 || row < -4)) world.trees[zone]![0]!.put(x + 0.3, 0, z, { s: 1.1, ry: x });
       continue;
     }
     const water = lane.kind === 'river' || lane.kind === 'pads';

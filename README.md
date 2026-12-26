@@ -33,7 +33,7 @@ npm run dev
 - Los 50 juegos, en ordenador y táctil
 - Buscador, categorías, juego del día y recomendaciones
 - Favoritos, récords, recientes y perfil
-- Retos por enlace, reto del día, logros y modos propios de cada juego
+- Retos por enlace, reto del día, logros, y tienda, mejoras y misiones en los juegos destacados
 - Party: partidas entre personas, en línea o en el mismo dispositivo
 - Cuentas, amigos y progreso en la nube, al activar `VITE_ACCOUNTS=on`
 
@@ -106,7 +106,7 @@ Cada juego es una carpeta en `src/games/`. No hay que tocar la portada, el busca
    | `scene.ts` | El juego: movimiento, dibujo, puntos y final de partida |
    | `index.tsx` | Tamaño de la vista, teclas, botones táctiles y niveles |
    | `theme.css` | La tipografía, los colores y los botones de sus menús |
-   | `cover.svg` | La portada, en proporción 16:10, con el protagonista a la derecha |
+   | `cover.svg` | La portada, en proporción 16:10, con el protagonista grande a la derecha y sin texto |
    | `logo.svg` | (Lo añades tú) El título dibujado |
 
 5. **Publícalo.** En `game.ts`, pon `status: 'published'` y la fecha de hoy en `publishedAt`. Después registra su dirección:

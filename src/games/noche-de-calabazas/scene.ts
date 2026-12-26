@@ -665,7 +665,7 @@ export class NocheDeCalabazasScene extends BaseScene {
     return [
       { label: 'Puntos', value: String(this.score), hot: this.api.best !== null && this.score > this.api.best },
       { label: 'Amanece en', value: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`, hot: left < 20 },
-      { label: 'Monedas', value: String(this.coins) },
+      ...(this.api.party ? [] : [{ label: 'Monedas', value: String(this.coins) }]),
     ];
   }
 

@@ -33,9 +33,8 @@
 span.game-title { font-family: var(--display); font-size: 1.8rem; line-height: 1; }
 .game-card { position: relative; height: 100%; }
 .game-card__link { display: flex; flex-direction: column; height: 100%; text-decoration: none; border-radius: var(--radius); }
-.game-card__cover { position: relative; display: block; overflow: hidden; border-radius: var(--radius); background: var(--paper); aspect-ratio: 16 / 10; transition: transform .18s ease-out, box-shadow .18s ease-out; }
-.game-card__cover > img:first-child { width: 100%; height: 100%; object-fit: cover; }
-.game-card .game-title { position: absolute; top: 8%; left: 6%; width: 46%; max-height: 52%; object-fit: contain; object-position: 0 0; }
+.game-card__cover { position: relative; display: block; overflow: hidden; border-radius: var(--radius); background: var(--paper); aspect-ratio: 1; box-shadow: 0 5px 10px rgb(10 40 70 / .2); transition: transform .18s ease-out, box-shadow .18s ease-out; }
+.game-card__cover > img:first-child { width: 100%; height: 100%; object-fit: cover; object-position: 82% 50%; }
 .game-card .tag { position: absolute; left: 10px; bottom: 10px; transform: none; }
 .game-card__link:hover .game-card__cover { transform: translateY(-3px); box-shadow: 0 0 0 4px var(--night); }
 .game-card h3 { margin-top: 9px; overflow: hidden; font-family: inherit; font-size: 1rem; font-weight: 700; line-height: 1.3; letter-spacing: 0; text-overflow: ellipsis; white-space: nowrap; }
@@ -47,7 +46,7 @@ span.game-title { font-family: var(--display); font-size: 1.8rem; line-height: 1
 }
 @media (hover: none) { .game-card .favorite { display: none; } }
 
-.game-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 22px 16px; }
+.game-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 20px 16px; }
 @media (max-width: 760px) { .game-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; } .game-card h3 { margin-top: 7px; font-size: .95rem; } }
 
 /* Filas */

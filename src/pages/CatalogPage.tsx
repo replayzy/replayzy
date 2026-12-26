@@ -3,7 +3,7 @@ import { CATEGORIES, isCategoryId } from '@/platform/registry/categories';
 import type { CategoryId } from '@/platform/registry/categories';
 import { activeCategories, games, popularGames } from '@/platform/registry/registry';
 import { searchGames } from '@/platform/registry/search';
-import { CategoryBar } from '@/components/Sidebar';
+import { CategoryBar } from '@/components/CategoryBar';
 import { GameGrid } from '@/components/GameGrid';
 import { NotFoundPage } from './NotFoundPage';
 
