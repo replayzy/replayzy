@@ -1,25 +1,29 @@
 import { Link } from 'react-router';
 import type { GameEntry } from '@/platform/registry/types';
 import { CATEGORIES } from '@/platform/registry/categories';
-import { CategoryIcon } from './CategoryIcon';
 import { FavoriteButton } from './FavoriteButton';
-import { GameTitle } from './GameTitle';
 import { worldStyle } from './worldStyle';
 
-/** La caja de un juego: su portada con su logotipo. */
-export function GameCard({ game }: { game: GameEntry }) {
+interface Props {
+  game: GameEntry;
+  /** Etiqueta sobre la portada. */
+  tag?: string;
+  /** Debajo del nombre. Sobra donde todos son de la misma categoría. */
+  category?: boolean;
+}
+
+/** Un juego en cualquier lista: portada, nombre y categoría, siempre en el mismo sitio. */
+export function GameCard({ game, tag = game.status === 'beta' ? 'Beta' : undefined, category = true }: Props) {
   return (
     <article className="game-card" style={worldStyle(game)}>
       <Link to={`/games/${game.slug}`} className="game-card__link">
         <span className="game-card__cover">
           <img src={game.coverUrl} alt="" width={800} height={500} loading="lazy" decoding="async" />
-          <h3><GameTitle game={game} /></h3>
-          {game.status === 'beta' && <span className="tag tag--small">Beta</span>}
+          {game.logoUrl && <img className="game-title" src={game.logoUrl} alt="" loading="lazy" decoding="async" />}
+          {tag && <span className="tag tag--small">{tag}</span>}
         </span>
-        <span className="game-card__body">
-          <span>{game.tagline}</span>
-          <small><CategoryIcon id={game.category} size={16} /> {CATEGORIES[game.category].name}</small>
-        </span>
+        <h3>{game.title}</h3>
+        {category && <small>{CATEGORIES[game.category].name}</small>}
       </Link>
       <FavoriteButton game={game} />
     </article>

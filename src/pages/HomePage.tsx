@@ -1,52 +1,53 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { ArrowRight } from 'lucide-react';
-import { COLLECTIONS } from '@/platform/registry/collections';
-import { featuredGames, games, getGameBySlug, getGamesByIds, popularGames } from '@/platform/registry/registry';
-import { recommendGames } from '@/platform/registry/recommend';
-import { AVATARS } from '@/platform/player/avatars';
+import { activeCategories, games, gamesInCategory, getGamesByIds, popularGames } from '@/platform/registry/registry';
+import { gameOfDay, useToday } from '@/platform/registry/daily';
 import { usePlayer } from '@/platform/player/usePlayer';
-import { Avatar } from '@/components/Avatar';
-import { CategoryWall } from '@/components/CategoryWall';
-import { ChallengeBuilder } from '@/components/ChallengeBuilder';
+import { CategoryBar } from '@/components/Sidebar';
+import { GameCard } from '@/components/GameCard';
 import { GameRow } from '@/components/GameRow';
-import { Showcase } from '@/components/Showcase';
-import { Today } from '@/components/Today';
 
-const SHELF = 6;
-const rows = COLLECTIONS.map(({ slugs, ...row }) => ({ ...row, games: slugs.map(getGameBySlug).filter((game) => game !== undefined) }));
-const shelves = (from: number, to: number) => rows.slice(from, to).map((row) => <GameRow key={row.id} title={row.title} tall={row.tall} games={row.games} />);
+const MOSAIC = 12;
+const ONE_BUTTON = 'un botón';
+const together = [...popularGames().filter((game) => game.versus), ...popularGames().filter((game) => !game.versus)].slice(0, 10);
+const oneButton = popularGames().filter((game) => game.tags.includes(ONE_BUTTON));
+const shelves = activeCategories().toSorted((a, b) => b.count - a.count);
+
+const FAQ: { ask: string; answer: ReactNode }[] = [
+  { ask: '¿Es gratis?', answer: 'Sí, todos los juegos, y sin anuncios.' },
+  { ask: '¿Tengo que instalar algo o registrarme?', answer: 'No. Eliges un juego, pulsas Jugar y empieza, en el móvil o en el ordenador.' },
+  { ask: '¿Cómo juego con mis amigos?', answer: <>Abre cualquier juego, pulsa Party y pasa el enlace. <Link to="/friends">Te lo explicamos aquí</Link>.</> },
+  { ask: '¿Se guardan mis récords?', answer: 'Sí, en este navegador. Los tienes todos en tu perfil.' },
+];
 
 export function HomePage() {
-  const { recents, favorites, plays } = usePlayer();
-  const shelf = featuredGames().slice(0, SHELF);
+  const { recents } = usePlayer();
+  const day = useToday();
+  const popular = popularGames();
+  const first = (day === null ? undefined : gameOfDay(games, day)) ?? popular[0];
+  const mosaic = popular.filter((game) => game !== first).slice(0, MOSAIC - 1);
   const played = getGamesByIds(recents.map((item) => item.gameId));
-  const first = shelf[0] ?? popularGames()[0];
 
   return (
     <div className="home">
-      <h1 className="visually-hidden">Replayzy: juegos originales y gratis para jugar en el navegador</h1>
-      {first && <Showcase games={shelf} initial={first} />}
-      {played.length > 0 && <GameRow title="Por donde ibas" games={played} />}
-      <Today />
-      {played.length > 2 && <GameRow title="Sin estrenar y muy tuyos" games={recommendGames(games.filter((game) => !plays[game.id]), { favorites, plays }, 10)} />}
-      {shelves(0, 3)}
-      <CategoryWall />
-      {shelves(3, 5)}
+      <CategoryBar />
+      <header className="home__intro">
+        <h1>Juegos gratis para jugar ahora</h1>
+        <p>Toca uno y empieza. Sin descargas ni registro.</p>
+      </header>
+      <ul className="mosaic">
+        {first && <li><GameCard game={first} tag="Juego del día" /></li>}
+        {mosaic.map((game) => <li key={game.id}><GameCard game={game} /></li>)}
+      </ul>
+      {played.length > 0 && <GameRow title="Sigue jugando" games={played} category />}
+      <GameRow title="Para jugar con amigos" games={together} more="/friends" category />
+      <GameRow title="Fáciles: con un solo botón" games={oneButton} more={`/games?q=${encodeURIComponent(ONE_BUTTON)}`} category />
+      {shelves.map(({ id, name }) => <GameRow key={id} title={name} games={gamesInCategory(id)} more={`/categories/${id}`} />)}
 
-      <section className="friends-band" aria-labelledby="friends-band-title">
-        <div className="friends-band__crowd" aria-hidden>
-          {AVATARS.map((avatar) => <Avatar key={avatar.id} id={avatar.id} size={84} />)}
-        </div>
-        <div className="friends-band__text">
-          <h2 id="friends-band-title">¿A que no me superas?</h2>
-          <p>Elige un juego y manda el enlace. Quien lo abra verá tu marca mientras juega. No hace falta cuenta.</p>
-          <Link className="button" to="/friends">Ver a mis amigos</Link>
-        </div>
-        <ChallengeBuilder />
+      <section className="faq" aria-labelledby="faq">
+        <h2 id="faq">¿Primera vez en Replayzy?</h2>
+        <dl>{FAQ.map(({ ask, answer }) => <div key={ask}><dt>{ask}</dt><dd>{answer}</dd></div>)}</dl>
       </section>
-
-      {shelves(5, rows.length)}
-      <Link className="home__all" to="/games">Ver los {games.length} juegos <ArrowRight aria-hidden size={30} /></Link>
     </div>
   );
 }

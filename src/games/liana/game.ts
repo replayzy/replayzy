@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['balanceo', 'selva', 'un botón', 'ritmo', 'distancia'],
   publishedAt: '2026-12-26',
   popularity: 83,
-  featured: false,
   accent: '#f7c46c',
   world: { paper: '#123f38', ink: '#fbe9bf', primary: '#f7c46c', onPrimary: '#0c2a27' },
   status: 'published',

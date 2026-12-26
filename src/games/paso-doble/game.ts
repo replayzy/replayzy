@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['dos mundos', 'niveles', 'saltos', 'precisión', 'estrellas'],
   publishedAt: '2026-12-23',
   popularity: 90,
-  featured: true,
   accent: '#1ad4f5',
   world: { paper: '#c3f1f8', ink: '#16204a', primary: '#16204a', onPrimary: '#ffffff' },
   status: 'published',

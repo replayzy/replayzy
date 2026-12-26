@@ -56,8 +56,6 @@ export interface GameDefinition {
   publishedAt: string;
   /** Peso editorial de 0 a 100. No es un número de partidas: se sustituirá por datos reales. */
   popularity: number;
-  /** Aparece en el mosaico de portada. */
-  featured?: boolean;
   /** Color dominante, en hexadecimal. */
   accent: string;
   /** Colores de su página. `ink` se lee sobre `paper`, y `onPrimary` sobre `primary`. */

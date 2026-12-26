@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['lanzamiento', 'circo', 'distancia', 'un botón', 'animales'],
   publishedAt: '2026-12-26',
   popularity: 90,
-  featured: true,
   accent: '#c62b2b',
   world: { paper: '#fbe8c4', ink: '#2b1512', primary: '#c62b2b', onPrimary: '#ffffff' },
   status: 'published',

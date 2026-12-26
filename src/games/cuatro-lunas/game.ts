@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['cuatro en línea', 'contra la máquina', 'tablero', 'niveles', 'clásico'],
   publishedAt: '2026-12-26',
   popularity: 79,
-  featured: false,
   accent: '#e9b949',
   world: { paper: '#241a52', ink: '#f6ecd2', primary: '#e9b949', onPrimary: '#170f3a' },
   status: 'published',

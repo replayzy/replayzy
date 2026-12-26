@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['cruzar', 'saltos', 'tráfico', 'animales', 'sin fin'],
   publishedAt: '2026-12-26',
   popularity: 92,
-  featured: true,
   accent: '#17181a',
   world: { paper: '#ffcd00', ink: '#17181a', primary: '#17181a', onPrimary: '#ffcd00' },
   status: 'published',

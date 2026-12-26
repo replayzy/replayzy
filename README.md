@@ -28,16 +28,14 @@ npm run dev
 | `npm run preview` | Sirve `dist/` en `localhost:4173` con las mismas reglas que Render. |
 | `npm run new-game -- "Nombre" categoria` | Crea un juego nuevo que ya funciona. |
 
-## Qué funciona y qué es demostración
+## Qué funciona
 
-| Funciona de verdad | Demostración |
-| --- | --- |
-| Los 50 juegos, en ordenador y táctil | Con las cuentas apagadas: lista de amigos, presencia, solicitudes y sus marcas |
-| Buscador, categorías, juego del día y recomendaciones | |
-| Favoritos, récords, recientes y perfil | |
-| Retos por enlace, reto del día, logros y modos propios de cada juego | |
-| Party: partidas entre personas, en línea o en el mismo dispositivo | |
-| Cuentas, amigos y progreso en la nube, al activar `VITE_ACCOUNTS=on` | |
+- Los 50 juegos, en ordenador y táctil
+- Buscador, categorías, juego del día y recomendaciones
+- Favoritos, récords, recientes y perfil
+- Retos por enlace, reto del día, logros y modos propios de cada juego
+- Party: partidas entre personas, en línea o en el mismo dispositivo
+- Cuentas, amigos y progreso en la nube, al activar `VITE_ACCOUNTS=on`
 
 Matices:
 
@@ -60,7 +58,7 @@ src/
     player/       Favoritos, récords y perfil.
     account/      Sesión y sincronización del progreso.
     challenge/    Retos por enlace.
-    social/       Contrato de Friends, versión real y demostración.
+    social/       Amigos, con cuenta.
     multiplayer/  Party: reglas, códigos, mensajes y conexión.
     seo/          Títulos, metadatos y datos estructurados.
   components/  Interfaz reutilizable.
@@ -123,7 +121,6 @@ Cada juego es una carpeta en `src/games/`. No hay que tocar la portada, el busca
    npm run add-page -- /categories/arcade
    ```
 
-   Para que salga en una fila de la portada, añádelo en `src/platform/registry/collections.ts`.
 
 6. **Compruébalo** y pruébalo en un móvil:
 

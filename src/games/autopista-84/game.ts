@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['conducir', 'retro', 'perspectiva', 'contrarreloj', 'adelantar'],
   publishedAt: '2026-12-26',
   popularity: 91,
-  featured: true,
   accent: '#f9c632',
   world: { paper: '#17131c', ink: '#f7ead2', primary: '#f9c632', onPrimary: '#17131c' },
   status: 'published',

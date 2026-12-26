@@ -18,7 +18,6 @@ export function createLiveSocialService(request: typeof Api): SocialService & { 
     if (turn === latest) set(next);
   };
   return {
-    mode: 'live',
     getSnapshot: () => state,
     subscribe(listener) {
       listeners.add(listener);

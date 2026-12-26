@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['coches', 'derrapes', 'contrarreloj', 'fantasma', 'velocidad'],
   publishedAt: '2026-12-24',
   popularity: 95,
-  featured: true,
   accent: '#ff3b5c',
   world: { paper: '#ffd36b', ink: '#1f2430', primary: '#c9281f', onPrimary: '#ffffff' },
   status: 'published',

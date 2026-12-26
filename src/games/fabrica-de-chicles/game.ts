@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['burbujas', 'colores', 'puntería', 'rebotes', 'puntuación'],
   publishedAt: '2026-12-26',
   popularity: 89,
-  featured: true,
   accent: '#c9132c',
   world: { paper: '#ffd3e2', ink: '#3b1431', primary: '#c9132c', onPrimary: '#ffffff' },
   status: 'published',

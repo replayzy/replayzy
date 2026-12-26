@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['esquí', 'un botón', 'nieve', 'eslalon', 'sin fin'],
   publishedAt: '2026-12-26',
   popularity: 83,
-  featured: false,
   accent: '#d5372c',
   world: { paper: '#fbf6ea', ink: '#17375e', primary: '#d5372c', onPrimary: '#ffffff' },
   status: 'published',

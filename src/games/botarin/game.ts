@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['dibujar', 'rebotes', 'infinito', 'altura', 'física'],
   publishedAt: '2026-12-25',
   popularity: 88,
-  featured: true,
   accent: '#ff7ac6',
   world: { paper: '#fdf9ec', ink: '#27336b', primary: '#27336b', onPrimary: '#ffffff' },
   status: 'published',

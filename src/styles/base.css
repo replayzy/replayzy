@@ -23,7 +23,8 @@
   --radius: 16px;
   --radius-small: 11px;
   --gutter: clamp(16px, 3.2vw, 40px);
-  --header: 72px;
+  --header: 68px;
+  --sidebar: 236px;
   --display: 'Lilita One', 'Arial Rounded MT Bold', system-ui, sans-serif;
   --ease: cubic-bezier(.2, .9, .3, 1.2);
 }

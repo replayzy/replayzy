@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { Search, X } from 'lucide-react';
-import { games } from '@/platform/registry/registry';
+import { games, popularGames } from '@/platform/registry/registry';
 import { CATEGORIES } from '@/platform/registry/categories';
 import { searchGames } from '@/platform/registry/search';
 
@@ -25,8 +25,8 @@ export function SearchBox() {
 
   const query = live ? urlQuery : draft;
   const trimmed = query.trim();
-  const results = trimmed ? searchGames(games, trimmed).slice(0, MAX_SUGGESTIONS) : [];
-  const showList = open && !live && trimmed !== '';
+  const results = (trimmed ? searchGames(games, trimmed) : popularGames()).slice(0, MAX_SUGGESTIONS);
+  const showList = open && !live;
 
   useEffect(() => {
     const close = (event: PointerEvent) => {
@@ -96,7 +96,7 @@ export function SearchBox() {
         type="text"
         inputMode="search"
         enterKeyHint="search"
-        placeholder="Busca un juego, un género…"
+        placeholder="Buscar juegos"
         aria-label="Buscar juegos"
         role="combobox"
         aria-expanded={showList}
@@ -116,6 +116,7 @@ export function SearchBox() {
       )}
       {showList && (
         <div className="search__panel">
+          {!trimmed && <p className="search__hint">Para empezar</p>}
           <ul id={listId} role="listbox" aria-label="Sugerencias">
             {results.map((game, i) => (
               <li
@@ -134,7 +135,7 @@ export function SearchBox() {
           </ul>
           {results.length === 0
             ? <p className="search__empty">Nada para «{trimmed}». Prueba con «coches», «puzzle» o «saltos».</p>
-            : <button type="button" className="search__all" onClick={() => go(`/games?q=${encodeURIComponent(trimmed)}`)}>Ver todos los resultados</button>}
+            : <button type="button" className="search__all" onClick={() => go(trimmed ? `/games?q=${encodeURIComponent(trimmed)}` : '/games')}>{trimmed ? 'Ver todos los resultados' : 'Ver todos los juegos'}</button>}
         </div>
       )}
     </form>

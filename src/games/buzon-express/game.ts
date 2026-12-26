@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['clasificar', 'rapidez', 'cartas', 'deslizar', 'partidas cortas'],
   publishedAt: '2026-12-26',
   popularity: 76,
-  featured: false,
   accent: '#b8301f',
   world: { paper: '#cfe3ea', ink: '#23304a', primary: '#b8301f', onPrimary: '#ffffff' },
   status: 'published',

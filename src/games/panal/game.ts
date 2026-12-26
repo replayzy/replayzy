@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['deducción', 'abejas', 'lógica', 'hexágonos', 'niveles'],
   publishedAt: '2026-12-26',
   popularity: 73,
-  featured: false,
   accent: '#7a3f00',
   world: { paper: '#ffb81c', ink: '#3d2205', primary: '#7a3f00', onPrimary: '#ffffff' },
   status: 'published',

@@ -1,6 +1,6 @@
 import type { ErrorResponse } from './contract';
 
-/** Las cuentas se activan al publicar con `VITE_ACCOUNTS=on`. Sin eso se muestra la demo. */
+/** Las cuentas se activan al publicar con `VITE_ACCOUNTS=on`. Sin eso no hay lista de amigos. */
 export const ACCOUNTS_ENABLED = import.meta.env.VITE_ACCOUNTS === 'on';
 
 /** `status` 0: no se ha podido hablar con el servidor. */

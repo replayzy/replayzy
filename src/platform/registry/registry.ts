@@ -63,7 +63,6 @@ export const getGamesByIds = (ids: readonly string[]) =>
   ids.map((id) => byId.get(id)).filter((game): game is GameEntry => game !== undefined);
 
 export const popularGames = () => [...games].sort(byPopularity);
-export const featuredGames = () => popularGames().filter((game) => game.featured);
 export const gamesInCategory = (id: CategoryId) => popularGames().filter((game) => game.category === id);
 export const socialGames = () => popularGames();
 

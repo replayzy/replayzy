@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['espacio', 'precisión', 'retro', 'niveles', 'vectorial'],
   publishedAt: '2026-12-26',
   popularity: 77,
-  featured: false,
   accent: '#5dff8f',
   world: { paper: '#04140a', ink: '#5dff8f', primary: '#5dff8f', onPrimary: '#04140a' },
   status: 'published',

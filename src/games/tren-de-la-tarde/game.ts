@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['trenes', 'clásico', 'crecer', 'reflejos', 'puntuación'],
   publishedAt: '2026-12-26',
   popularity: 81,
-  featured: false,
   accent: '#e5a93b',
   world: { paper: '#13233a', ink: '#f6e7c6', primary: '#e5a93b', onPrimary: '#13233a' },
   status: 'published',

@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['gravedad', 'un botón', 'murciélago', 'distancia', 'misterio'],
   publishedAt: '2026-12-26',
   popularity: 78,
-  featured: false,
   accent: '#b6e34a',
   world: { paper: '#160c22', ink: '#f3e6c8', primary: '#b6e34a', onPrimary: '#160c22' },
   status: 'published',

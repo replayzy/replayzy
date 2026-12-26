@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['un botón', 'espacio', 'infinito', 'reflejos', 'partidas cortas'],
   publishedAt: '2026-12-26',
   popularity: 92,
-  featured: true,
   accent: '#4d7cff',
   world: { paper: '#28133a', ink: '#ffefcf', primary: '#f79a3e', onPrimary: '#28133a' },
   status: 'published',

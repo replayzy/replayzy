@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['tiempo real', 'conquista', 'setas', 'niveles', 'táctica'],
   publishedAt: '2026-12-22',
   popularity: 84,
-  featured: true,
   accent: '#35d69b',
   world: { paper: '#cfe08a', ink: '#1e3b1c', primary: '#b8321f', onPrimary: '#ffffff' },
   status: 'published',

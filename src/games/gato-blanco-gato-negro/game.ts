@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['tablero', 'contra la máquina', 'gatos', 'niveles', 'clásico'],
   publishedAt: '2026-12-26',
   popularity: 74,
-  featured: false,
   accent: '#0c0c0c',
   world: { paper: '#fafafa', ink: '#0c0c0c', primary: '#0c0c0c', onPrimary: '#fafafa' },
   status: 'published',

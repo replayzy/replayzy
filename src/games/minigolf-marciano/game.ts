@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['golf', 'espacio', 'puntería', 'rebotes', 'niveles'],
   publishedAt: '2026-12-26',
   popularity: 82,
-  featured: false,
   accent: '#ee6a5b',
   world: { paper: '#1c2b33', ink: '#f8ecd0', primary: '#ee6a5b', onPrimary: '#1c2b33' },
   status: 'published',

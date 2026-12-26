@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import type { ReactNode } from 'react';
-import { CalendarDays, CircleHelp, Flame, Play, Swords, Trophy, Turtle, UsersRound, X } from 'lucide-react';
+import { CalendarDays, ChevronDown, CircleHelp, Flame, Play, Swords, Trophy, Turtle, UsersRound, X } from 'lucide-react';
 import type { GameEntry } from '@/platform/registry/types';
 import type { GameSession } from '@/platform/session/types';
 import { boardName, formatScore } from '@/platform/registry/score';
@@ -26,8 +26,9 @@ interface Props {
   children?: ReactNode;
 }
 
-/** Menú del juego: su portada, su logotipo y un botón enorme. Lo demás está a un toque. */
+/** Menú del juego: su portada, su logotipo, Jugar y Party. Lo demás está a un toque, en «Modos». */
 export function StartScreen({ game, session, best, calm, save, variant, daily, onVariant, onPlay, onDaily, onParty, children }: Props) {
+  const modes = useRef<HTMLDialogElement>(null);
   const help = useRef<HTMLDialogElement>(null);
   const trophies = useRef<HTMLDialogElement>(null);
   const touch = window.matchMedia('(pointer: coarse)').matches;
@@ -54,14 +55,6 @@ export function StartScreen({ game, session, best, calm, save, variant, daily, o
             </p>
           )}
           {children}
-          {variants.length > 0 && (
-            <fieldset className="kit-modes">
-              <legend className="visually-hidden">Modo de juego</legend>
-              {[{ id: '', name: 'Clásico' }, ...variants].map(({ id, name }) => (
-                <button key={id} type="button" className="kit-mode" aria-pressed={id === variant} onClick={() => onVariant(id)}>{name}</button>
-              ))}
-            </fieldset>
-          )}
           <div className="kit-start__actions">
             <button type="button" className="kit-play" onClick={onPlay}>
               <Play aria-hidden size={26} fill="currentColor" /> <span>Jugar</span>
@@ -71,11 +64,15 @@ export function StartScreen({ game, session, best, calm, save, variant, daily, o
             </button>
           </div>
           <div className="kit-start__extras">
-            <button type="button" className="kit-daily" onClick={onDaily} data-done={played !== null || undefined}>
-              <CalendarDays aria-hidden size={20} />
-              <span>{played === null ? 'Reto del día' : `Hoy: ${played}`}</span>
-              {streak > 1 && <b title={`${streak} días seguidos`}><Flame aria-hidden size={16} />{streak}</b>}
-            </button>
+            {variants.length > 0 || calm ? (
+              <button type="button" className="kit-daily" aria-haspopup="dialog" onClick={() => modes.current?.showModal()}>
+                <span>{mode?.name ?? 'Más modos'}</span> <ChevronDown aria-hidden size={20} />
+              </button>
+            ) : (
+              <button type="button" className="kit-daily" onClick={onDaily}>
+                <CalendarDays aria-hidden size={20} /> <span>{played === null ? 'Reto del día' : `Hoy: ${played}`}</span>
+              </button>
+            )}
             {awards.length > 0 && (
               <button type="button" className="kit-round" aria-label={`Logros: ${save.awards.length} de ${awards.length}`} title="Logros y marcas" onClick={() => trophies.current?.showModal()}>
                 <Trophy aria-hidden size={23} />
@@ -84,11 +81,6 @@ export function StartScreen({ game, session, best, calm, save, variant, daily, o
             <button type="button" className="kit-round" aria-label="Cómo se juega" title="Cómo se juega" onClick={() => help.current?.showModal()}>
               <CircleHelp aria-hidden size={24} />
             </button>
-            {calm && (
-              <button type="button" className="kit-round" aria-pressed={session.calm} aria-label="Modo tranquilo" title="Modo tranquilo: todo va más despacio" onClick={() => session.setCalm(!session.calm)}>
-                <Turtle aria-hidden size={24} />
-              </button>
-            )}
           </div>
           <p className="kit-start__note" aria-live="polite">
             {calm && session.calm
@@ -98,6 +90,26 @@ export function StartScreen({ game, session, best, calm, save, variant, daily, o
           </p>
         </div>
       </div>
+      <dialog ref={modes} className="kit-panel kit-help" aria-label="Modos de juego">
+        <button type="button" className="kit-round kit-help__close" aria-label="Cerrar" onClick={() => modes.current?.close()}><X aria-hidden size={22} /></button>
+        <h3 className="kit-title">Modos</h3>
+        <div className="kit-options">
+          {variants.length > 0 && [{ id: '', name: 'Clásico', hint: 'El juego de siempre.' }, ...variants].map(({ id, name, hint }) => (
+            <button key={id} type="button" className="kit-option" aria-pressed={id === variant} onClick={() => { onVariant(id); modes.current?.close(); }}>
+              <strong>{name}</strong><span>{hint}</span>
+            </button>
+          ))}
+          <button type="button" className="kit-option" onClick={() => { modes.current?.close(); onDaily(); }}>
+            <strong><CalendarDays aria-hidden size={20} /> Reto del día {streak > 1 && <b title={`${streak} días seguidos`}><Flame aria-hidden size={16} />{streak}</b>}</strong>
+            <span>{played === null ? 'La misma partida para todo el mundo. Mañana, otra.' : `Tu marca de hoy: ${played}. Puedes repetirlo.`}</span>
+          </button>
+          {calm && (
+            <button type="button" className="kit-option" role="switch" aria-checked={session.calm} onClick={() => session.setCalm(!session.calm)}>
+              <strong><Turtle aria-hidden size={22} /> Modo tranquilo: {session.calm ? 'sí' : 'no'}</strong><span>Todo va más despacio.</span>
+            </button>
+          )}
+        </div>
+      </dialog>
       <dialog ref={help} className="kit-panel kit-help" aria-label={`Cómo se juega a ${game.title}`}>
         <button type="button" className="kit-round kit-help__close" aria-label="Cerrar" onClick={() => help.current?.close()}><X aria-hidden size={22} /></button>
         <h3 className="kit-title">Cómo se juega</h3>
@@ -105,11 +117,6 @@ export function StartScreen({ game, session, best, calm, save, variant, daily, o
         <dl className="kit-controls">
           {hints.map((hint) => <div key={hint.input}><dt>{hint.input}</dt><dd>{hint.action}</dd></div>)}
         </dl>
-        {variants.length > 0 && (
-          <dl className="kit-controls">
-            {variants.map(({ id, name, hint }) => <div key={id}><dt>{name}</dt><dd>{hint}</dd></div>)}
-          </dl>
-        )}
       </dialog>
       <AwardsDialog ref={trophies} game={game} session={session} earned={save.awards} />
     </div>

@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['empujar cajas', 'lógica', 'niveles', 'sin prisa', 'muebles'],
   publishedAt: '2026-12-26',
   popularity: 74,
-  featured: false,
   accent: '#0057a8',
   world: { paper: '#f7f3ea', ink: '#1b1b1b', primary: '#0057a8', onPrimary: '#ffffff' },
   status: 'published',

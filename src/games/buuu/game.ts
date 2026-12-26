@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['laberinto', 'fantasmas', 'cine', 'clásico', 'persecución'],
   publishedAt: '2026-12-26',
   popularity: 87,
-  featured: false,
   accent: '#e33b2e',
   world: { paper: '#0e0d0b', ink: '#e9e3d2', primary: '#e33b2e', onPrimary: '#0e0d0b' },
   status: 'published',

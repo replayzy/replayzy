@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['pinball', 'tiki', 'puntuación', 'reflejos', 'clásico'],
   publishedAt: '2026-12-26',
   popularity: 85,
-  featured: false,
   accent: '#ff5a2a',
   world: { paper: '#0b5f5b', ink: '#fdeccb', primary: '#ff5a2a', onPrimary: '#2a1410' },
   status: 'published',

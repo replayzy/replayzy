@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['fusionar', 'deslizar', 'muñecas', 'sin fin', 'números'],
   publishedAt: '2026-12-26',
   popularity: 89,
-  featured: true,
   accent: '#f6c445',
   world: { paper: '#a81f33', ink: '#fff3d6', primary: '#f6c445', onPrimary: '#2b1a2e' },
   status: 'published',

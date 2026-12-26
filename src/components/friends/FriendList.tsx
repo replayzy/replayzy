@@ -24,9 +24,8 @@ function presenceText(presence: Presence) {
 
 export function FriendList({ friends }: { friends: Friend[] }) {
   const { error, run } = useSocialAction();
-  const live = socialService.mode === 'live';
   if (friends.length === 0) {
-    return <p className="muted">{live ? 'Todavía no hay nadie. Pasa tu código o tu enlace y aparecerán aquí.' : 'La lista está vacía. Recarga la página para restaurar la demo.'}</p>;
+    return <p className="muted">Todavía no hay nadie. Pasa tu código o tu enlace y aparecerán aquí.</p>;
   }
   return (
     <>
@@ -38,11 +37,9 @@ export function FriendList({ friends }: { friends: Friend[] }) {
             <ConfirmButton label="Quitar" ariaLabel={`Quitar a ${name}`} className="button button--ghost button--small" title={`¿Quitar a ${name}?`} confirm="Quitar" onConfirm={() => void run(() => socialService.removeFriend(id))}>
               Dejaréis de ver vuestras marcas y si estáis conectados. Podéis volver a añadiros cuando queráis.
             </ConfirmButton>
-            {live && (
-              <ConfirmButton label="Bloquear" ariaLabel={`Bloquear a ${name}`} className="button button--ghost button--small" title={`¿Bloquear a ${name}?`} confirm="Bloquear" onConfirm={() => void run(() => socialService.block(id))}>
-                Saldrá de tu lista y no podrá enviarte más solicitudes. No recibirá ningún aviso.
-              </ConfirmButton>
-            )}
+            <ConfirmButton label="Bloquear" ariaLabel={`Bloquear a ${name}`} className="button button--ghost button--small" title={`¿Bloquear a ${name}?`} confirm="Bloquear" onConfirm={() => void run(() => socialService.block(id))}>
+              Saldrá de tu lista y no podrá enviarte más solicitudes. No recibirá ningún aviso.
+            </ConfirmButton>
           </li>
         ))}
       </ul>

@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['bloques', 'rebotes', 'hielo', 'niveles', 'clásico'],
   publishedAt: '2026-12-26',
   popularity: 83,
-  featured: false,
   accent: '#ffc72c',
   world: { paper: '#0c2d4f', ink: '#eafaff', primary: '#ffc72c', onPrimary: '#0c2d4f' },
   status: 'published',

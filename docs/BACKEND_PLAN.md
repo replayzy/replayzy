@@ -1,4 +1,4 @@
-# De demostración a servidor real
+# El servidor: qué hay y qué falta
 
 La web puede seguir siendo un Static Site. Amigos y multijugador necesitan piezas nuevas, porque un sitio estático no puede guardar datos compartidos, comprobar identidades ni proteger claves.
 

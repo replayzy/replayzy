@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['bloques', 'encajar', 'relajante', 'sin fin', 'portugal'],
   publishedAt: '2026-12-26',
   popularity: 92,
-  featured: true,
   accent: '#1a4a9c',
   world: { paper: '#f7efdf', ink: '#15315f', primary: '#1a4a9c', onPrimary: '#ffffff' },
   status: 'published',

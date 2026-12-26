@@ -40,7 +40,7 @@ export function FriendRequests({ requests }: { requests: PublicProfile[] }) {
     <PersonList people={requests} note="Te ha enviado una solicitud" actions={[
       { label: 'Aceptar', verb: 'Aceptar a', primary: true, run: socialService.acceptRequest },
       { label: 'Rechazar', verb: 'Rechazar a', run: socialService.rejectRequest },
-      ...(socialService.mode === 'live' ? [{ label: 'Bloquear', verb: 'Bloquear a', run: socialService.block }] : []),
+      { label: 'Bloquear', verb: 'Bloquear a', run: socialService.block },
     ]} />
   );
 }

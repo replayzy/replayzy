@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['fútbol', 'puntería', 'por turnos', 'contra la máquina', 'niveles'],
   publishedAt: '2026-12-26',
   popularity: 86,
-  featured: false,
   accent: '#a82318',
   world: { paper: '#d08c50', ink: '#2a1a10', primary: '#a82318', onPrimary: '#ffffff' },
   status: 'published',

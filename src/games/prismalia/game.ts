@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['luz', 'espejos', 'lógica', 'niveles', 'relajante'],
   publishedAt: '2026-12-21',
   popularity: 86,
-  featured: true,
   accent: '#a06bff',
   world: { paper: '#1c0f33', ink: '#f6e7c4', primary: '#e2b659', onPrimary: '#1c0f33' },
   status: 'published',

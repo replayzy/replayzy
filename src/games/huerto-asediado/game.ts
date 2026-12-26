@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['defensa', 'disparos', 'oleadas', 'huerto', 'mejoras'],
   publishedAt: '2026-12-26',
   popularity: 82,
-  featured: false,
   accent: '#3f7022',
   world: { paper: '#f7ecca', ink: '#2e2413', primary: '#3f7022', onPrimary: '#ffffff' },
   status: 'published',

@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['cortar', 'sushi', 'deslizar', 'reflejos', 'japón'],
   publishedAt: '2026-12-26',
   popularity: 88,
-  featured: true,
   accent: '#c23525',
   world: { paper: '#f1dfba', ink: '#1d3557', primary: '#c23525', onPrimary: '#ffffff' },
   status: 'published',

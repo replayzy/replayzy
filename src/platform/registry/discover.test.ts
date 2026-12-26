@@ -1,13 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { COLLECTIONS } from './collections';
 import { dayNumber, gameOfDay } from './daily';
-import { games, getGameBySlug } from './registry';
+import { activeCategories, games, gamesInCategory } from './registry';
 
-describe('estanterías de la portada', () => {
-  it.each(COLLECTIONS)('$title solo tiene juegos publicados y sin repetir', ({ slugs }) => {
-    expect(slugs.filter((slug) => !getGameBySlug(slug))).toEqual([]);
-    expect(new Set(slugs).size).toBe(slugs.length);
-    expect(slugs.length).toBeGreaterThanOrEqual(6);
+describe('categorías', () => {
+  it('cada juego sale en una y solo en una', () => {
+    const listed = activeCategories().flatMap(({ id }) => gamesInCategory(id).map((game) => game.id));
+    expect(listed.toSorted()).toEqual(games.map((game) => game.id).toSorted());
   });
 });
 

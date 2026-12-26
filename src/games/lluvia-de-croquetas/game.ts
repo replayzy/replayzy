@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['atrapar', 'tebeo', 'comida', 'reflejos', 'humor'],
   publishedAt: '2026-12-26',
   popularity: 84,
-  featured: false,
   accent: '#c81a1c',
   world: { paper: '#ffd21f', ink: '#141414', primary: '#c81a1c', onPrimary: '#ffffff' },
   status: 'published',

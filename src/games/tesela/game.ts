@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['nonograma', 'lógica', 'mosaico', 'roma', 'niveles'],
   publishedAt: '2026-12-26',
   popularity: 68,
-  featured: false,
   accent: '#a5482a',
   world: { paper: '#e9dcc3', ink: '#4b2e1e', primary: '#a5482a', onPrimary: '#ffffff' },
   status: 'published',

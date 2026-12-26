@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['esquivar', 'reflejos', 'humor', 'supervivencia', 'ratón'],
   publishedAt: '2026-12-26',
   popularity: 78,
-  featured: false,
   accent: '#b3261e',
   world: { paper: '#ece2c9', ink: '#1f1c17', primary: '#b3261e', onPrimary: '#ffffff' },
   status: 'published',

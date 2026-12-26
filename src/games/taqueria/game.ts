@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['cocina', 'pedidos', 'contrarreloj', 'memoria', 'tacos'],
   publishedAt: '2026-12-26',
   popularity: 84,
-  featured: false,
   accent: '#ffc72c',
   world: { paper: '#c4176a', ink: '#ffffff', primary: '#ffc72c', onPrimary: '#3a1330' },
   status: 'published',

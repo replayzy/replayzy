@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
-import { CalendarDays, Share2, Smartphone, Swords, Trophy, UsersRound } from 'lucide-react';
+import { Share2 } from 'lucide-react';
 import { CATEGORIES } from '@/platform/registry/categories';
 import { games, getGameBySlug } from '@/platform/registry/registry';
 import { relatedGames } from '@/platform/registry/recommend';
@@ -9,15 +9,15 @@ import { parseChallenge } from '@/platform/challenge/challenge';
 import { shareLink } from '@/platform/share';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { FavoriteButton } from '@/components/FavoriteButton';
-import { GameRow } from '@/components/GameRow';
+import { GameGrid } from '@/components/GameGrid';
 import { GameStage } from '@/components/GameStage';
 import { InstallButton } from '@/components/InstallButton';
-import { Logo } from '@/components/Logo';
 import { PlayerRecords } from '@/components/PlayerRecords';
-import { worldStyle } from '@/components/worldStyle';
 import { NotFoundPage } from './NotFoundPage';
 
-/** La web de un juego: sin cabecera ni menús de Replayzy, con su propio aspecto de arriba abajo. */
+const MORE = 14;
+
+/** El juego en grande, lo imprescindible debajo y otros juegos al lado. */
 export function GamePage() {
   const { slug } = useParams();
   const [params] = useSearchParams();
@@ -35,10 +35,9 @@ export function GamePage() {
   };
 
   return (
-    <div className="game-page" data-game={game.slug} style={worldStyle(game)}>
-      <GameStage game={game} challenge={challenge} invite={invite} />
-
-      <div className="game-page__body">
+    <div className="game-page">
+      <div className="game-page__main">
+        <GameStage game={game} challenge={challenge} invite={invite} />
         <div className="game-bar">
           <div>
             <h1>{game.title}</h1>
@@ -51,9 +50,6 @@ export function GamePage() {
             <button type="button" className="button" onClick={share}><Share2 aria-hidden size={18} /> Compartir</button>
           </div>
         </div>
-
-        <Ways game={game} />
-
         <div className="game-info">
           <section aria-labelledby="how">
             <h2 id="how">Cómo se juega</h2>
@@ -63,11 +59,15 @@ export function GamePage() {
               {game.mobile.supported && <ControlList title="Móvil y tablet" hints={game.controls.touch} />}
             </div>
           </section>
-          <aside aria-labelledby="records">
+          <section aria-labelledby="records">
             <h2 id="records">Tus marcas</h2>
             <PlayerRecords game={game} />
-          </aside>
-          <section className="game-info__about" aria-labelledby="about">
+          </section>
+          <section aria-labelledby="ways">
+            <h2 id="ways">Formas de jugar</h2>
+            <Ways game={game} />
+          </section>
+          <section aria-labelledby="about">
             <h2 id="about">De qué va</h2>
             <p>{game.description}</p>
             <ul className="chips">
@@ -77,14 +77,10 @@ export function GamePage() {
           </section>
         </div>
       </div>
-      <footer className="game-foot">
-        <div className="game-foot__inner">
-          <Link to="/" aria-label="Replayzy, inicio"><Logo /></Link>
-          <p>{game.title} es un juego de Replayzy. Gratis y sin registro.</p>
-          <nav aria-label="Replayzy"><Link to="/games">Todos los juegos</Link><Link to="/friends">Amigos</Link><Link to="/profile">Tu perfil</Link><Link to="/privacy">Privacidad</Link></nav>
-        </div>
-        <GameRow title="Otros juegos de la casa" games={relatedGames(games, game, 10)} />
-      </footer>
+      <aside className="game-page__more" aria-labelledby="more">
+        <h2 id="more">Más juegos</h2>
+        <GameGrid games={relatedGames(games, game, MORE)} category={false} />
+      </aside>
     </div>
   );
 }
@@ -92,13 +88,12 @@ export function GamePage() {
 /** Todas las formas de jugar que tiene este juego. */
 function Ways({ game }: { game: GameEntry }) {
   return (
-    <ul className="ways" aria-label="Formas de jugar">
-      {game.versus && <li><Swords aria-hidden size={26} /><strong>Duelo</strong><span>Dos personas en el mismo tablero, en línea o delante de la misma pantalla.</span></li>}
-      <li><UsersRound aria-hidden size={26} /><strong>Party</strong><span>Hasta ocho personas a la vez con un código, por equipos o todos contra todos.</span></li>
-      <li><Smartphone aria-hidden size={26} /><strong>Un solo móvil</strong><span>Por turnos y sin conexión: juega, pásalo y a ver quién lo mejora.</span></li>
-      <li><CalendarDays aria-hidden size={26} /><strong>Reto del día</strong><span>La misma partida para todo el mundo. Mañana, otra.</span></li>
-      {game.variants?.map(({ id, name, hint }) => <li key={id}><Trophy aria-hidden size={26} /><strong>{name}</strong><span>{hint}</span></li>)}
-    </ul>
+    <dl className="ways">
+      {game.versus && <div><dt>Duelo</dt><dd>Dos personas en el mismo tablero, en línea o en la misma pantalla.</dd></div>}
+      <div><dt>Party</dt><dd>Hasta ocho personas a la vez con un enlace, o por turnos en un solo móvil.</dd></div>
+      <div><dt>Reto del día</dt><dd>La misma partida para todo el mundo. Mañana, otra.</dd></div>
+      {game.variants?.map(({ id, name, hint }) => <div key={id}><dt>{name}</dt><dd>{hint}</dd></div>)}
+    </dl>
   );
 }
 

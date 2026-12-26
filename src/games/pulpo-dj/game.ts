@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['ritmo', 'música', 'pulpo', 'neón', 'reflejos'],
   publishedAt: '2026-12-26',
   popularity: 86,
-  featured: true,
   accent: '#ff3d8b',
   world: { paper: '#0b0f2e', ink: '#eef1ff', primary: '#ff3d8b', onPrimary: '#0b0f2e' },
   status: 'published',

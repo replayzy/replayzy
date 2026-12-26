@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['un trazo', 'estrellas', 'relajante', 'lógica', 'niveles'],
   publishedAt: '2026-12-26',
   popularity: 71,
-  featured: false,
   accent: '#e6c67a',
   world: { paper: '#0f2438', ink: '#f4ead2', primary: '#e6c67a', onPrimary: '#0f2438' },
   status: 'published',

@@ -6,37 +6,37 @@ import { BlockedPeople, FriendRequests, SentRequests } from '@/components/friend
 import { Leaderboard } from '@/components/friends/Leaderboard';
 import { useSocialAction } from '@/components/friends/useSocialAction';
 import { ChallengeBuilder } from '@/components/ChallengeBuilder';
+import { GameRow } from '@/components/GameRow';
 import { Section } from '@/components/Section';
 import { SignIn } from '@/components/SignIn';
+import { popularGames } from '@/platform/registry/registry';
+import { ACCOUNTS_ENABLED } from '@/platform/account/api';
 import { useAccount } from '@/platform/account/account';
 import { socialService, useSocial } from '@/platform/social/useSocial';
 
-const NEXT = [
-  { title: 'Cuentas y amigos de verdad', text: 'Tu perfil en cualquier dispositivo, solicitudes reales y quién está conectado.', done: socialService.mode === 'live' },
-  { title: 'Rankings comprobados', text: 'Marcas que el servidor verifica, sin trampas.', done: false },
-  { title: 'Salas privadas', text: 'Pulsa Party en cualquier juego, comparte el código y jugad a la vez.', done: true },
+const STEPS = [
+  { title: 'Abre un juego y pulsa Party', text: 'Está en el menú de cada juego. No hace falta cuenta.' },
+  { title: 'Pasa el enlace o el código', text: 'Caben hasta ocho personas, cada una desde su móvil u ordenador.' },
+  { title: 'Pulsa Empezar', text: 'Jugáis todos a la vez y al final sale quién ha ganado.' },
 ];
+const duels = popularGames().filter((game) => game.versus);
+const party = popularGames().filter((game) => !game.versus).slice(0, 10);
 const REFRESH_MS = 45_000;
 
 export function FriendsPage() {
-  const live = socialService.mode === 'live';
   return (
     <div className="page">
       <header className="page__header">
-        <h1>Replayzy Friends</h1>
-        <p>Jugar está bien. Ganarle a alguien que conoces está mejor.</p>
+        <h1>Juega con amigos</h1>
+        <p>A la vez y a distancia, o pasándoos el móvil en el sofá.</p>
       </header>
+      <ol className="steps">{STEPS.map((step) => <li key={step.title}><h2>{step.title}</h2><p>{step.text}</p></li>)}</ol>
+      <GameRow title="Uno contra uno, en el mismo tablero" games={duels} category />
+      <GameRow title="Para un grupo" games={party} more="/games" category />
 
-      {live && <LiveFriends />}
-      <Section title="Lanza un reto" lead="Sin cuenta: tu marca viaja dentro del enlace y la persona que lo abra tendrá que superarla.">
+      {ACCOUNTS_ENABLED && <LiveFriends />}
+      <Section title="¿No coincidís a la misma hora?" lead="Manda un reto: tu marca viaja dentro del enlace y quien lo abra tendrá que superarla.">
         <ChallengeBuilder />
-      </Section>
-      {!live && <DemoFriends />}
-
-      <Section title="Lo siguiente">
-        <ul className="next">
-          {NEXT.filter((item) => !item.done).map((item) => <li key={item.title}><h3>{item.title}</h3><p>{item.text}</p></li>)}
-        </ul>
       </Section>
     </div>
   );
@@ -80,7 +80,7 @@ function LiveFriends() {
       {error && <p className="form-error" role="alert">{error}</p>}
       {social === null ? !error && <p className="muted" role="status">Cargando tu lista…</p> : (
         <>
-          <div className="demo__columns">
+          <div className="friends-columns">
             <Section title={`Amigos (${social.friends.length})`}><FriendList friends={social.friends} /></Section>
             <div>
               <Section title={`Solicitudes (${social.requests.length})`}><FriendRequests requests={social.requests} /></Section>
@@ -92,23 +92,5 @@ function LiveFriends() {
         </>
       )}
     </>
-  );
-}
-
-function DemoFriends() {
-  const social = useSocial();
-  if (!social) return null;
-  return (
-    <div className="demo">
-      <div className="demo__banner" role="note">
-        <span className="tag">Demo</span>
-        <p><strong>Lo que ves aquí abajo es una vista previa.</strong> Estas personas no existen y nada se envía a ningún sitio. Solo tus propias marcas son reales.</p>
-      </div>
-      <div className="demo__columns">
-        <Section title={`Amigos (${social.friends.length})`}><FriendList friends={social.friends} /></Section>
-        <Section title={`Solicitudes (${social.requests.length})`}><FriendRequests requests={social.requests} /></Section>
-      </div>
-      <Section title="Compara marcas"><Leaderboard friends={social.friends} /></Section>
-    </div>
   );
 }

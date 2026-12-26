@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['apilar', 'un botón', 'infinito', 'tarta', 'partidas cortas'],
   publishedAt: '2026-12-26',
   popularity: 90,
-  featured: true,
   accent: '#c2375a',
   world: { paper: '#ffe3e6', ink: '#4a2430', primary: '#c2375a', onPrimary: '#ffffff' },
   status: 'published',

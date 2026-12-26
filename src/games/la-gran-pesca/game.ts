@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['pesca', 'mar', 'esquivar', 'puntuación', 'barco'],
   publishedAt: '2026-12-26',
   popularity: 80,
-  featured: false,
   accent: '#b02e20',
   world: { paper: '#f1e3c2', ink: '#17303c', primary: '#b02e20', onPrimary: '#ffffff' },
   status: 'published',

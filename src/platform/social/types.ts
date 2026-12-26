@@ -28,8 +28,6 @@ export interface SocialState {
 
 /** Todas las acciones reciben el id de la otra persona. */
 export interface SocialService {
-  /** `demo`: datos inventados. `live`: servidor real. La interfaz avisa según este valor. */
-  readonly mode: 'demo' | 'live';
   /** `null` mientras no se ha cargado. */
   getSnapshot(): SocialState | null;
   subscribe(listener: () => void): () => void;

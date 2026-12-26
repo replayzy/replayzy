@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['defensa', 'torres', 'playa', 'oleadas', 'niveles'],
   publishedAt: '2026-12-26',
   popularity: 88,
-  featured: true,
   accent: '#c62f1b',
   world: { paper: '#f5d28e', ink: '#4a2b1a', primary: '#c62f1b', onPrimary: '#ffffff' },
   status: 'published',

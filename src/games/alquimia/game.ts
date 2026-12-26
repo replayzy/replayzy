@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['ordenar', 'colores', 'relajante', 'lógica', 'niveles'],
   publishedAt: '2026-12-26',
   popularity: 87,
-  featured: true,
   accent: '#a3271f',
   world: { paper: '#efe0bb', ink: '#3b1f14', primary: '#a3271f', onPrimary: '#ffffff' },
   status: 'published',

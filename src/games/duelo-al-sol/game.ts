@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['reflejos', 'oeste', 'un botón', 'tartas', 'tiempo de reacción'],
   publishedAt: '2026-12-26',
   popularity: 80,
-  featured: false,
   accent: '#8f2f18',
   world: { paper: '#f4a259', ink: '#3a2114', primary: '#8f2f18', onPrimary: '#ffffff' },
   status: 'published',

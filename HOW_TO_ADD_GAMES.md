@@ -53,7 +53,6 @@ En `game.ts`. TypeScript marca lo que falte y el registro comprueba los valores.
 | `tags` | Palabras por las que alguien lo buscaría. |
 | `publishedAt` | `AAAA-MM-DD`. Ordena por "Novedades". |
 | `popularity` | De 0 a 100. Es un peso que decidís vosotros, no partidas reales. |
-| `featured` | `true` para la estantería de la portada (caben seis; el resto sale en «Más juegos»). |
 | `accent` | Color principal, en hexadecimal. |
 | `world` | Los colores de su mundo: fondo (`paper`), texto (`ink`), botón principal (`primary`) y su texto (`onPrimary`). Tiñen su página y la portada. Se comprueba que se lean bien. |
 | `status` | `draft`, `beta` o `published`. |
@@ -135,7 +134,7 @@ Además, a mano:
 
 1. Cambia `status` a `'published'` y pon la fecha de hoy en `publishedAt`. Los `draft` solo se ven con `npm run dev`.
    - Añade la dirección a `render.yaml` con `npm run add-page -- /games/<slug>`. Si es el primero de su categoría, haz lo mismo con `/categories/<categoria>`. `npm run check` avisa si se te olvida.
-   - Apúntalo en `docs/CATALOGO.md` y, si encaja en alguna fila de la portada, en `src/platform/registry/collections.ts`.
+   - Apúntalo en `docs/CATALOGO.md`. En la portada sale solo, en la fila de su categoría.
 2. Sube tu rama y abre un pull request.
 3. Al unirlo a `main`, Render publica la web.
 

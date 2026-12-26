@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { activeCategories, popularGames } from '@/platform/registry/registry';
+import { activeCategories } from '@/platform/registry/registry';
 import { ACCOUNTS_ENABLED } from '@/platform/account/api';
 import { Logo } from './Logo';
 
@@ -10,10 +10,6 @@ export function Footer() {
         <Logo />
         <p>Juegos originales para jugar al momento, solo o con quien quieras.</p>
       </div>
-      <nav aria-label="Juegos populares">
-        <h2>Juegos</h2>
-        <ul>{popularGames().slice(0, 6).map((game) => <li key={game.id}><Link to={`/games/${game.slug}`}>{game.title}</Link></li>)}</ul>
-      </nav>
       <nav aria-label="Categorías">
         <h2>Categorías</h2>
         <ul>{activeCategories().map((category) => <li key={category.id}><Link to={`/categories/${category.id}`}>{category.name}</Link></li>)}</ul>

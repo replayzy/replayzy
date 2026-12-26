@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['memoria', 'música', 'ranas', 'secuencia', 'tranquilo'],
   publishedAt: '2026-12-26',
   popularity: 72,
-  featured: false,
   accent: '#8bc34a',
   world: { paper: '#12343f', ink: '#eaf6e0', primary: '#8bc34a', onPrimary: '#12343f' },
   status: 'published',

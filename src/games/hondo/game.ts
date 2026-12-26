@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['submarino', 'un botón', 'mar', 'distancia', 'esquivar'],
   publishedAt: '2026-12-26',
   popularity: 80,
-  featured: false,
   accent: '#2ce0c4',
   world: { paper: '#031a2b', ink: '#d9fff8', primary: '#2ce0c4', onPrimary: '#031a2b' },
   status: 'published',

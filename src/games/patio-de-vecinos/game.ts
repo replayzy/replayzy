@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['luces', 'lógica', 'niveles', 'vecinos', 'noche'],
   publishedAt: '2026-12-26',
   popularity: 66,
-  featured: false,
   accent: '#ffd76a',
   world: { paper: '#1e2348', ink: '#f6efe0', primary: '#ffd76a', onPrimary: '#141733' },
   status: 'published',

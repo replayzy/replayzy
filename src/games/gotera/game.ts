@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['tuberías', 'girar', 'lógica', 'tranquilo', 'niveles'],
   publishedAt: '2026-12-26',
   popularity: 78,
-  featured: false,
   accent: '#ffd84a',
   world: { paper: '#1b4f9c', ink: '#e8f1ff', primary: '#ffd84a', onPrimary: '#16305c' },
   status: 'published',

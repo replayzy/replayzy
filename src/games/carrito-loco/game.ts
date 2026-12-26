@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['tres carriles', 'supermercado', 'esquivar', 'sin fin', 'deslizar'],
   publishedAt: '2026-12-26',
   popularity: 85,
-  featured: false,
   accent: '#e4002b',
   world: { paper: '#ffe100', ink: '#201a3d', primary: '#e4002b', onPrimary: '#ffffff' },
   status: 'published',

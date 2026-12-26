@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['río', 'esquivar', 'canoa', 'sin fin', 'naturaleza'],
   publishedAt: '2026-12-26',
   popularity: 75,
-  featured: false,
   accent: '#9c3320',
   world: { paper: '#ead9b5', ink: '#1d1a16', primary: '#9c3320', onPrimary: '#ffffff' },
   status: 'published',

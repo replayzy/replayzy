@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['memoria', 'parejas', 'arte', 'tranquilo', 'niveles'],
   publishedAt: '2026-12-26',
   popularity: 70,
-  featured: false,
   accent: '#c9a04e',
   world: { paper: '#10131f', ink: '#f4ead5', primary: '#c9a04e', onPrimary: '#10131f' },
   status: 'published',

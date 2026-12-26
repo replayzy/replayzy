@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['correr', 'saltar', 'gatos', 'un botón', 'distancia'],
   publishedAt: '2026-12-26',
   popularity: 91,
-  featured: true,
   accent: '#ff9e5e',
   world: { paper: '#1d1026', ink: '#ffe3a0', primary: '#ff9e5e', onPrimary: '#1d1026' },
   status: 'published',

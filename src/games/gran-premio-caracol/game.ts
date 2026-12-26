@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['ritmo', 'un botón', 'caracoles', 'niveles', 'huerto'],
   publishedAt: '2026-12-26',
   popularity: 77,
-  featured: false,
   accent: '#d23b2a',
   world: { paper: '#fbe3a6', ink: '#40230f', primary: '#d23b2a', onPrimary: '#ffffff' },
   status: 'published',

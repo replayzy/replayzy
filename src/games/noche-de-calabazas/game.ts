@@ -11,7 +11,6 @@ export default defineGame({
   tags: ['supervivencia', 'mejoras', 'halloween', 'oleadas', 'estrategia'],
   publishedAt: '2026-12-26',
   popularity: 93,
-  featured: true,
   accent: '#ff8a1e',
   world: { paper: '#33204a', ink: '#fff0d6', primary: '#ff8a1e', onPrimary: '#1a0f1f' },
   status: 'published',
