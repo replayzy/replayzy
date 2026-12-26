@@ -31,12 +31,14 @@ export const demoSocialState: SocialState = {
       id: 'demo-vera',
       name: 'Vera (demo)',
       avatar: 'menta',
-      presence: { status: 'offline', lastSeen: 3 },
+      presence: { status: 'offline', lastSeen: Date.now() - 3 * 3_600_000 },
       records: { prismalia: { main: 28 }, botarin: { main: 522 }, 'paso-doble': { main: 9 }, micelio: { main: 20 } },
     },
   ],
   requests: [
-    { id: 'demo-req-1', from: { id: 'demo-izan', name: 'Izan (demo)', avatar: 'lima' } },
-    { id: 'demo-req-2', from: { id: 'demo-noa', name: 'Noa (demo)', avatar: 'chicle' } },
+    { id: 'demo-izan', name: 'Izan (demo)', avatar: 'lima' },
+    { id: 'demo-noa', name: 'Noa (demo)', avatar: 'chicle' },
   ],
+  sent: [],
+  blocked: [],
 };

@@ -1,6 +1,7 @@
 /** Contratos de Replayzy Friends. La interfaz solo conoce esto, nunca la implementación. */
 export type Presence =
-  | { status: 'offline'; lastSeen: number }
+  /** `lastSeen`: milisegundos desde 1970, o `null` si no se sabe. */
+  | { status: 'offline'; lastSeen: number | null }
   | { status: 'online' }
   | { status: 'playing'; gameId: string };
 
@@ -16,22 +17,28 @@ export interface Friend extends PublicProfile {
   records: Record<string, Record<string, number>>;
 }
 
-export interface FriendRequest {
-  id: string;
-  from: PublicProfile;
-}
-
 export interface SocialState {
   friends: Friend[];
-  requests: FriendRequest[];
+  /** Personas que quieren ser amigas tuyas. */
+  requests: PublicProfile[];
+  /** Solicitudes que has enviado y siguen pendientes. */
+  sent: PublicProfile[];
+  blocked: PublicProfile[];
 }
 
+/** Todas las acciones reciben el id de la otra persona. */
 export interface SocialService {
   /** `demo`: datos inventados. `live`: servidor real. La interfaz avisa según este valor. */
   readonly mode: 'demo' | 'live';
-  getSnapshot(): SocialState;
+  /** `null` mientras no se ha cargado. */
+  getSnapshot(): SocialState | null;
   subscribe(listener: () => void): () => void;
-  acceptRequest(requestId: string): Promise<void>;
-  rejectRequest(requestId: string): Promise<void>;
-  removeFriend(friendId: string): Promise<void>;
+  refresh(): Promise<void>;
+  sendRequest(code: string): Promise<void>;
+  cancelRequest(userId: string): Promise<void>;
+  acceptRequest(userId: string): Promise<void>;
+  rejectRequest(userId: string): Promise<void>;
+  removeFriend(userId: string): Promise<void>;
+  block(userId: string): Promise<void>;
+  unblock(userId: string): Promise<void>;
 }

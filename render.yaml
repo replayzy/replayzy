@@ -60,6 +60,9 @@ services:
       - type: rewrite
         source: /games/ultima-orbita
         destination: /games/ultima-orbita/index.html
+      - type: rewrite
+        source: /privacy
+        destination: /privacy/index.html
       # Siempre las últimas. Cualquier otra dirección la resuelve React Router.
       # Render conserva las reglas que se borran de aquí: para anular una, cambia su destino.
       - type: rewrite
@@ -84,3 +87,27 @@ services:
       - path: /*
         name: X-Frame-Options
         value: SAMEORIGIN
+
+  # Cuentas y amigos. Ver docs/ACCOUNTS.md.
+  - type: web
+    name: replayzy-api
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci --include=dev && npm run build:api
+    startCommand: npm run start:api
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: SITE_URL
+        value: https://replayzy-9vk1.onrender.com
+      # Secretos: se escriben en el panel de Render, nunca aquí.
+      - key: UPSTASH_REDIS_REST_URL
+        sync: false
+      - key: UPSTASH_REDIS_REST_TOKEN
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false

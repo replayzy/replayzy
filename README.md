@@ -1,9 +1,10 @@
 # Replayzy
 
-Plataforma de minijuegos originales para el navegador. Web estática con React, TypeScript y Vite; sin servidor.
+Plataforma de minijuegos originales para el navegador. Web estática con React, TypeScript y Vite, y una API pequeña opcional para cuentas y amigos.
 
 - **Añadir un juego:** [HOW_TO_ADD_GAMES.md](HOW_TO_ADD_GAMES.md)
-- **Pasar a cuentas, amigos y multijugador reales:** [docs/BACKEND_PLAN.md](docs/BACKEND_PLAN.md)
+- **Cuentas y amigos, cómo funcionan y cómo se activan:** [docs/ACCOUNTS.md](docs/ACCOUNTS.md)
+- **Lo que falta para rankings y multijugador:** [docs/BACKEND_PLAN.md](docs/BACKEND_PLAN.md)
 
 ## Empezar
 
@@ -22,6 +23,7 @@ npm run dev
 | `npm run dev` | Desarrollo en `localhost:5173`. Muestra también los juegos en `draft`. |
 | `npm run check` | Lint, tests y build. Pásalo antes de subir cambios. |
 | `npm run build` | Genera `dist/`. |
+| `npm run dev:api` | Arranca la API en local, con usuarios de prueba y sin Google. |
 | `npm run preview` | Sirve `dist/` en `localhost:4173` con las mismas reglas que Render. |
 | `npm run new-game -- "Nombre" categoria` | Crea un juego nuevo que ya funciona. |
 
@@ -29,16 +31,18 @@ npm run dev
 
 | Funciona de verdad | Demostración |
 | --- | --- |
-| Los seis juegos, en ordenador y táctil | Lista de amigos, presencia y solicitudes |
-| Buscador, categorías y recomendaciones | Las marcas de las personas de ejemplo |
-| Favoritos, récords, recientes y perfil (en este navegador) | |
+| Los seis juegos, en ordenador y táctil | Con las cuentas apagadas: lista de amigos, presencia, solicitudes y sus marcas |
+| Buscador, categorías y recomendaciones | |
+| Favoritos, récords, recientes y perfil | |
 | Retos por enlace | |
+| Cuentas, amigos y progreso en la nube, al activar `VITE_ACCOUNTS=on` | |
 
 Matices:
 
 - **`popularity` es un peso editorial**, no un contador de partidas.
 - **Los retos viajan en la URL**, así que se pueden editar a mano. Valen para picarse, no para un ranking oficial.
-- **El perfil no es una cuenta.** Vive en `localStorage` y no se sincroniza.
+- **Sin cuenta, el perfil vive en `localStorage`.** Con cuenta se sincroniza entre dispositivos.
+- **Las marcas de los amigos no se comprueban en el servidor.** Alguien con conocimientos podría falsear las suyas.
 - **Las salas** tienen protocolo y tests en memoria, pero ninguna pantalla las usa todavía.
 
 ## Estructura
@@ -51,13 +55,15 @@ src/
     registry/     Descubre y valida juegos, busca y recomienda.
     session/      Lo único que un juego sabe de la plataforma.
     player/       Favoritos, récords y perfil.
+    account/      Sesión y sincronización del progreso.
     challenge/    Retos por enlace.
-    social/       Contrato de Friends e implementación de demostración.
+    social/       Contrato de Friends, versión real y demostración.
     multiplayer/  Salas, códigos y mensajes.
     seo/          Títulos, metadatos y datos estructurados.
   components/  Interfaz reutilizable.
   pages/       Una por ruta.
   styles/      CSS por zonas; los colores están en base.css.
+server/        API de cuentas y amigos.
 scripts/       Prerender, servidor de prueba y generador de juegos.
 ```
 
@@ -67,7 +73,7 @@ El build crea un HTML por ruta para que buscadores y redes vean título, descrip
 
 ### Dependencias
 
-React, React Router, los iconos de Lucide y dos tipografías servidas desde la propia web. En desarrollo: Vite, TypeScript, Vitest, oxlint y sharp (imágenes para redes).
+React, React Router, los iconos de Lucide y dos tipografías servidas desde la propia web. La API usa Hono (rutas) y jose (verificar la entrada con Google). En desarrollo: Vite, TypeScript, Vitest, oxlint y sharp (imágenes para redes).
 
 ## Añadir un juego
 

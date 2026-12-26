@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { activeCategories, popularGames } from '@/platform/registry/registry';
+import { ACCOUNTS_ENABLED } from '@/platform/account/api';
 import { Logo } from './Logo';
 
 export function Footer() {
@@ -24,9 +25,10 @@ export function Footer() {
           <li><Link to="/friends">Replayzy Friends</Link></li>
           <li><Link to="/favorites">Favoritos</Link></li>
           <li><Link to="/profile">Tu perfil</Link></li>
+          <li><Link to="/privacy">Privacidad</Link></li>
         </ul>
       </nav>
-      <p className="footer__note">Tus récords y favoritos se guardan solo en este navegador. No usamos cookies de seguimiento.</p>
+      <p className="footer__note">{ACCOUNTS_ENABLED ? 'Sin cuenta, tus récords y favoritos solo se guardan en este navegador.' : 'Tus récords y favoritos se guardan solo en este navegador.'} No usamos cookies de seguimiento.</p>
     </footer>
   );
 }

@@ -80,6 +80,11 @@ export function createPlayerStore(storage: PlayerStorage, now: () => number = Da
       update({ settings: { ...data.settings, ...patch } });
     },
 
+    /** Sustituye todo, por ejemplo al traer el progreso de la cuenta. */
+    replace(next: PlayerData) {
+      update(next);
+    },
+
     reset() {
       update(defaultPlayer());
     },

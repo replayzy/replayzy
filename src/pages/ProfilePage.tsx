@@ -1,10 +1,14 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { games } from '@/platform/registry/registry';
 import { boardName, formatScore } from '@/platform/registry/score';
 import { AVATARS } from '@/platform/player/avatars';
 import { cleanName, NAME_MAX } from '@/platform/player/schema';
 import { playerStore, usePlayer } from '@/platform/player/usePlayer';
+import { ACCOUNTS_ENABLED } from '@/platform/account/api';
+import { useAccount } from '@/platform/account/account';
+import { AccountPanel } from '@/components/AccountPanel';
+import { ConfirmButton } from '@/components/ConfirmButton';
 import { Avatar } from '@/components/Avatar';
 import { Section } from '@/components/Section';
 
@@ -63,13 +67,15 @@ export function ProfilePage() {
         </Section>
       </div>
 
+      {ACCOUNTS_ENABLED && <Section title="Cuenta"><AccountPanel /></Section>}
+
       <Section title="Preferencias">
         <div className="settings">
           <label><input type="checkbox" checked={!settings.muted} onChange={(event) => playerStore.updateSettings({ muted: !event.target.checked })} /> Sonido en los juegos</label>
           <label><input type="checkbox" checked={settings.motion === 'reduced'} onChange={(event) => playerStore.updateSettings({ motion: event.target.checked ? 'reduced' : 'system' })} /> Reducir animaciones y sacudidas</label>
           <ResetButton />
         </div>
-        <p className="muted">Este perfil no es una cuenta: vive solo en este navegador. Si borras los datos del sitio, desaparece.</p>
+        {!ACCOUNTS_ENABLED && <p className="muted">Este perfil no es una cuenta: vive solo en este navegador. Si borras los datos del sitio, desaparece.</p>}
       </Section>
     </div>
   );
@@ -91,18 +97,10 @@ function NameForm({ name }: { name: string }) {
 }
 
 function ResetButton() {
-  const dialog = useRef<HTMLDialogElement>(null);
+  const { status } = useAccount();
   return (
-    <>
-      <button type="button" className="button button--ghost" onClick={() => dialog.current?.showModal()}>Borrar mis datos</button>
-      <dialog ref={dialog} className="dialog" aria-labelledby="reset-title">
-        <h2 id="reset-title">¿Borrar todo tu progreso?</h2>
-        <p>Se eliminarán récords, estrellas, favoritos y perfil de este navegador. No se puede deshacer.</p>
-        <div>
-          <button type="button" className="button" onClick={() => dialog.current?.close()}>Conservar</button>
-          <button type="button" className="button button--primary" onClick={() => { playerStore.reset(); dialog.current?.close(); }}>Borrar todo</button>
-        </div>
-      </dialog>
-    </>
+    <ConfirmButton label="Borrar mi progreso" title="¿Borrar todo tu progreso?" confirm="Borrar todo" cancel="Conservar" onConfirm={() => playerStore.reset()}>
+      Se eliminarán récords, estrellas, favoritos y perfil de este navegador{status === 'signedIn' ? ' y de tu cuenta' : ''}. No se puede deshacer.
+    </ConfirmButton>
   );
 }

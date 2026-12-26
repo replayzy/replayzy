@@ -4,11 +4,11 @@ import type { SocialService, SocialState } from './types';
 export function createDemoSocialService(initial: SocialState): SocialService {
   let state = initial;
   const listeners = new Set<() => void>();
-  const set = (next: SocialState) => {
-    state = next;
+  const set = (patch: Partial<SocialState>) => {
+    state = { ...state, ...patch };
     listeners.forEach((listener) => listener());
   };
-  const withoutRequest = (id: string) => state.requests.filter((request) => request.id !== id);
+  const without = <T extends { id: string }>(list: T[], id: string) => list.filter((item) => item.id !== id);
 
   return {
     mode: 'demo',
@@ -17,19 +17,30 @@ export function createDemoSocialService(initial: SocialState): SocialService {
       listeners.add(listener);
       return () => void listeners.delete(listener);
     },
+    async refresh() {},
+    async sendRequest() {},
+    async cancelRequest(id) {
+      set({ sent: without(state.sent, id) });
+    },
     async acceptRequest(id) {
-      const request = state.requests.find((item) => item.id === id);
-      if (!request) return;
+      const person = state.requests.find((item) => item.id === id);
+      if (!person) return;
       set({
-        friends: [...state.friends, { ...request.from, presence: { status: 'online' }, records: {} }],
-        requests: withoutRequest(id),
+        friends: [...state.friends, { ...person, presence: { status: 'online' }, records: {} }],
+        requests: without(state.requests, id),
       });
     },
     async rejectRequest(id) {
-      set({ ...state, requests: withoutRequest(id) });
+      set({ requests: without(state.requests, id) });
     },
     async removeFriend(id) {
-      set({ ...state, friends: state.friends.filter((friend) => friend.id !== id) });
+      set({ friends: without(state.friends, id) });
+    },
+    async block(id) {
+      set({ friends: without(state.friends, id), requests: without(state.requests, id) });
+    },
+    async unblock(id) {
+      set({ blocked: without(state.blocked, id) });
     },
   };
 }

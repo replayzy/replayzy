@@ -179,3 +179,23 @@ select { min-height: 44px; padding: 0 12px; border: 2px solid var(--surface-3); 
   .tabbar a { padding: 2px 0; }
   .tabbar a span { display: none; }
 }
+
+/* Cuentas */
+.sign-in { display: grid; justify-items: start; gap: 12px; max-width: 52ch; }
+.button--google { min-height: 50px; background: #fff; color: #1f1f1f; }
+.button--google:hover { background: #e6e9f2; }
+.form-error { margin-top: 10px; color: #ff8a9d; font-weight: 600; }
+.add-friend { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.add-friend > :not(p) { padding: 20px; border-radius: var(--radius); background: var(--surface); }
+.add-friend > p { grid-column: 1 / -1; }
+.add-friend__mine { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; }
+.add-friend__mine span { width: 100%; font-weight: 600; }
+.add-friend__mine strong { margin-right: auto; font-family: var(--display); font-weight: 400; font-size: 2rem; letter-spacing: .06em; color: var(--cyan); user-select: all; }
+.add-friend input { background: var(--bg); text-transform: uppercase; }
+.add-friend input::placeholder { color: #7d86a8; opacity: 1; }
+.page--text { max-width: 72ch; }
+.page--text .section { margin-top: 32px; }
+.page--text p + p, .page--text ul + p { margin-top: 12px; }
+.page--text p a { color: var(--cyan); }
+.bullets { display: grid; gap: 6px; margin-top: 10px; padding-left: 20px; list-style: disc; }
+@media (max-width: 860px) { .add-friend { grid-template-columns: 1fr; } }

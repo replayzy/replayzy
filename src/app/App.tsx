@@ -9,14 +9,17 @@ import { GamePage } from '@/pages/GamePage';
 import { FriendsPage } from '@/pages/FriendsPage';
 import { FavoritesPage } from '@/pages/FavoritesPage';
 import { ProfilePage } from '@/pages/ProfilePage';
+import { PrivacyPage } from '@/pages/PrivacyPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { applyHead, seoForPath } from '@/platform/seo/seo';
+import { useAccountLifecycle } from '@/platform/account/account';
 import { usePlayer } from '@/platform/player/usePlayer';
 
 export function App() {
   const { pathname } = useLocation();
   const { motion } = usePlayer().settings;
 
+  useAccountLifecycle();
   useEffect(() => {
     applyHead(seoForPath(pathname));
     window.scrollTo(0, 0);
@@ -39,6 +42,7 @@ export function App() {
             <Route path="/friends" element={<FriendsPage />} />
             <Route path="/favorites" element={<FavoritesPage />} />
             <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </ErrorBoundary>

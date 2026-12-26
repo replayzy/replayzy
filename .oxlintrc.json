@@ -12,7 +12,7 @@
     "jsx-a11y/autocomplete-valid": "off"
   },
   "overrides": [
-    { "files": ["scripts/**"], "rules": { "no-console": "off" } },
+    { "files": ["scripts/**", "server/main.ts"], "rules": { "no-console": "off" } },
     {
       "files": ["src/components/SearchBox.tsx"],
       "rules": {
