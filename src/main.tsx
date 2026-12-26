@@ -10,6 +10,20 @@ import { cleanPath } from './platform/seo/seo';
 const root = document.getElementById('root');
 if (!root) throw new Error('Falta #root en index.html');
 
+// Si se publica una versión mientras alguien tiene la web abierta, los trozos
+// antiguos ya no existen: se recarga una vez para coger los nuevos.
+window.addEventListener('vite:preloadError', (event) => {
+  const key = 'replayzy:recarga';
+  try {
+    if (Date.now() - Number(sessionStorage.getItem(key) ?? 0) < 30_000) return;
+    sessionStorage.setItem(key, String(Date.now()));
+  } catch {
+    return;
+  }
+  event.preventDefault();
+  window.location.reload();
+});
+
 const app = (
   <StrictMode>
     <BrowserRouter><App /></BrowserRouter>
