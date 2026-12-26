@@ -1,0 +1,127 @@
+# Replayzy
+
+Plataforma de minijuegos originales para el navegador. Web estática con React, TypeScript y Vite; sin servidor.
+
+- **Añadir un juego:** [HOW_TO_ADD_GAMES.md](HOW_TO_ADD_GAMES.md)
+- **Pasar a cuentas, amigos y multijugador reales:** [docs/BACKEND_PLAN.md](docs/BACKEND_PLAN.md)
+
+## Empezar
+
+Necesitas Node 22 o superior.
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+| Comando | Qué hace |
+| --- | --- |
+| `npm run dev` | Desarrollo en `localhost:5173`. Muestra también los juegos en `draft`. |
+| `npm run check` | Lint, tests y build. Pásalo antes de subir cambios. |
+| `npm run build` | Genera `dist/`. |
+| `npm run preview` | Sirve `dist/` en `localhost:4173` con las mismas reglas que Render. |
+| `npm run new-game -- "Nombre" categoria` | Crea un juego nuevo que ya funciona. |
+
+## Qué funciona y qué es demostración
+
+| Funciona de verdad | Demostración |
+| --- | --- |
+| Los seis juegos, en ordenador y táctil | Lista de amigos, presencia y solicitudes |
+| Buscador, categorías y recomendaciones | Las marcas de las personas de ejemplo |
+| Favoritos, récords, recientes y perfil (en este navegador) | |
+| Retos por enlace | |
+
+Matices:
+
+- **`popularity` es un peso editorial**, no un contador de partidas.
+- **Los retos viajan en la URL**, así que se pueden editar a mano. Valen para picarse, no para un ranking oficial.
+- **El perfil no es una cuenta.** Vive en `localStorage` y no se sincroniza.
+- **Las salas** tienen protocolo y tests en memoria, pero ninguna pantalla las usa todavía.
+
+## Estructura
+
+```
+src/
+  games/       Un juego por carpeta. No se importan entre sí.
+  game-kit/    Piezas comunes: menús, pausa, marcador, táctil, sonido, resultados.
+  platform/    Lógica sin interfaz.
+    registry/     Descubre y valida juegos, busca y recomienda.
+    session/      Lo único que un juego sabe de la plataforma.
+    player/       Favoritos, récords y perfil.
+    challenge/    Retos por enlace.
+    social/       Contrato de Friends e implementación de demostración.
+    multiplayer/  Salas, códigos y mensajes.
+    seo/          Títulos, metadatos y datos estructurados.
+  components/  Interfaz reutilizable.
+  pages/       Una por ruta.
+  styles/      CSS por zonas; los colores están en base.css.
+scripts/       Prerender, servidor de prueba y generador de juegos.
+```
+
+Dos reglas mantienen el orden: los juegos solo importan de `@/game-kit` y de los tipos de `platform`, y nadie lee `localStorage` fuera de `platform/player`.
+
+El build crea un HTML por ruta para que buscadores y redes vean título, descripción e imagen, además de `sitemap.xml` y `robots.txt`.
+
+### Dependencias
+
+React, React Router, los iconos de Lucide y dos tipografías servidas desde la propia web. En desarrollo: Vite, TypeScript, Vitest, oxlint y sharp (imágenes para redes).
+
+## Trabajar dos personas
+
+`main` siempre debe poder publicarse. Nadie trabaja directamente en ella.
+
+1. Parte de lo último:
+
+   ```bash
+   git switch main && git pull
+   ```
+
+2. Crea una rama por tarea: `game/…`, `feature/…` o `fix/…`.
+
+   ```bash
+   git switch -c game/mi-juego
+   ```
+
+3. Comprueba, guarda y sube:
+
+   ```bash
+   npm run check
+   ```
+
+   ```bash
+   git add -A && git commit -m "Añade Mi Juego" && git push -u origin HEAD
+   ```
+
+4. Abre un pull request. La otra persona lo prueba y lo une. GitHub ejecuta `npm run check` en cada uno.
+
+Consejos: ramas de uno o dos días; cada juego en su carpeta, así casi no hay conflictos; avisad antes de tocar `game-kit/` o `platform/`, porque afecta a todos los juegos. En GitHub, *Settings → Branches*, conviene proteger `main` y exigir que pase la CI.
+
+## Publicar en Render
+
+`render.yaml` ya trae la configuración. En Render: **New → Blueprint** y elige este repositorio.
+
+Si prefieres crear el **Static Site** a mano:
+
+| Ajuste | Valor |
+| --- | --- |
+| Rama | `main` |
+| Build command | `npm ci --include=dev && npm run build` |
+| Publish directory | `dist` |
+| Redirects/Rewrites | Source `/*`, Destination `/app.html`, Action **Rewrite** |
+
+La regla de reescritura hace que las rutas sin archivo propio las resuelva React Router. No sustituye a los archivos que existen.
+
+Con dominio propio, define `SITE_URL` (por ejemplo `https://midominio.com`) para que el sitemap, los enlaces canónicos y las imágenes sociales lo usen. Sin ella se usa la dirección que da Render.
+
+Tras el primer despliegue, abre `/games/botarin` directamente y recárgala.
+
+Una ruta inexistente responde con código 200 y la página "no encontrada" lleva `noindex`: es la limitación normal de una web estática con reescritura.
+
+## Seguridad
+
+- No hay claves en el proyecto. Todo lo que llega al navegador es público: **nunca** pongas un secreto en una variable `VITE_*` ni en `src/`.
+- `.env` está en `.gitignore`; `.env.example` documenta las variables.
+- Los datos de `localStorage` y de las URL se validan antes de usarse.

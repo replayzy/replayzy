@@ -1,0 +1,79 @@
+:root {
+  color-scheme: dark;
+
+  /* Colores del logotipo */
+  --cyan: #1ad4f5;
+  --coral: #ff3b5c;
+  --coral-deep: #df2348; /* fondo con texto blanco legible */
+  --white: #fff;
+
+  /* Apoyo */
+  --violet: #4b36d8;
+  --violet-soft: #a99bff;
+  --sun: #ffd35c;
+
+  /* Superficies */
+  --bg: #0e1016;
+  --surface: #171a26;
+  --surface-2: #212639;
+  --surface-3: #2e3550;
+  --ink: #0b1017;
+  --text: #f3f5fc;
+  --muted: #a7aec9;
+
+  --radius: 16px;
+  --radius-small: 11px;
+  --gutter: clamp(16px, 3.2vw, 40px);
+  --header: 72px;
+  --display: 'Lilita One', 'Arial Rounded MT Bold', system-ui, sans-serif;
+  --ease: cubic-bezier(.2, .9, .3, 1.2);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  background: var(--bg);
+  color: var(--text);
+  font: 400 16px/1.55 'Figtree Variable', system-ui, sans-serif;
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: calc(var(--header) + 12px);
+}
+html.is-locked { overflow: hidden; }
+
+body { margin: 0; min-height: 100svh; overflow-x: clip; }
+
+h1, h2, h3 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: .005em;
+  text-wrap: balance;
+}
+h1 { font-size: clamp(2rem, 1.4rem + 2.4vw, 3.1rem); }
+h2 { font-size: clamp(1.4rem, 1.2rem + .9vw, 1.85rem); }
+h3 { font-size: 1.15rem; }
+p { margin: 0; text-wrap: pretty; }
+ul, ol { margin: 0; padding: 0; list-style: none; }
+dl, dd, fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+img, svg { display: block; max-width: 100%; }
+img { height: auto; }
+a { color: inherit; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+small { font-size: .84rem; }
+
+:focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; }
+main:focus { outline: none; }
+::selection { background: var(--cyan); color: var(--ink); }
+
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
+.muted { color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+html[data-motion='reduced'] :is(*, *::before, *::after) { animation: none !important; transition: none !important; }

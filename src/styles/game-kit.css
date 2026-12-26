@@ -1,0 +1,82 @@
+/* Marco común de los juegos: marcador, menús, resultados y botones táctiles. */
+.kit { position: absolute; inset: 0; container-type: size; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.kit-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+
+.kit-hud { position: absolute; inset: 9px 60px auto 12px; display: flex; justify-content: space-between; gap: 10px; pointer-events: none; }
+.kit-hud dl { display: flex; flex-wrap: wrap; gap: 6px; }
+.kit-hud dl div { display: grid; align-content: center; min-width: 62px; height: 42px; padding: 0 12px; border-radius: 12px; background: rgb(11 14 24 / .72); }
+.kit-hud dt { color: #b9c0da; font-size: .7rem; line-height: 1.1; font-weight: 600; }
+.kit-hud dd { font-family: var(--display); font-size: 1.12rem; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.kit-hud [data-hot] dd { color: var(--sun); }
+.kit-hud__buttons { display: flex; gap: 8px; pointer-events: auto; }
+
+.kit-screen { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; background: rgb(9 11 20 / .74); }
+.kit-screen__cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.kit-panel { position: relative; display: grid; gap: 14px; width: min(100% - 24px, 620px); max-height: calc(100% - 24px); padding: 26px 28px 0; overflow-y: auto; overscroll-behavior: contain; border-radius: 22px; background: rgb(16 19 31 / .94); animation: kit-in .3s var(--ease); }
+.kit-panel--small { width: auto; }
+@keyframes kit-in { from { transform: translateY(16px) scale(.98); opacity: 0; } }
+.kit-title { font-size: clamp(1.7rem, 6cqw, 2.6rem); }
+.kit-lead { color: #cdd3ea; }
+.kit-howto { display: grid; gap: 6px; padding-left: 20px; list-style: decimal; font-size: .97rem; color: #dfe3f3; }
+.kit-howto li::marker { font-family: var(--display); color: var(--cyan); }
+.kit-controls { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .92rem; }
+.kit-controls div { display: flex; align-items: center; gap: 8px; }
+.kit-controls dt { padding: 2px 9px; border-radius: 8px; background: var(--surface-3); font-weight: 600; }
+.kit-controls dd { color: var(--muted); }
+/* La acción principal queda siempre a la vista aunque el panel tenga scroll. */
+.kit-actions { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-inline: -28px; padding: 14px 28px 20px; background: linear-gradient(to top, rgb(16 19 31) 78%, transparent); }
+.kit-best { color: var(--muted); }
+.kit-best strong { color: var(--text); font-family: var(--display); font-weight: 400; font-size: 1.15rem; }
+.kit-challenge { display: flex; align-items: center; gap: 10px; padding: 11px 15px; border-radius: 13px; background: var(--violet); }
+.kit-challenge svg { flex: none; }
+.kit-challenge[data-beaten] { background: #0c7a55; }
+
+.kit-levels { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px; }
+.kit-levels legend { padding: 0; margin-bottom: 8px; font-weight: 600; }
+.kit-levels[data-compact] { grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); }
+.kit-level { display: grid; justify-items: center; align-content: center; gap: 1px; min-height: 58px; padding: 7px 5px; border: 2px solid transparent; border-radius: 13px; background: var(--surface-2); line-height: 1.2; }
+.kit-level:hover:not(:disabled) { background: var(--surface-3); }
+.kit-level[aria-pressed='true'] { border-color: var(--cyan); background: #143243; }
+.kit-level:disabled { opacity: .45; cursor: not-allowed; }
+.kit-level__name { font-family: var(--display); font-size: 1.12rem; }
+.kit-level__hint { color: var(--muted); font-size: .8rem; }
+.kit-level__mark { color: var(--sun); font-size: .86rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.kit-level__stars { font-size: .78rem; letter-spacing: 1px; }
+:is(.kit-level__stars, .kit-stars) i { font-style: normal; color: #48507090; }
+:is(.kit-level__stars, .kit-stars) i[data-on] { color: var(--sun); }
+
+.kit-result .kit-panel { justify-items: center; text-align: center; width: min(100% - 24px, 520px); }
+.kit-result .kit-actions { justify-content: center; justify-self: stretch; }
+.kit-score { font-family: var(--display); font-size: clamp(3rem, 14cqw, 4.6rem); line-height: 1; color: var(--cyan); font-variant-numeric: tabular-nums; }
+.kit-stars { display: flex; gap: 6px; font-size: 3.4rem; line-height: 1; }
+.kit-stars i[data-on] { animation: kit-star .45s var(--ease) backwards; }
+.kit-stars i:nth-child(2) { animation-delay: .15s; }
+.kit-stars i:nth-child(3) { animation-delay: .3s; }
+@keyframes kit-star { from { transform: scale(0) rotate(-60deg); } }
+.kit-stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 26px; }
+.kit-stats dt { color: var(--muted); font-size: .88rem; }
+.kit-stats dd { font-family: var(--display); font-size: 1.25rem; }
+.kit-message { min-height: 1.5em; margin-bottom: 12px; color: var(--sun); font-weight: 600; }
+
+.kit-touch { display: none; position: absolute; inset: auto 12px 12px; justify-content: space-between; pointer-events: none; }
+.kit-touch__side { display: flex; gap: 12px; }
+.kit-touch__button { display: grid; place-items: center; width: 80px; height: 80px; border: 2px solid rgb(255 255 255 / .28); border-radius: 24px; background: rgb(11 14 24 / .55); color: #fff; pointer-events: auto; touch-action: none; }
+.kit-touch__button:active { background: rgb(26 212 245 / .5); }
+@media (pointer: coarse) { .kit-touch { display: flex; } }
+
+@container (max-width: 520px) {
+  .kit-panel { padding: 20px 18px 0; gap: 12px; }
+  .kit-actions { margin-inline: -18px; padding: 12px 18px 16px; }
+  .kit-howto, .kit-controls { font-size: .92rem; }
+  .kit-hud dl div { min-width: 0; padding: 0 9px; }
+  .kit-hud dd { font-size: 1rem; }
+  .kit-levels:not([data-compact]) { grid-template-columns: repeat(2, 1fr); }
+  .kit-start .button--primary { flex: 1; }
+}
+@container (max-width: 380px) { .kit-touch__button { width: 72px; height: 72px; } }
+@container (max-height: 400px) {
+  .kit-panel { padding-top: 14px; gap: 8px; }
+  .kit-title { font-size: 1.6rem; }
+  .kit-actions { padding-block: 8px 10px; }
+  .kit-actions .button--large { min-height: 46px; }
+}

@@ -1,0 +1,220 @@
+import { clamp, createRng, distance } from '@/game-kit/math';
+import type { Rng } from '@/game-kit/math';
+
+/** 0 = salvaje, 1 = jugador, 2 y 3 = rivales. */
+export type Owner = 0 | 1 | 2 | 3;
+export type NodeKind = 'small' | 'medium' | 'large' | 'mother' | 'shield';
+
+interface KindStats {
+  radius: number;
+  cap: number;
+  /** Esporas por segundo. */
+  growth: number;
+  /** Daño que hace cada espora enemiga. */
+  damage: number;
+}
+
+export const KINDS: Record<NodeKind, KindStats> = {
+  small: { radius: 34, cap: 16, growth: 0.65, damage: 1 },
+  medium: { radius: 43, cap: 30, growth: 1, damage: 1 },
+  large: { radius: 54, cap: 50, growth: 1.35, damage: 1 },
+  mother: { radius: 47, cap: 30, growth: 2.2, damage: 1 },
+  shield: { radius: 43, cap: 30, growth: 0.7, damage: 0.5 },
+};
+
+export interface NodeSource {
+  x: number;
+  y: number;
+  kind: NodeKind;
+  owner: Owner;
+  units: number;
+}
+
+export interface MushroomNode extends NodeSource {
+  id: number;
+  /** Destello al recibir esporas, de 1 a 0. */
+  pulse: number;
+}
+
+export interface Spore {
+  owner: Owner;
+  from: number;
+  to: number;
+  /** Recorrido de 0 a 1; negativo mientras espera su turno para salir. */
+  t: number;
+  speed: number;
+  lane: number;
+}
+
+export interface LevelSetup {
+  nodes: NodeSource[];
+  /** Segundos entre decisiones de cada rival. */
+  think: number;
+  /** Cuánto se lanza a por objetivos ajustados (0 a 1). */
+  aggression: number;
+}
+
+export type MicelioEvent =
+  | { type: 'send'; owner: Owner; node: number }
+  | { type: 'hit'; node: number; owner: Owner }
+  | { type: 'capture'; node: number; owner: Owner; previous: Owner };
+
+const SPORE_SPEED = 125;
+const MIN_TO_SEND = 2;
+
+export class MicelioSim {
+  readonly nodes: MushroomNode[];
+  spores: Spore[] = [];
+  readonly events: MicelioEvent[] = [];
+  time = 0;
+  winner: Owner | null = null;
+  private readonly setup: LevelSetup;
+  private readonly rng: Rng;
+  private readonly nextThink = new Map<Owner, number>();
+
+  constructor(setup: LevelSetup, seed: number) {
+    this.setup = setup;
+    this.rng = createRng(seed);
+    this.nodes = setup.nodes.map((node, id) => ({ ...node, id, pulse: 0 }));
+    for (const owner of [2, 3] as const) {
+      if (this.nodes.some((node) => node.owner === owner)) this.nextThink.set(owner, setup.think * (1 + this.rng()));
+    }
+  }
+
+  /** Envía la mitad de las esporas de `from` a `to`. */
+  send(from: number, to: number): boolean {
+    const source = this.nodes[from];
+    const target = this.nodes[to];
+    if (!source || !target || from === to || source.owner === 0 || this.winner !== null) return false;
+    const count = Math.floor(source.units / 2);
+    if (count < MIN_TO_SEND) return false;
+    source.units -= count;
+    const length = Math.max(1, distance(source.x, source.y, target.x, target.y));
+    const speed = SPORE_SPEED / length;
+    for (let i = 0; i < count; i++) {
+      const row = Math.floor(i / 4);
+      this.spores.push({ owner: source.owner, from, to, t: -row * 11 / length, speed, lane: (i % 4) - 1.5 });
+    }
+    this.events.push({ type: 'send', owner: source.owner, node: from });
+    return true;
+  }
+
+  update(dt: number) {
+    if (this.winner !== null) return;
+    this.time += dt;
+    for (const node of this.nodes) {
+      node.pulse = Math.max(0, node.pulse - dt * 4);
+      if (node.owner === 0) continue;
+      const { cap, growth } = KINDS[node.kind];
+      if (node.units < cap) node.units = Math.min(cap, node.units + growth * dt);
+      else if (node.units > cap) node.units = Math.max(cap, node.units - dt);
+    }
+    for (const spore of this.spores) {
+      spore.t += spore.speed * dt;
+      if (spore.t >= 1) this.arrive(spore);
+    }
+    this.spores = this.spores.filter((spore) => spore.t < 1);
+    for (const [owner, at] of this.nextThink) {
+      if (this.time < at) continue;
+      this.nextThink.set(owner, this.time + this.setup.think * (0.75 + this.rng() * 0.5));
+      this.playTurn(owner, this.setup.aggression);
+    }
+    this.checkWinner();
+  }
+
+  private arrive(spore: Spore) {
+    const node = this.nodes[spore.to]!;
+    node.pulse = 1;
+    if (node.owner === spore.owner) {
+      node.units += 1;
+      return;
+    }
+    node.units -= KINDS[node.kind].damage;
+    if (node.units >= 0) {
+      this.events.push({ type: 'hit', node: node.id, owner: spore.owner });
+      return;
+    }
+    const previous = node.owner;
+    node.owner = spore.owner;
+    node.units = 1;
+    this.events.push({ type: 'capture', node: node.id, owner: spore.owner, previous });
+  }
+
+  private checkWinner() {
+    const alive = new Set<Owner>();
+    for (const node of this.nodes) if (node.owner !== 0) alive.add(node.owner);
+    for (const spore of this.spores) alive.add(spore.owner);
+    if (!alive.has(1)) this.winner = [...alive][0] ?? 2;
+    else if (alive.size === 1) this.winner = 1;
+  }
+
+  /** Esporas en camino hacia un nodo: propias suman, ajenas restan. */
+  private incoming(to: number, owner: Owner): number {
+    let total = 0;
+    for (const spore of this.spores) if (spore.to === to) total += spore.owner === owner ? 1 : -1;
+    return total;
+  }
+
+  /**
+   * Decide y ejecuta un turno para un bando. La usan los rivales y también el
+   * bot de los tests, que juega como si fuera una persona.
+   */
+  playTurn(owner: Owner, aggression: number) {
+    const mine = this.nodes.filter((node) => node.owner === owner && node.units >= 5);
+    if (mine.length === 0) return;
+    let best: { senders: MushroomNode[]; target: MushroomNode; value: number } | null = null;
+    for (const target of this.nodes) {
+      const incoming = this.incoming(target.id, owner);
+      if (target.owner === owner) {
+        // Refuerza solo si lo están atacando y va a caer.
+        if (incoming >= 0 || target.units + incoming > 0) continue;
+      } else if (incoming > target.units + 3) {
+        continue; // ya va suficiente ayuda
+      }
+      const senders = [...mine]
+        .filter((node) => node.id !== target.id)
+        .sort((a, b) => distance(a.x, a.y, target.x, target.y) - distance(b.x, b.y, target.x, target.y));
+      const { growth, damage, cap } = KINDS[target.kind];
+      const picked: MushroomNode[] = [];
+      let force = Math.max(0, incoming);
+      for (const sender of senders.slice(0, 4)) {
+        picked.push(sender);
+        force += Math.floor(sender.units / 2);
+        const reach = distance(sender.x, sender.y, target.x, target.y);
+        const regrown = target.owner === 0 ? 0 : growth * (reach / SPORE_SPEED);
+        const need = (Math.min(target.units + regrown, Math.max(cap, target.units)) + 1) / damage;
+        const margin = 1.35 - aggression * 0.3;
+        if (force < need * margin) continue;
+        const profit = growth * 30 + (target.owner === 0 ? 0 : 14) + (target.owner === 1 && owner !== 1 ? aggression * 8 : 0);
+        const value = profit - need * 0.9 - reach * 0.045 - picked.length * 2;
+        if (!best || value > best.value) best = { senders: [...picked], target, value };
+        break;
+      }
+    }
+    if (best) {
+      for (const sender of best.senders) this.send(sender.id, best.target.id);
+      return;
+    }
+    this.moveToFront(owner, mine);
+  }
+
+  /** Sin ataques claros, los nodos llenos de retaguardia empujan hacia el frente. */
+  private moveToFront(owner: Owner, mine: MushroomNode[]) {
+    const rivals = this.nodes.filter((node) => node.owner !== owner);
+    if (rivals.length === 0 || mine.length < 2) return;
+    const toFront = (node: MushroomNode) => Math.min(...rivals.map((rival) => distance(node.x, node.y, rival.x, rival.y)));
+    const ranked = [...mine].sort((a, b) => toFront(a) - toFront(b));
+    const front = ranked[0]!;
+    const back = ranked.at(-1)!;
+    if (back.units >= KINDS[back.kind].cap * 0.8 && front.units < KINDS[front.kind].cap * 1.6) this.send(back.id, front.id);
+  }
+
+  /** Reparto del mapa por bando, de 0 a 1. Para la barra de dominio. */
+  shares(): Record<Owner, number> {
+    const totals: Record<Owner, number> = { 0: 0, 1: 0, 2: 0, 3: 0 };
+    for (const node of this.nodes) if (node.owner !== 0) totals[node.owner] += node.units;
+    for (const spore of this.spores) totals[spore.owner] += 1;
+    const sum = totals[1] + totals[2] + totals[3] || 1;
+    return { 0: 0, 1: clamp(totals[1] / sum, 0, 1), 2: totals[2] / sum, 3: totals[3] / sum };
+  }
+}

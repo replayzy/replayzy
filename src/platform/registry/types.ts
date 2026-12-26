@@ -1,0 +1,70 @@
+import type { ComponentType } from 'react';
+import type { CategoryId } from './categories';
+import type { GameSession } from '../session/types';
+
+/** Cómo se comparan y se muestran las puntuaciones de un juego. */
+export interface ScoreRules {
+  /** Nombre de lo que se puntúa: "Puntos", "Altura", "Tiempo"... */
+  label: string;
+  /** `desc`: gana la más alta. `asc`: gana la más baja (tiempos). */
+  order: 'desc' | 'asc';
+  format: 'points' | 'meters' | 'stars' | 'time';
+  /** Tablas separadas (por circuito, por modo...). Sin ellas todo va a la tabla `main`. */
+  boards?: Record<string, string>;
+}
+
+export interface ControlHint {
+  input: string;
+  action: string;
+}
+
+export interface GameDefinition {
+  /** Identificador permanente. Es la clave de los récords: no lo cambies tras publicar. */
+  id: string;
+  /** Debe coincidir con el nombre de la carpeta. Define la URL `/games/<slug>`. */
+  slug: string;
+  title: string;
+  /** Una frase corta para tarjetas y pantalla de inicio. */
+  tagline: string;
+  description: string;
+  category: CategoryId;
+  tags: string[];
+  /** Fecha de publicación, `AAAA-MM-DD`. */
+  publishedAt: string;
+  /** Peso editorial de 0 a 100. No es un número de partidas: se sustituirá por datos reales. */
+  popularity: number;
+  /** Aparece en el mosaico de portada. */
+  featured?: boolean;
+  /** Color dominante, en hexadecimal. */
+  accent: string;
+  /** `draft` solo se ve en desarrollo; `beta` se publica con una etiqueta. */
+  status: 'published' | 'beta' | 'draft';
+  fullscreen: boolean;
+  mobile: { supported: boolean; orientation: 'any' | 'portrait' | 'landscape' };
+  /** `challenge`: retos por enlace. `realtime`: salas en vivo (cuando exista servidor). */
+  multiplayer: { mode: 'none' | 'challenge' | 'realtime'; maxPlayers: number };
+  howToPlay: string[];
+  controls: { desktop: ControlHint[]; touch: ControlHint[] };
+  score: ScoreRules;
+}
+
+/** Lo que recibe el componente de cualquier juego. */
+export interface GameProps {
+  game: GameEntry;
+  session: GameSession;
+}
+
+export interface GameModule {
+  default: ComponentType<GameProps>;
+}
+
+/** Definición + lo que el registro añade solo a partir de la carpeta. */
+export interface GameEntry extends GameDefinition {
+  /** Ruta de la carpeta del juego dentro del repositorio. */
+  path: string;
+  coverUrl: string;
+  load: () => Promise<GameModule>;
+}
+
+/** Ayuda de tipos para `game.ts`. */
+export const defineGame = (definition: GameDefinition): GameDefinition => definition;

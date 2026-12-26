@@ -1,0 +1,7 @@
+@layer base, layout, components, pages, kit;
+
+@import './base.css' layer(base);
+@import './layout.css' layer(layout);
+@import './components.css' layer(components);
+@import './pages.css' layer(pages);
+@import './game-kit.css' layer(kit);

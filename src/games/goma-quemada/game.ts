@@ -1,0 +1,41 @@
+import { defineGame } from '@/platform/registry/types';
+
+export default defineGame({
+  id: 'goma-quemada',
+  slug: 'goma-quemada',
+  title: 'Goma Quemada',
+  tagline: 'Derrapa, carga el turbo y humilla a tu fantasma.',
+  description:
+    'Carreras contrarreloj a tres vueltas donde el derrape lo es todo. Mantén la curva para cargar el turbo, suéltalo en la recta y persigue al fantasma de tu mejor carrera en cuatro circuitos.',
+  category: 'carreras',
+  tags: ['coches', 'derrapes', 'contrarreloj', 'fantasma', 'velocidad'],
+  publishedAt: '2026-12-24',
+  popularity: 95,
+  featured: true,
+  accent: '#ff3b5c',
+  status: 'published',
+  fullscreen: true,
+  mobile: { supported: true, orientation: 'any' },
+  multiplayer: { mode: 'challenge', maxPlayers: 1 },
+  howToPlay: [
+    'El coche acelera solo: tú decides cuándo girar. Son tres vueltas.',
+    'Mantén el giro para derrapar y cargar el turbo. Endereza para soltarlo.',
+    'Tu mejor carrera corre contigo como un fantasma gris.',
+  ],
+  controls: {
+    desktop: [
+      { input: '← → o A D', action: 'Girar y derrapar' },
+      { input: '↓, S o Espacio', action: 'Frenar' },
+    ],
+    touch: [
+      { input: 'Flechas', action: 'Girar y derrapar' },
+      { input: 'Botón ↓', action: 'Frenar' },
+    ],
+  },
+  score: {
+    label: 'Tiempo',
+    order: 'asc',
+    format: 'time',
+    boards: { herradura: 'Herradura', colmillo: 'Colmillo', serpentina: 'Serpentina', medianoche: 'Medianoche' },
+  },
+});
