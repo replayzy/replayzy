@@ -69,6 +69,63 @@ El build crea un HTML por ruta para que buscadores y redes vean título, descrip
 
 React, React Router, los iconos de Lucide y dos tipografías servidas desde la propia web. En desarrollo: Vite, TypeScript, Vitest, oxlint y sharp (imágenes para redes).
 
+## Añadir un juego
+
+Cada juego es una carpeta en `src/games/`. No hay que tocar la portada, el buscador ni las categorías: lo recogen solos.
+
+1. **Crea tu rama:**
+
+   ```bash
+   git switch main && git pull && git switch -c game/mi-juego
+   ```
+
+2. **Genera el juego.** Sale uno mínimo que ya se puede jugar. Categorías: `reflejos`, `puzzles`, `carreras`, `estrategia`, `fisica`, `plataformas`, `arcade` y `accion`.
+
+   ```bash
+   npm run new-game -- "Mi Juego" arcade
+   ```
+
+3. **Ábrelo** en `http://localhost:5173/games/mi-juego`:
+
+   ```bash
+   npm run dev
+   ```
+
+4. **Hazlo tuyo**, dentro de `src/games/mi-juego/`:
+
+   | Archivo | Qué cambiar |
+   | --- | --- |
+   | `game.ts` | Nombre, descripción, etiquetas, instrucciones, controles y puntuación |
+   | `scene.ts` | El juego: movimiento, dibujo, puntos y final de partida |
+   | `index.tsx` | Tamaño de la vista, teclas, botones táctiles y niveles |
+   | `cover.svg` | La portada, en proporción 16:10 |
+
+5. **Publícalo.** En `game.ts`, pon `status: 'published'` y la fecha de hoy en `publishedAt`. Después registra su dirección:
+
+   ```bash
+   npm run add-page -- /games/mi-juego
+   ```
+
+   Si es el primer juego de su categoría, registra también la categoría:
+
+   ```bash
+   npm run add-page -- /categories/arcade
+   ```
+
+6. **Compruébalo** y pruébalo en un móvil:
+
+   ```bash
+   npm run check
+   ```
+
+7. **Súbelo** y abre un pull request. Al unirlo a `main`, Render lo publica.
+
+   ```bash
+   git add -A && git commit -m "Añade Mi Juego" && git push -u origin HEAD
+   ```
+
+La guía completa, con todos los campos, la API para programar la partida y la lista de pruebas, está en [HOW_TO_ADD_GAMES.md](HOW_TO_ADD_GAMES.md).
+
 ## Trabajar dos personas
 
 `main` siempre debe poder publicarse. Nadie trabaja directamente en ella.
