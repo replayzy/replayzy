@@ -24,7 +24,7 @@ export function Footer() {
           <li><Link to="/privacy">Privacidad</Link></li>
         </ul>
       </nav>
-      <p className="footer__note">{ACCOUNTS_ENABLED ? 'Sin cuenta, tus récords y favoritos solo se guardan en este navegador.' : 'Tus récords y favoritos se guardan solo en este navegador.'} No usamos cookies de seguimiento.</p>
+      <p className="footer__note">{ACCOUNTS_ENABLED ? 'Sin cuenta, tus récords y favoritos solo se guardan en este navegador.' : 'Tus récords y favoritos se guardan solo en este navegador.'}</p>
     </footer>
   );
 }
