@@ -1,304 +1,315 @@
-import { at, BaseScene, between, circle, ellipse, line, paint, pick, poly, roundRect, text } from '@/game-kit';
-import type { PointerInput, View } from '@/game-kit';
+import { BaseScene, circle, clamp, damp, roundRect, text } from '@/game-kit';
+import type { PointerInput, SceneApi, View } from '@/game-kit';
+import { Sparks } from '@/game-kit/three';
+import { BAG } from './bag';
+import { BOSS, Duel } from './duel';
+import type { DuelEvent, Move } from './duel';
+import { Duelist, LAND, MOODS, PLACES, Town } from './models';
 
-const INK = '#3a2114';
-const SAND = '#e9b872';
-const RUST = '#b5472a';
-const CREAM = '#fbe9c6';
-const NAMES = ['Paco Polvorón', 'La Zurda', 'Don Bigotes', 'Rita Rápida', 'Tío Cactus', 'Bruno Bostezo', 'La Coyota', 'Pepe Siesta', 'Marga Trueno', 'El Merengue'] as const;
-const DECOYS = ['cactus', 'cow', 'boot'] as const;
-type Sign = 'pie' | (typeof DECOYS)[number];
-type Phase = 'enter' | 'wait' | 'draw' | 'done';
+const INK = '#2c1a14';
+const CREAM = '#fff4dc';
+const FAR = -5;
+const GATE = -7.4;
+const WHY = { early: '¡Te adelantaste!', late: '¡Muy lento!', wrong: '¡Por el otro lado!', fooled: '¡Era un señuelo!' } as const;
+const SHIRTS = ['#5a8ad8', '#c84a6a', '#4a8a5a', '#e8b84a', '#8a5ab8'] as const;
 
-interface Rival { name: string; hat: number; face: string; shirt: string; beard: number; time: number }
-
-/** Duelo de tartazos: lanza la tarta en cuanto el cartel la enseñe, y ni un segundo antes. */
+/** Duelos a tartazos: cuando el cartel enseña la tarta, lanza; si enseña una flecha, esquiva; si no, quieto. */
 export class DueloAlSolScene extends BaseScene {
-  private phase: Phase = 'enter';
-  private clock = 0;
-  private limit = 1;
-  private sign: Sign | null = null;
-  private signs: { at: number; sign: Sign }[] = [];
-  private lives = 3;
-  private round = 0;
-  private rival!: Rival;
-  private outcome: 'won' | 'lost' | 'early' | null = null;
-  private fastest = Infinity;
-  private pie = { t: -1, mine: true };
+  readonly duel: Duel;
+  readonly world = new Town();
+  private readonly show: boolean;
+  private readonly sparks: Sparks;
+  private readonly tito: Duelist;
+  private rival!: Duelist;
+  private readonly swing = { me: 0, foe: 0 };
+  private readonly hit = { me: 0, foe: 0 };
+  private readonly cream = { me: 0, foe: 0 };
+  private lean = 0;
+  private flip = 0;
+  private down = 0;
+  private side = 0;
+  private walk = 0;
+  private pie: { t: number; mine: boolean; gold: boolean; side: number } | null = null;
+  private note = { text: '', color: '', t: 0 };
+  private golds = 0;
+  private place = 0;
+  private mix = 1;
 
-  constructor(...args: ConstructorParameters<typeof BaseScene>) {
-    super(...args);
-    this.nextRival();
+  constructor(api: SceneApi, show = false) {
+    super(api);
+    this.show = show;
+    this.duel = new Duel(api.seed, { life: api.upgrade('life'), slack: api.upgrade('slack') });
+    this.sparks = new Sparks(this.world.scene, { max: 360 });
+    const skin = BAG.skins.find(({ id }) => id === api.skin) ?? BAG.skins[0]!;
+    this.tito = new Duelist('tito', '#3aa0a0', skin);
+    this.tito.group.position.set(-0.6, 0, 1.6);
+    this.tito.group.rotation.y = Math.PI;
+    this.world.scene.add(this.tito.group);
+    this.meet();
   }
 
-  private nextRival() {
-    const { rng } = this;
-    this.rival = {
-      name: NAMES[this.round % NAMES.length]!, hat: Math.floor(rng() * 4), face: pick(rng, ['#e8b088', '#c98658', '#f1c7a0', '#9c623f']),
-      shirt: pick(rng, ['#2f6f73', '#b5472a', '#6b4a7c', '#4f6b2e']), beard: Math.floor(rng() * 4),
-      time: Math.max(0.3, 0.95 * 0.93 ** this.round),
-    };
-    this.phase = 'enter';
-    this.clock = 0;
-    this.sign = null;
-    this.outcome = null;
-    this.pie.t = -1;
+  private get tall() { return this.api.view.height > this.api.view.width; }
+
+  private meet() {
+    if (this.rival) this.world.scene.remove(this.rival.group);
+    const { duel } = this;
+    this.rival = new Duelist(duel.rival.animal, SHIRTS[duel.round % SHIRTS.length]!);
+    const boss = duel.round % BOSS === BOSS - 1;
+    this.rival.group.scale.setScalar(boss ? 1.5 : 1.12);
+    this.world.scene.add(this.rival.group);
+    this.cream.foe = 0;
+    this.down = 0;
+    this.walk = 1;
   }
 
-  private arm() {
-    this.phase = 'wait';
-    this.clock = 0;
-    this.signs = [];
-    let when = between(this.rng, 1.1, 2.6);
-    // Carteles de despiste: no son la tarta.
-    for (let i = 0; i < 2 && this.round > 1 && this.rng() < 0.55; i++) {
-      this.signs.push({ at: when, sign: pick(this.rng, DECOYS) });
-      when += between(this.rng, 0.9, 1.9);
-    }
-    this.signs.push({ at: when, sign: 'pie' });
+  protected pointer({ type, x }: PointerInput) {
+    if (type !== 'down' || this.show) return;
+    const { sign, phase } = this.duel;
+    // Con flecha manda el lado; con tarta, vale cualquier sitio.
+    const move: Move = phase === 'show' && (sign === 'left' || sign === 'right') ? (x < this.api.view.width / 2 ? 'left' : 'right') : 'throw';
+    this.duel.act(move);
   }
 
-  protected pointer({ type }: PointerInput) {
-    if (type === 'down') this.throwPie();
-  }
-
-  protected action(_: string, down: boolean) {
-    if (down) this.throwPie();
-  }
-
-  private throwPie() {
-    if (this.phase === 'wait') this.resolve('early');
-    else if (this.phase === 'draw') {
-      this.fastest = Math.min(this.fastest, this.clock);
-      const points = Math.max(10, Math.round((1 - this.clock) * 100));
-      this.score += points;
-      this.popups.add(this.api.view.width / 2, this.api.view.height * 0.3, `+${points}`, CREAM, 40);
-      this.resolve('won');
-    }
-  }
-
-  private resolve(outcome: 'won' | 'lost' | 'early') {
-    this.phase = 'done';
-    this.limit = this.clock;
-    this.clock = 0;
-    this.outcome = outcome;
-    this.pie = { t: 0, mine: outcome === 'won' };
-    this.api.play(outcome === 'won' ? 'boost' : outcome === 'early' ? 'hit' : 'tap', outcome === 'won' ? 1.6 : 1);
-    if (outcome !== 'won') this.lives -= 1;
+  protected action(action: string, down: boolean) {
+    if (down) this.duel.act(action === 'left' || action === 'right' ? action : 'throw');
   }
 
   protected step(dt: number) {
-    this.clock += dt;
-    if (this.phase === 'enter' && this.clock > 0.9) this.arm();
-    else if (this.phase === 'wait') {
-      const next = this.signs[0];
-      if (next && this.clock >= next.at) {
-        this.signs.shift();
-        this.sign = next.sign;
-        this.api.play(next.sign === 'pie' ? 'lap' : 'tap', next.sign === 'pie' ? 1.3 : 0.5);
-        if (next.sign === 'pie') {
-          this.phase = 'draw';
-          this.clock = 0;
-        }
-      } else if (this.sign && next && next.at - this.clock < 0.35) this.sign = null;
-    } else if (this.phase === 'draw' && this.clock > this.rival.time) this.resolve('lost');
-    else if (this.phase === 'done') {
-      const before = this.pie.t;
-      this.pie.t += dt * 3.4;
-      if (before < 1 && this.pie.t >= 1) {
-        this.api.play('hit', 1.3);
-        this.shake.add(9);
-        const { width, height } = this.api.view;
-        this.particles.burst(width / 2, this.pie.mine ? height * 0.5 : height * 0.85, { count: 40, color: [CREAM, '#fff', '#f0a35a'], speed: 380, size: 12, life: 0.8 });
-      }
-      if (this.clock > 1.7) {
-        if (this.lives <= 0) {
-          this.end('¡Tartazo en toda la cara!', {
-            delay: 0.1, detail: this.round < 3 ? 'Espera a ver la tarta en el cartel. Si te adelantas, pierdes el duelo.' : undefined, score: this.score,
-            stats: [{ label: 'Duelos ganados', value: String(this.round) }, ...(this.fastest < 9 ? [{ label: 'Tu mejor reflejo', value: `${Math.round(this.fastest * 1000)} ms` }] : [])],
-          });
-          return;
-        }
-        if (this.outcome === 'won') this.round += 1;
-        this.nextRival();
+    const { duel } = this;
+    if (this.show) {
+      if (duel.phase === 'show' && duel.clock > duel.limit * 0.6) {
+        if (duel.sign === 'pie') duel.act('throw');
+        else if (duel.sign === 'left' || duel.sign === 'right') duel.act(duel.sign);
       }
     }
+    duel.update(dt);
+    this.score = duel.score;
+    for (const event of duel.events.splice(0)) this.react(event);
+  }
+
+  private react(event: DuelEvent) {
+    const { api, duel } = this;
+    const say = (value: string, color: string, t = 1) => { this.note = { text: value, color, t }; };
+    if (event.type === 'sign') api.play(event.sign === 'pie' ? 'lap' : 'tap', event.sign === 'pie' ? 1.3 : event.sign === 'left' || event.sign === 'right' ? 1.1 : 0.5);
+    else if (event.type === 'hit') {
+      this.swing.me = 1;
+      this.pie = { t: 0, mine: true, gold: event.gold, side: 0 };
+      if (event.gold) this.golds += 1;
+      say(`${event.time < 0.3 ? '¡Relámpago!' : event.time < 0.45 ? '¡Rápido!' : '¡Tartazo!'} +${event.points}`, event.gold ? '#ffe04a' : '#ffffff');
+      api.play('boost', event.gold ? 1.9 : 1.5);
+    } else if (event.type === 'dodge') {
+      this.swing.foe = 1;
+      this.side = event.side === 'left' ? -1 : 1;
+      this.pie = { t: 0, mine: false, gold: false, side: -this.side };
+      say(`¡Esquivado! +${event.points}`, '#8af0ff');
+      api.play('jump');
+    } else if (event.type === 'hurt') {
+      this.swing.foe = 1;
+      this.pie = { t: 0, mine: false, gold: false, side: 0 };
+      say(WHY[event.why], '#ff9a7a', 1.2);
+      api.play('hit', 1.2);
+    } else if (event.type === 'calm') say('Bien visto', '#d8ffb0', 0.6);
+    else if (event.type === 'ko') api.play('win');
+    else if (event.type === 'life') say('+1 tarta', '#ffb0c0', 1.4);
+    else if (event.type === 'intro') {
+      this.meet();
+      const place = Math.floor(duel.round / BOSS);
+      if (place !== this.place) {
+        this.place = place;
+        this.mix = 0;
+        api.play('lap');
+      }
+    } else if (event.type === 'over') this.lose();
+  }
+
+  private lose() {
+    const { api, duel } = this;
+    this.end('¡Tartazo en toda la cara!', {
+      delay: 1.9, score: duel.score, detail: duel.round < 2 ? 'Tarta: lanza. Flecha: esquiva hacia ese lado. Lo demás: ni te muevas.' : undefined,
+      stats: [{ label: 'Duelos ganados', value: String(duel.round) }, ...(duel.fastest < 9 ? [{ label: 'Tu mejor reflejo', value: `${Math.round(duel.fastest * 1000)} ms` }] : []), { label: 'Mejor racha', value: String(duel.best) }],
+      coins: 2 + duel.round * 4 + Math.floor(duel.hits / 3) + api.upgrade('coin') * 4,
+      counts: { hits: duel.hits, wins: duel.round, dodges: duel.dodges, reach: duel.round, streak: duel.best, calm: duel.resisted, golds: this.golds },
+    });
+  }
+
+  override update(dt: number) {
+    super.update(dt);
+    this.sparks.update(dt);
+    const { duel, swing, hit, cream, pie } = this;
+    const open = duel.sign !== null && duel.phase !== 'wait';
+    this.flip = damp(this.flip, open ? 1 : 0, 16, dt);
+    this.mix = Math.min(1, this.mix + dt * 0.8);
+    this.walk = Math.max(0, this.walk - dt * 0.75);
+    this.note.t -= dt;
+    this.lean = damp(this.lean, this.side, 14, dt);
+    if (Math.abs(this.lean) > 0.95) this.side = 0;
+    swing.me = damp(swing.me, 0, 6, dt);
+    swing.foe = damp(swing.foe, 0, 6, dt);
+    hit.me = damp(hit.me, 0, 4, dt);
+    hit.foe = damp(hit.foe, 0, 4, dt);
+    cream.me = Math.max(0, cream.me - dt * 0.7);
+    cream.foe = Math.max(0, cream.foe - dt * (duel.phase === 'ko' ? 0 : 0.6));
+    if (duel.phase === 'ko' && duel.clock > 0.35) this.down = damp(this.down, 1, 7, dt);
+    if (!pie) return;
+    pie.t += dt * 3.2;
+    if (pie.t < 1) return;
+    this.pie = null;
+    if (pie.side) return;
+    this.api.play('hit', 1.4);
+    this.shake.add(pie.mine ? 6 : 13);
+    const at = pie.mine ? { x: 0.7, y: 2.2, z: FAR + 0.6 } : { x: -0.6, y: 2, z: 1.2 };
+    this.sparks.burst(at.x, at.y, at.z, { count: pie.gold ? 50 : 30, color: pie.gold ? ['#ffe04a', '#ffffff'] : ['#ffffff', CREAM, '#ffb0a0'], speed: 6, size: 0.22, up: 4 });
+    if (pie.mine) hit.foe = cream.foe = 1;
+    else hit.me = cream.me = 1;
   }
 
   override hud() {
-    return [...this.scoreHud(), { label: 'Tartas', value: '●'.repeat(Math.max(0, this.lives)) + '○'.repeat(3 - Math.max(0, this.lives)), hot: this.lives === 1 }];
+    const { duel } = this;
+    return [{ label: 'Puntos', value: String(duel.score) }, { label: `Duelo ${duel.round + 1}`, value: duel.rival.name }, { label: 'Tartas', value: '●'.repeat(Math.max(0, duel.lives)) + '○'.repeat(duel.most - Math.max(0, duel.lives)), hot: duel.lives === 1 }];
+  }
+
+  private street(time: number) {
+    const { world: { bits }, place, duel } = this;
+    const land = LAND[place % 4]!;
+    bits.sand.put(0, 0, 0, { color: land.sand });
+    bits.road.put(0, 0, 0, { color: land.road });
+    for (let i = 0; i < 12; i++) bits.track.put((i % 2 ? 1 : -1) * 0.9, 0, 4 - i * 2.6, { color: land.sand });
+    for (let i = 0; i < 34; i++) bits.pebble.put(Math.sin(i * 7.7) * 3.4 + Math.sign(Math.sin(i * 7.7)) * 0.8, 0, 5 - i * 0.9, { ry: i, s: 0.6 + (i % 3) * 0.3, color: land.mesa });
+    for (let i = 0; i < 8; i++) {
+      const side = i % 2 ? 1 : -1;
+      const z = -1 - (i >> 1) * 5.4;
+      const s = 1 + (i % 3) * 0.08;
+      bits.shop.put(side * 6.4, 0, z, { ry: -side * 1.571, color: land.walls[(i * 3 + (i >> 1)) % 4]!, sy: s });
+      bits.porch.put(side * 6.4, 0, z, { ry: -side * 1.571 });
+      if (place % 4 === 3) bits.lamp.put(side * 3.4, 2.3, z + 1.9, { s: 1 + Math.sin(time * 5 + i) * 0.08 });
+      if (i % 3) bits.barrel.put(side * 3.5, 0, z + 2.5, { ry: i });
+    }
+    bits.tower.put(-6.8, 0, -23.5, { s: 1.15 });
+    for (let i = 0; i < 6; i++) bits.mesa.put((i - 2.5) * 13, -0.4, -44 - (i % 2) * 7, { ry: i * 1.7, s: 1 + (i % 3) * 0.35, color: land.mesa });
+    for (let i = 0; i < 10; i++) bits.cactus.put((i % 2 ? 1 : -1) * (9.5 + (i % 3) * 3), 0, -22 - i * 1.3, { ry: i, s: 1 + (i % 3) * 0.3 });
+    bits.sun.put(this.tall ? 3 : 9, 13, -58);
+    bits.halo.put(this.tall ? 3 : 9, 13, -58, { s: 1 + Math.sin(time * 1.5) * 0.03 });
+    for (let i = 0; i < 6; i++) bits.cloud.put((((i * 9.7 + time * 0.5) % 60) + 60) % 60 - 30, 13 + (i % 3) * 3, -50, { s: 1.1 + (i % 2) * 0.5 });
+    const roll = (time * 0.13) % 1;
+    bits.weed.put(-9 + roll * 18, 0.55 + Math.abs(Math.sin(time * 4)) * 0.5, -13, { rz: -time * 4, s: 1.1 });
+    bits.gate.put(0, 0, GATE, { s: 1.12 });
+    // El cartel gira y enseña el dibujo.
+    const turn = Math.PI * (1 - this.flip);
+    const [y, z] = [4.05, GATE];
+    const sway = Math.sin(time * 1.8) * 0.04;
+    bits.board.put(0, y, z, { rx: turn, rz: sway, s: 1.2 });
+    if (this.flip < 0.6) bits.back.put(0, y, z, { rx: turn, rz: sway, s: 1.2 });
+    if (duel.sign && this.flip > 0.4) bits[duel.sign === 'cactus' ? 'cactusSign' : duel.sign].put(0, y, z, { rx: turn, rz: sway, s: 1.3 + Math.sin(time * 14) * 0.03 });
+    if (duel.rival.dust && duel.phase !== 'intro' && duel.phase !== 'ko') for (let i = 0; i < 9; i++) {
+      const t = (time * 0.45 + i / 9) % 1;
+      bits.dust.put(-3.4 + t * 6.8, 3.75 + Math.sin(i * 2.3) * 0.75, z + 0.5 + (i % 2) * 0.3, { s: Math.sin(t * Math.PI) * 0.62 });
+    }
   }
 
   protected draw(ctx: CanvasRenderingContext2D, view: View) {
-    const { width, height } = view;
-    this.shake.apply(ctx);
-    this.town(ctx, view);
-    const walk = this.phase === 'enter' ? Math.max(0, 1 - this.clock / 0.7) : 0;
-    const scale = Math.min(1.25, height / 600);
-    at(ctx, width / 2 + walk * width * 0.7, height * 0.84, () => this.cowboy(ctx), walk ? Math.sin(this.clock * 20) * 0.05 : 0, scale);
-    this.board(ctx, view);
-    if (this.phase === 'done' && this.pie.t < 1) {
-      const t = this.pie.mine ? this.pie.t : 1 - this.pie.t;
-      const size = (this.pie.mine ? 1.6 - t : 1.9 - t * 1.2) * scale;
-      at(ctx, width / 2, height * (1.02 - t * 0.5) - Math.sin(t * Math.PI) * 90, () => this.drawPie(ctx), this.clock * 9, size);
+    const { world, time, duel, tito, rival, swing, hit, cream } = this;
+    const { bits } = world;
+    world.blend(MOODS[Math.max(0, this.place - 1) % 4]!, MOODS[this.place % 4]!, this.mix);
+    world.begin();
+    this.street(time);
+    const spot = { x: 0.7 + this.walk * 3.2, z: FAR };
+    rival.group.position.set(spot.x, Math.abs(Math.sin(this.walk * 16)) * 0.14 * Math.min(1, this.walk * 6), spot.z);
+    rival.group.rotation.y = this.walk > 0.02 ? -1.1 * Math.min(1, this.walk * 5) : -0.08;
+    rival.pose(time, swing.foe, hit.foe, 0, this.down);
+    tito.group.position.x = -0.6 + this.lean * 1.25;
+    tito.group.rotation.y = this.show ? 0.5 : Math.PI;
+    tito.pose(time, swing.me, hit.me, -this.lean, 0);
+    const big = rival.group.scale.x;
+    if (cream.foe > 0.02 && this.down < 0.5) bits.splat.put(spot.x, 1.75 * big, spot.z + 0.55 * big, { s: Math.min(1, cream.foe * 2.4) * big, rx: -hit.foe * 0.6 });
+    if (cream.me > 0.02 && this.show) bits.splat.put(tito.group.position.x + 0.3, 1.75, 2.2, { s: Math.min(1, cream.me * 2.4), ry: 0.5 });
+    if (this.down > 0.3) for (let i = 0; i < 5; i++) bits.star.put(spot.x + Math.sin(time * 4 + i * 1.257) * 0.7, 1 + Math.sin(time * 3 + i) * 0.1, spot.z - 1.4 + Math.cos(time * 4 + i * 1.257) * 0.5, { s: 1.4 });
+    if (this.pie) {
+      const { t, mine, gold, side } = this.pie;
+      const go = mine ? t : 1 - t;
+      const [x0, x1] = [tito.group.position.x * (mine ? 1 : 0) + (mine ? 0.4 : side * 1.4 - 0.6), spot.x];
+      bits[gold ? 'gold' : 'tart'].put(x0 + (x1 - x0) * go, 1.9 + Math.sin(t * Math.PI) * 1.1, 1.2 + (FAR - 1.2) * go, { rx: t * 9 * (mine ? -1 : 1), s: 1.25 });
+    } else if (!this.show && duel.golden && duel.phase !== 'ko') bits.gold.put(tito.group.position.x - 0.45, 0.85 + Math.sin(time * 4) * 0.05, 1.45, { s: 0.9 });
+    else if (duel.phase !== 'over') bits.tart.put(tito.group.position.x + (this.show ? 0.5 : -0.45), 0.7 + Math.sin(time * 2.4) * 0.03, this.show ? 1.75 : 1.5, { s: 0.85 });
+    world.flush();
+    this.sparks.render();
+    world.light(0, 0, -4);
+    const jolt = this.shake.offset();
+    const [jx, jy] = [jolt.x * 0.012, jolt.y * 0.012];
+    if (this.show) {
+      const a = Math.sin(time * 0.35) * 0.5;
+      world.aim(view, this.tall ? 48 : 38, [2.6 + a, 2.3, 7.4], [-0.1, 1.9, -1], true);
+      return;
     }
-    this.particles.render(ctx);
-    if (this.phase === 'done' && !this.pie.mine && this.pie.t >= 1) {
-      // Merengue resbalando por la pantalla
-      ctx.fillStyle = CREAM;
-      for (let i = 0; i < 7; i++) {
-        const y = height * 0.45 + ((i * 53) % 90) + this.clock * 60;
-        ctx.beginPath();
-        ctx.ellipse(width * (0.2 + i * 0.1), y, 48, 62 + (i % 3) * 26, 0, 0, 7);
-        ctx.fill();
-      }
-    }
-    const caption = this.phase === 'enter' ? this.rival.name : this.outcome === 'won' ? '¡En toda la cara!' : this.outcome === 'early' ? '¡Demasiado pronto!' : this.outcome === 'lost' ? '¡Te ganó por la mano!' : '';
-    if (caption) {
-      const size = Math.min(44, width / 13);
-      ctx.lineWidth = 10;
-      ctx.strokeStyle = INK;
+    if (this.tall) world.aim(view, 58, [jx - 0.1, 3.3 + jy, 6.6], [jx * 0.5 + 0.1, 2.5, -5.4], true);
+    else world.aim(view, 40, [0.6 + jx, 2.9 + jy, 6.6], [0.2 + jx * 0.5, 2.5, -5.4], true);
+    this.overlay(ctx, view);
+  }
+
+  private overlay(ctx: CanvasRenderingContext2D, view: View) {
+    const { duel, note, time, world } = this;
+    const stamp = (value: string, x: number, y: number, size: number, color: string) => {
       ctx.lineJoin = 'round';
-      text(ctx, caption, width / 2, height * 0.93, size, CREAM);
-      ctx.strokeText(caption, width / 2, height * 0.93);
-      ctx.fillText(caption, width / 2, height * 0.93);
+      ctx.lineWidth = size * 0.22;
+      ctx.strokeStyle = INK;
+      // Pintarlo antes deja puesta la fuente del juego para el borde.
+      text(ctx, value, x, y, size, color);
+      ctx.strokeText(value, x, y);
+      text(ctx, value, x, y, size, color);
+    };
+    // Nata en la pantalla cuando te aciertan.
+    if (this.cream.me > 0) {
+      ctx.save();
+      ctx.globalAlpha = clamp(this.cream.me * 1.6, 0, 1);
+      const slide = (1 - this.cream.me) * 160;
+      for (let i = 0; i < 9; i++) {
+        const [x, y] = [view.width * (0.16 + ((i * 0.37) % 0.72)), view.height * (0.2 + ((i * 0.23) % 0.5)) + slide * (0.5 + (i % 3) * 0.4)];
+        const r = Math.min(view.width, view.height) * (0.07 + (i % 4) * 0.022);
+        circle(ctx, x, y, r, '#ffffff');
+        circle(ctx, x + r * 0.7, y + r * 0.4, r * 0.55, '#ffffff');
+        circle(ctx, x - r * 0.6, y + r * 0.5, r * 0.5, CREAM);
+      }
+      ctx.restore();
     }
-    if (this.outcome === 'won' && this.limit < 9) text(ctx, `${Math.round(this.limit * 1000)} ms`, width / 2, height * 0.985, 20, INK);
-    this.popups.render(ctx);
-  }
-
-  private drawPie(ctx: CanvasRenderingContext2D) {
-    ellipse(ctx, 0, 14, 48, 15, '#b9773a', INK, 5);
-    ctx.beginPath();
-    ctx.moveTo(-42, 8);
-    ctx.bezierCurveTo(-52, -20, -26, -22, -22, -20);
-    ctx.bezierCurveTo(-18, -46, 18, -46, 22, -20);
-    ctx.bezierCurveTo(30, -24, 52, -18, 42, 8);
-    ctx.closePath();
-    paint(ctx, CREAM, INK, 5);
-    circle(ctx, 0, -40, 8, INK);
-    circle(ctx, 0, -40, 5, RUST);
-  }
-
-  private board(ctx: CanvasRenderingContext2D, { width, height, top }: View) {
-    const scale = Math.min(1, height / 640);
-    at(ctx, width / 2, top + 14, () => {
-      const up = this.sign !== null;
-      line(ctx, [[-70, -80], [-70, 10]], INK, 5);
-      line(ctx, [[70, -80], [70, 10]], INK, 5);
+    // Vidas del rival, sobre su cabeza.
+    const head = world.project(view, 0.7, 3 * this.rival.group.scale.x * 0.92, FAR);
+    if (duel.phase !== 'intro' && duel.phase !== 'ko') for (let i = 0; i < duel.rival.hp; i++) {
+      const x = head.x + (i - (duel.rival.hp - 1) / 2) * 20;
+      circle(ctx, x, head.y, 8.5, INK);
+      circle(ctx, x, head.y, 5.5, i < duel.hp ? '#ff5a4a' : '#8a7a70');
+    }
+    if (duel.phase === 'intro') {
+      const t = clamp(Math.min(duel.clock * 3.4, (1.9 - duel.clock) * 4), 0, 1);
+      const wide = Math.min(view.width - 40, 400);
+      const y = view.height * (this.tall ? 0.25 : 0.79) + (1 - t) * (this.tall ? -60 : 60);
+      ctx.save();
+      ctx.globalAlpha = t;
+      roundRect(ctx, view.width / 2 - wide / 2, y - 64, wide, 128, 10, INK);
+      roundRect(ctx, view.width / 2 - wide / 2 + 5, y - 59, wide - 10, 118, 7, '#f4dcae');
+      text(ctx, duel.round % BOSS === BOSS - 1 ? 'EL JEFE' : 'SE BUSCA', view.width / 2, y - 36, 19, '#b5472a');
+      text(ctx, duel.rival.name, view.width / 2, y + 1, Math.min(34, wide / (duel.rival.name.length * 0.62)), INK);
+      text(ctx, `«${duel.rival.phrase}»`, view.width / 2, y + 36, 17, '#7a4a30');
+      ctx.restore();
+    }
+    if (duel.phase === 'show' && (duel.sign === 'left' || duel.sign === 'right')) {
+      const x = duel.sign === 'left' ? 54 : view.width - 54;
+      const y = view.height * 0.6;
+      circle(ctx, x, y, 38 + Math.sin(time * 20) * 3, duel.sign === 'left' ? '#2a8ad8' : '#e8483a');
+      const k = duel.sign === 'left' ? -1 : 1;
+      ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.roundRect(-105, 8, 210, 128, 8);
-      paint(ctx, this.sign === 'pie' ? '#ffd166' : '#a3673a', INK, 7);
-      if (!up) {
-        text(ctx, '· · ·', 0, 70, 54, CREAM);
-        return;
-      }
-      ctx.translate(0, 82);
-      if (this.sign === 'pie') this.drawPie(ctx);
-      else if (this.sign === 'cactus') {
-        for (const [w, c] of [[30, INK], [20, '#5d8a45']] as const) {
-          line(ctx, [[0, 40], [0, -40]], c, w);
-          line(ctx, [[0, 14], [-36, 14], [-36, -14]], c, w * 0.7);
-          line(ctx, [[0, 0], [36, 0], [36, -26]], c, w * 0.7);
-        }
-      } else if (this.sign === 'cow') {
-        ellipse(ctx, 0, 0, 34, 40, CREAM, INK, 5);
-        for (const x of [-1, 1]) {
-          poly(ctx, [[x * 26, -28], [x * 62, -44], [x * 40, -14]], '#d9c39a', INK, 5);
-          circle(ctx, x * 13, -8, 6, INK);
-          circle(ctx, x * 8, 26, 3, INK);
-        }
-      } else {
-        poly(ctx, [[-22, -44], [12, -44], [12, 8], [50, 22], [50, 40], [-22, 40]], RUST, INK, 5);
-        line(ctx, [[-22, -26], [12, -26]], CREAM, 5);
-      }
-    }, 0, scale);
-  }
-
-  private cowboy(ctx: CanvasRenderingContext2D) {
-    const { face, shirt, hat, beard } = this.rival;
-    const hit = this.outcome === 'won' && this.pie.t >= 1;
-    ellipse(ctx, 0, 8, 110, 14, 'rgba(58,33,20,.35)');
-    for (const x of [-1, 1]) {
-      poly(ctx, [[x * 12, -100], [x * 46, -100], [x * 62, 0], [x * 26, 0]], '#4b5f7a', INK, 6);
-      ellipse(ctx, x * 50, 0, 28, 12, INK);
+      for (const [dx, dy] of [[18, 0], [-8, -19], [-8, 19]] as const) ctx.lineTo(x + dx * k, y + dy);
+      ctx.fill();
     }
-    poly(ctx, [[-52, -200], [52, -200], [46, -92], [-46, -92]], shirt, INK, 6);
-    roundRect(ctx, -48, -108, 96, 16, 4, INK);
-    roundRect(ctx, -11, -110, 22, 20, 4, '#ffd166');
-    // Brazos: la mano tiembla junto a la tarta
-    const twitch = this.phase === 'wait' ? Math.sin(this.time * 26) * 3 : 0;
-    line(ctx, [[-50, -186], [-82, -140], [-76 + twitch, -96]], INK, 28);
-    line(ctx, [[-50, -186], [-82, -140], [-76 + twitch, -96]], shirt, 18);
-    line(ctx, [[50, -186], [82, -140], [76 - twitch, -96]], INK, 28);
-    line(ctx, [[50, -186], [82, -140], [76 - twitch, -96]], shirt, 18);
-    circle(ctx, -76 + twitch, -90, 13, face);
-    circle(ctx, 76 - twitch, -90, 13, face);
-    if (!(this.phase === 'done' && !this.pie.mine)) at(ctx, 84 - twitch, -72, () => this.drawPie(ctx), 0, 0.62);
-    poly(ctx, [[-30, -200], [30, -200], [0, -172]], RUST, INK, 5);
-    ellipse(ctx, 0, -236, 42, 46, face, INK, 6);
-    if (hit) {
-      ctx.beginPath();
-      for (let i = 0; i < 12; i++) {
-        const r = i % 2 ? 34 : 58;
-        ctx.lineTo(Math.cos((i / 12) * 6.283) * r, -232 + Math.sin((i / 12) * 6.283) * r);
-      }
-      ctx.closePath();
-      paint(ctx, CREAM, INK, 5);
-      for (const x of [-14, 14]) circle(ctx, x, -240, 5, INK);
-    } else {
-      for (const x of [-15, 15]) {
-        ellipse(ctx, x, -240, 8, this.phase === 'draw' ? 9 : 5, '#fff', INK, 3);
-        circle(ctx, x, -240, 3.5, INK);
-        line(ctx, [[x - 10, -254 + Math.sign(x) * -3], [x + 10, -254 + Math.sign(x) * 3]], INK, 5);
-      }
-      if (beard === 0) for (const x of [-1, 1]) poly(ctx, [[0, -222], [x * 34, -214], [x * 42, -228], [x * 16, -228]], INK);
-      else if (beard === 1) ellipse(ctx, 0, -206, 24, 16, INK);
-      else if (beard === 2) line(ctx, [[-14, -212], [12, -216]], INK, 5);
-      line(ctx, [[-8, -209], [10, -209]], beard === 1 ? CREAM : INK, 4);
-    }
-    const color = [INK, '#8a5230', CREAM, RUST][hat]!;
-    ellipse(ctx, 0, -270, 84, 15, color, INK, 6);
-    ctx.beginPath();
-    ctx.moveTo(-42, -272);
-    ctx.bezierCurveTo(-46, -330, -20, -326, 0, -312);
-    ctx.bezierCurveTo(20, -326, 46, -330, 42, -272);
-    ctx.closePath();
-    paint(ctx, color, INK, 6);
-    line(ctx, [[-40, -282], [40, -282]], '#ffd166', 7);
-  }
-
-  private town(ctx: CanvasRenderingContext2D, { width, height }: View) {
-    ctx.fillStyle = '#f4a259';
-    ctx.fillRect(0, 0, width, height);
-    circle(ctx, width / 2, height * 0.5, Math.min(width, height) * 0.36, '#ffd98a');
-    circle(ctx, width / 2, height * 0.5, Math.min(width, height) * 0.27, '#fff0c4');
-    poly(ctx, [[0, height * 0.62], [width * 0.1, height * 0.42], [width * 0.24, height * 0.42], [width * 0.3, height * 0.6], [width * 0.7, height * 0.62], [width * 0.78, height * 0.36], [width * 0.93, height * 0.36], [width, height * 0.62]], '#d97b45');
-    for (const side of [0, 1]) {
-      for (let i = 0; i < 2; i++) {
-        const w = 190;
-        const x = side ? width - w * (i + 1) + 60 - i * 10 : i * (w + 10) - 60;
-        const h = 210 + ((i + side) % 2) * 60;
-        const y = height * 0.72 - h;
-        ctx.fillStyle = INK;
-        ctx.fillRect(x - 5, y - 5, w + 10, h + 10);
-        ctx.fillStyle = ['#a3573a', '#7d6a4a', '#8c4d4d', '#5f6f5b'][i + side * 2]!;
-        ctx.fillRect(x, y, w, h);
-        ctx.fillStyle = 'rgba(58,33,20,.25)';
-        for (let k = 1; k < 9; k++) ctx.fillRect(x, y + k * 28, w, 3);
-        ctx.fillStyle = INK;
-        ctx.fillRect(x + 70, y + h - 84, 50, 84);
-        roundRect(ctx, x + 26, y + 20, w - 52, 38, 4, CREAM);
-        text(ctx, ['BANCO', 'SALOON', 'TARTAS', 'BOTICA'][i + side * 2]!, x + w / 2, y + 40, 24, INK);
-      }
-    }
-    ctx.fillStyle = SAND;
-    ctx.fillRect(0, height * 0.72, width, height * 0.28);
-    ctx.fillStyle = '#d8a45c';
-    for (let i = 0; i < 9; i++) ctx.fillRect(((i * 211) % 997) / 997 * width, height * (0.75 + (i % 5) * 0.05), 90, 4);
-    // Planta rodadora mientras dura la espera
-    if (this.phase === 'wait') at(ctx, ((this.clock * 210) % (width + 200)) - 100, height * 0.79 - Math.abs(Math.sin(this.clock * 5)) * 24, () => {
-      for (let i = 0; i < 5; i++) ellipse(ctx, 0, 0, 24, 10 + i * 3, null, '#8a5a2c', 3, i * 0.7);
-    }, this.clock * 6);
+    if (note.t > 0) stamp(note.text, view.width / 2, view.height * 0.6 - (1 - note.t) * 26, Math.min(36, view.width / (note.text.length * 0.66)), note.color);
+    if (duel.golden) stamp('¡Tarta de oro!', view.width / 2, view.height - view.bottom - 26, 20, '#ffe04a');
+    if (duel.phase === 'ko' && duel.clock > 0.4) stamp('¡Fuera de combate!', view.width / 2, view.height * 0.3, Math.min(40, view.width / 12), '#ffe04a');
+    if (this.mix < 1 && this.place > 0) stamp(PLACES[this.place % 4]!, view.width / 2, view.height * 0.2, 30, CREAM);
+    const tip = duel.round > 1 ? '' : duel.phase === 'wait' && duel.round === 0 ? 'Quieto… espera a que salga la tarta' : duel.phase === 'show' ? (duel.sign === 'pie' ? '¡Tarta! ¡Toca ya!' : duel.sign === 'left' ? '¡Toca a la izquierda!' : duel.sign === 'right' ? '¡Toca a la derecha!' : 'No es la tarta: ni te muevas') : '';
+    if (!tip) return;
+    const span = Math.min(view.width - 16, tip.length * 10.4 + 36);
+    const y = view.top + (this.api.party ? 60 : 26);
+    roundRect(ctx, view.width / 2 - span / 2, y - 19, span, 38, 19, INK);
+    roundRect(ctx, view.width / 2 - span / 2 + 3, y - 16, span - 6, 32, 16, CREAM);
+    text(ctx, tip, view.width / 2, y + 1, Math.min(17, (span - 26) / (tip.length * 0.58)), INK);
   }
 }

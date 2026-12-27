@@ -30,7 +30,7 @@ const keyOf = (p: PlayerState) => {
   let key = Math.round(p.x / 10);
   key = key * 256 + Math.round(p.y / 10) + 20;
   key = key * 5 + Math.round(p.vx / 125) + 2;
-  key = key * 16 + Math.round(p.vy / 120) + 7;
+  key = key * 24 + Math.round(p.vy / 120) + 10;
   return key * 16 + (p.world === 'A' ? 8 : 0) + (p.grounded ? 4 : 0) + (p.jumpHeld ? 2 : 0) + (p.crystal ? 1 : 0);
 };
 
@@ -61,7 +61,7 @@ export function solve(level: Level, needCrystal: boolean): Solution | null {
         for (let i = 0; i < HOLD && p.event !== 'dead' && p.event !== 'exit'; i++) p = step(level, p, input, STEP);
         const next: Node = { p, depth: node.depth + 1, input, parent: node };
         if (p.event === 'exit' && (!needCrystal || p.crystal)) return { time: next.depth * HOLD * STEP, inputs: inputsOf(next) };
-        if (p.event === 'dead' || p.y < -TILE * 4) continue;
+        if (p.event === 'dead' || p.y < -TILE * 7) continue;
         const key = keyOf(p);
         if (seen.has(key)) continue;
         seen.add(key);

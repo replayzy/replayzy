@@ -1,4 +1,6 @@
 import { createCanvasGame } from '@/game-kit';
+import { createStage } from '@/game-kit/three';
+import { BAG } from './bag';
 import { DueloAlSolScene } from './scene';
 import './theme.css';
 
@@ -14,6 +16,9 @@ export default createCanvasGame({
     lead: '4.......5.4.3...2.......0.......4.......5.7.5...4...............',
     drum: 'x.xxx.xxx.xxx.xx',
   },
-  keys: { Space: 'tap', Enter: 'tap' },
+  keys: { Space: 'tap', Enter: 'tap', ArrowUp: 'tap', ArrowLeft: 'left', ArrowRight: 'right', KeyA: 'left', KeyD: 'right' },
+  bag: BAG,
+  stage: createStage,
+  showcase: (api) => new DueloAlSolScene(api, true),
   create: (api) => new DueloAlSolScene(api),
 });

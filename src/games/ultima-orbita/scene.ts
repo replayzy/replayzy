@@ -260,9 +260,8 @@ export class OrbitScene extends BaseScene {
       ctx.lineJoin = 'round';
       ctx.lineWidth = size * 0.2;
       ctx.strokeStyle = INK;
-      ctx.font = `${size}px 'Righteous', system-ui, sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
+      // Pintarlo antes deja puesta la fuente del juego para el borde.
+      text(ctx, value, x, y, size, color);
       ctx.strokeText(value, x, y);
       text(ctx, value, x, y, size, color);
     };
