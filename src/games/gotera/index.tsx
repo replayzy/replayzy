@@ -1,5 +1,7 @@
 import { createCanvasGame } from '@/game-kit';
 import { LEVELS } from './levels';
+import { createStage } from '@/game-kit/three';
+import { BAG } from './bag';
 import { GoteraScene } from './scene';
 import './theme.css';
 
@@ -16,7 +18,10 @@ export default createCanvasGame({
     lead: '..4.5...7...5...4.5.....2.......',
     drum: 'x.....x.....x...',
   },
-  keys: { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Space: 'turn', Enter: 'turn' },
+  keys: { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Digit1: 'key', KeyL: 'key', Space: 'turn', Enter: 'turn' },
   levels: { noun: 'Plano', unlock: 'sequential', scoring: 'stars', items: LEVELS.map(({ id, name }) => ({ id, name })) },
+  bag: BAG,
+  stage: createStage,
+  showcase: (api) => new GoteraScene(api, true),
   create: (api) => new GoteraScene(api),
 });

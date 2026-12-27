@@ -1,4 +1,6 @@
 import { createCanvasGame } from '@/game-kit';
+import { createStage } from '@/game-kit/three';
+import { BAG } from './bag';
 import { MatrioskaScene } from './scene';
 import './theme.css';
 
@@ -15,6 +17,9 @@ export default createCanvasGame({
     lead: '4...5.4.3...2...4.4.3.2.0.......7...7.5.4...3...4.3.2.1.0.......',
     drum: 'x..xx...x..xx...',
   },
-  keys: { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', KeyA: 'left', KeyD: 'right', KeyW: 'up', KeyS: 'down' },
+  keys: { Space: 'serve', Enter: 'serve', Digit1: 'saw', Digit2: 'undo', Backspace: 'undo', ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', KeyA: 'left', KeyD: 'right', KeyW: 'up', KeyS: 'down' },
+  bag: BAG,
+  stage: createStage,
+  showcase: (api) => new MatrioskaScene(api, true),
   create: (api) => new MatrioskaScene(api),
 });

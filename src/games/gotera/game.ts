@@ -6,20 +6,21 @@ export default defineGame({
   title: 'Gotera',
   tagline: 'Gira los tubos y que no se escape ni una gota.',
   description:
-    'Los planos están bien, pero alguien ha montado las tuberías al revés. Gira cada tramo para que el agua salga de la llave y llegue a todos los grifos de la casa.',
+    'Fontanería en 3D. Gira los tubos para que el pato tenga su agua fría y el oso su baño caliente, sin mezclarlas ni derramar una gota. Treinta planos por el baño, la cocina, el jardín, el barco y el balneario, con tubos oxidados, engranajes que giran a la vez y una gota fontanera.',
   category: 'puzzles',
-  tags: ['tuberías', 'girar', 'lógica', 'tranquilo', 'niveles'],
+  tags: ['tuberías', 'girar', 'lógica', 'tranquilo', '3d'],
   publishedAt: '2026-12-26',
-  popularity: 78,
+  popularity: 92,
   accent: '#ffd84a',
   world: { paper: '#1b4f9c', ink: '#e8f1ff', primary: '#ffd84a', onPrimary: '#16305c' },
+  flagship: true,
   status: 'published',
   fullscreen: true,
   mobile: { supported: true, orientation: 'any' },
   howToPlay: [
     'Toca un tubo para girarlo.',
-    'El agua sale de la llave roja.',
-    'Tiene que llegar a todos los grifos.',
+    'Base azul, agua fría. Base roja, agua caliente.',
+    'Tiene que llegar a todos sin mezclarse.',
   ],
   controls: {
     desktop: [{ input: 'Clic', action: 'Girar un tubo' }, { input: 'Flechas y Espacio', action: 'Elegir y girar' }],
@@ -27,7 +28,7 @@ export default defineGame({
   },
   score: { label: 'Estrellas', order: 'desc', format: 'points' },
   awards: {
-    stars: [[6, 'Llave de paso'], [22, 'Fontanera de guardia'], [36, 'Ni una gota']],
+    stars: [[6, 'Llave de paso'], [45, 'Fontanera de guardia'], [80, 'Ni una gota']],
     party: 'Agua va', daily: 'Revisión diaria',
   },
 });

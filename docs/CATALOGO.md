@@ -16,8 +16,8 @@ Cada juego tiene una mecánica, una época gráfica y una letra que no repite ni
 | Buzón Express | Clasificar por sellos contrarreloj | Pueblo postal en 3D |
 | Eco Estanque | Repetir la secuencia | Acuarela nocturna |
 | Pulpo DJ | Ritmo | Neón submarino |
-| Gotera | Girar tuberías | Plano de ingeniero |
-| Matrioska | Fusionar muñecas | Madera pintada popular |
+| Gotera | Tuberías con agua fría y caliente | Casa inundada 3D |
+| Matrioska | Fusión deslizante con encargos y cajas | Mercado de muñecas 3D |
 | Museo de Noche | Parejas con linterna | Museo a oscuras |
 | Mudanza | Empujar cajas | Manual de montaje |
 | Tesela | Nonograma | Mosaico romano |
