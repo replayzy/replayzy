@@ -6,13 +6,14 @@ export default defineGame({
   title: 'Chapas',
   tagline: 'La final del barrio se juega en la mesa del bar.',
   description:
-    'Tres chapas por equipo, un garbanzo de balón y porterías de cajas de cerillas. Cinco refrescos te esperan, y la Tónica no falla ni una.',
+    'Fútbol de chapas en 3D sobre la mesa del bar. Un garbanzo de balón, porterías de cajas de cerillas y dieciséis refrescos rivales, del bar de siempre a la gran final. Rebota en los corchos, resbala en los charcos y llena la botella para soltar un tiro con gas.',
   category: 'fisica',
-  tags: ['fútbol', 'puntería', 'por turnos', 'contra la máquina', 'niveles'],
+  tags: ['fútbol', 'puntería', 'por turnos', 'contra la máquina', '3d'],
   publishedAt: '2026-12-26',
-  popularity: 86,
+  popularity: 94,
   accent: '#a82318',
   world: { paper: '#d08c50', ink: '#2a1a10', primary: '#a82318', onPrimary: '#ffffff' },
+  flagship: true,
   status: 'published',
   fullscreen: true,
   mobile: { supported: true, orientation: 'any' },
@@ -20,7 +21,7 @@ export default defineGame({
   howToPlay: [
     'Arrastra una de tus chapas hacia atrás.',
     'Suelta para lanzarla contra el garbanzo.',
-    'Un tiro cada uno: marca antes que el rival.',
+    'Un tiro cada uno. Toca el garbanzo para cargar el tiro con gas.',
   ],
   controls: {
     desktop: [{ input: 'Arrastrar y soltar', action: 'Tirar una chapa' }],
@@ -28,7 +29,7 @@ export default defineGame({
   },
   score: { label: 'Estrellas', order: 'desc', format: 'points' },
   awards: {
-    stars: [[5, 'Chapa suelta'], [9, 'Titular del barrio'], [15, 'Balón de oro']],
+    stars: [[5, 'Chapa suelta'], [24, 'Titular del barrio'], [44, 'Balón de oro']],
     party: 'Campeón del bar', daily: 'Partido de cada tarde',
   },
 });

@@ -1,5 +1,7 @@
 import { createCanvasGame } from '@/game-kit';
 import { LEVELS } from './levels';
+import { createStage } from '@/game-kit/three';
+import { BAG } from './bag';
 import { ChapasScene } from './scene';
 import './theme.css';
 
@@ -17,5 +19,8 @@ export default createCanvasGame({
     drum: 'x.xxx.x.x.xxx.xx',
   },
   levels: { noun: 'Rival', unlock: 'sequential', scoring: 'stars', items: LEVELS.map(({ id, name }) => ({ id, name })) },
+  bag: BAG,
+  stage: createStage,
+  showcase: (api) => new ChapasScene(api, true),
   create: (api) => new ChapasScene(api),
 });

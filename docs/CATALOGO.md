@@ -33,13 +33,13 @@ Cada juego tiene una mecánica, una época gráfica y una letra que no repite ni
 | Autopista 84 | Carrera contrarreloj con cruces de camino | Carretera de los 80 en 3D |
 | Castillo de Arena | Defensa de torres | Playa de juguete en 3D |
 | Cuatro Lunas | Cuatro en línea con poderes | Templo del zodiaco en 3D |
-| Gato Blanco, Gato Negro | Voltear fichas contra la máquina | Blanco y negro absoluto |
+| Gato Blanco, Gato Negro | Reversi con chimeneas y sardinas | Tejados en blanco y negro 3D |
 | Taquería | Cocina y pedidos por días | Puesto callejero en 3D |
 | Gallina Bala | Cañón, aleteos y mejoras | Circo ambulante en 3D |
 | Minigolf Marciano | Golf por tres planetas | Ciencia ficción de los 50 en 3D |
 | Liana | Balancearse y salir disparado | Selva en 3D, cuatro parajes |
 | Volcán | Pinball con multibola y erupción | Isla tiki en 3D |
-| Chapas | Fútbol por turnos | Mesa de bar |
+| Chapas | Fútbol por turnos con rebotes y tiro con gas | Mesa de bar 3D |
 | Alunizaje | Pilotar y posarse en 16 rescates | Espacio en 3D |
 | Gato de Azotea | Correr por tres carriles | Azoteas en 3D, del atardecer a la nieve |
 | Hondo | Submarino en cuevas | Fondo marino en 3D, cuatro zonas |

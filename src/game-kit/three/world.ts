@@ -89,4 +89,30 @@ export class World {
     this.spot.set(x, y, z).project(this.camera);
     return { x: ((this.spot.x + 1) / 2) * view.width, y: ((1 - this.spot.y) / 2) * view.height, ahead: this.spot.z < 1 };
   }
+
+  private framed: { key: string; distance: number; shift: number } | null = null;
+  /**
+   * Coloca la cámara lo más cerca posible sin que `points` se salgan de la zona libre (entre `top` y `low`).
+   * `place` recibe la distancia y el desplazamiento hacia el espectador, y devuelve dónde está la cámara y adónde mira.
+   */
+  frame(view: View, fov: number, free: { top: number; low: number; margin?: number }, points: readonly Point3[], place: (distance: number, shift: number) => readonly [Point3, Point3]) {
+    const key = `${view.width}|${view.height}|${free.top}|${free.low}|${points.length}`;
+    if (this.framed?.key !== key) {
+      let [distance, shift] = [6, 0];
+      for (let i = 0; i < 160; i++) {
+        this.aim(view, fov, ...place(distance, shift), true);
+        const spots = points.map((point) => this.project(view, ...point));
+        const [xs, ys] = [spots.map(({ x }) => x), spots.map(({ y }) => y)];
+        const [y0, y1] = [Math.min(...ys), Math.max(...ys)];
+        const off = (y0 + y1) / 2 - (free.top + free.low) / 2;
+        shift += (off / (view.height / (2 * distance * Math.tan(MathUtils.degToRad(fov / 2))))) * 0.8;
+        if (y1 - y0 > free.low - free.top || Math.max(...xs) - Math.min(...xs) > view.width - (free.margin ?? 8) || spots.some(({ ahead }) => !ahead)) distance += 0.25;
+        else if (Math.abs(off) < 3) break;
+      }
+      this.framed = { key, distance, shift };
+    }
+    this.aim(view, fov, ...place(this.framed.distance, this.framed.shift), true);
+  }
 }
+
+type Point3 = readonly [number, number, number];

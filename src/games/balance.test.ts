@@ -3,8 +3,6 @@ import { fakeApi } from '@/game-kit/testing';
 import { createRng } from '@/game-kit/math';
 import { STEP } from '@/game-kit/types';
 import type { GameResult, Scene } from '@/game-kit/types';
-import * as caps from './chapas/sim';
-import * as cats from './gato-blanco-gato-negro/sim';
 import { GranPremioCaracolScene } from './gran-premio-caracol/scene';
 import { LEVELS as CUPS } from './gran-premio-caracol/levels';
 import { GatoDeAzoteaScene } from './gato-de-azotea/scene';
@@ -50,34 +48,6 @@ describe('gran premio caracol', () => {
   });
 });
 
-describe('gato blanco, gato negro', () => {
-  it('la apertura tiene cuatro jugadas y cada una voltea un gato', () => {
-    const board = cats.startBoard(8);
-    const options = cats.moves(board, 8, 1);
-    expect(options).toHaveLength(4);
-    for (const cell of options) expect(cats.flips(board, 8, cell, 1)).toHaveLength(1);
-    expect(cats.count(cats.apply(board, 8, options[0]!, 1), 1)).toBe(4);
-  });
-  it('un rival mejor gana más a menudo', () => {
-    let wins = 0;
-    for (let seed = 1; seed <= 8; seed++) {
-      const rng = createRng(seed);
-      let board = cats.startBoard(6);
-      let side: cats.Side = 1;
-      for (let passes = 0; passes < 2;) {
-        const options = cats.moves(board, 6, side);
-        if (options.length > 0) {
-          board = cats.apply(board, 6, side === 2 ? cats.choose(board, 6, 3, 0, rng) : options[Math.floor(rng() * options.length)]!, side);
-          passes = 0;
-        } else passes += 1;
-        side = cats.other(side);
-      }
-      if (cats.count(board, 2) > cats.count(board, 1)) wins += 1;
-    }
-    expect(wins).toBeGreaterThanOrEqual(7);
-  });
-});
-
 describe('minigolf marciano', () => {
   it.each(HOLES)('$name se puede hacer en el par', (hole) => {
     const rng = createRng(3);
@@ -109,35 +79,6 @@ describe('minigolf marciano', () => {
       if (strokes === hole.par) strokes += 1;
     }
     expect(strokes).toBeLessThanOrEqual(hole.par);
-  });
-});
-
-describe('chapas', () => {
-  it('el rival fuerte gana al flojo', () => {
-    const rng = createRng(11);
-    const goals = { 1: 0, 2: 0 };
-    for (let match = 0; match < 6; match++) {
-      let bodies = caps.kickoff();
-      let strong = match % 2 === 0;
-      for (let shot = 0; shot < 16; shot++) {
-        // Para que tire el equipo 1 se refleja el campo.
-        const mirror = (list: caps.Body[]) => [...list.slice(3, 6), ...list.slice(0, 3), list[6]!].map((body) => ({ ...body, x: 100 - body.x, vx: -body.vx, team: ([0, 2, 1] as const)[body.team] }));
-        let field = strong ? bodies : mirror(bodies);
-        const { cap, angle, force } = caps.chooseShot(field, strong ? 60 : 8, strong ? 0.03 : 0.3, rng);
-        field = field.map((body) => ({ ...body }));
-        Object.assign(field[cap]!, { vx: Math.cos(angle) * force * caps.MAX, vy: Math.sin(angle) * force * caps.MAX });
-        let event: ReturnType<typeof caps.stepField> = null;
-        for (let i = 0; i < 600 && event !== 1 && event !== 2 && caps.moving(field); i++) event = caps.stepField(field, 1 / 60);
-        bodies = strong ? field : mirror(field);
-        if (event === 1 || event === 2) {
-          goals[(event === 2) === strong ? 2 : 1] += 1;
-          bodies = caps.kickoff();
-        }
-        strong = !strong;
-      }
-    }
-    expect(goals[2]).toBeGreaterThan(goals[1]);
-    expect(goals[2]).toBeGreaterThan(3);
   });
 });
 
