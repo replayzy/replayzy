@@ -23,7 +23,7 @@ export class Dust {
     this.points = new Points(geometry, new ShaderMaterial({
       transparent: true, depthWrite: false, blending: light ? AdditiveBlending : NormalBlending, uniforms: { tall: { value: 800 } },
       vertexShader: 'attribute vec4 tint; attribute float size; uniform float tall; varying vec4 ink; void main() { ink = tint; vec4 p = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * p; gl_PointSize = size * tall * projectionMatrix[1][1] * .5 / -p.z; }',
-      fragmentShader: 'varying vec4 ink; void main() { float d = length(gl_PointCoord - .5) * 2.; float a = ink.a * smoothstep(1., 0., d); if (a < .004) discard; gl_FragColor = vec4(ink.rgb, a); }',
+      fragmentShader: 'varying vec4 ink; void main() { float d = length(gl_PointCoord - .5) * 2.; float a = ink.a * smoothstep(1., 0., d); if (a < .004) discard; gl_FragColor = vec4(ink.rgb, a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n }',
     }));
     this.points.frustumCulled = false;
     this.points.renderOrder = 5;

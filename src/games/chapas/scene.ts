@@ -1,15 +1,16 @@
-import { at, BaseScene, clamp, damp, roundRect, text } from '@/game-kit';
+import { BaseScene, clamp } from '@/game-kit';
 import type { PointerInput, SceneApi, View } from '@/game-kit';
-import { Sparks } from '@/game-kit/three';
+import { Dust, label, meter } from '@/game-kit/studio';
 import { BAG } from './bag';
 import { LEVELS } from './levels';
-import { Bar, K, MOODS, SODAS, TABLES } from './models';
+import { Bar, K, MOODS, SODAS } from './models';
 import { chooseShot, FIELD, kickoff, MAX, mirror, moving, preview, stepField } from './sim';
 import type { Body, Prop, Shot } from './sim';
 
-const INK = '#2a1a10';
-const CREAM = '#fff4dd';
-const GOLD = '#ffc72c';
+const CREAM = '#f1e6d2';
+const GOLD = '#e8b34a';
+const TITLE = { family: "'Bevan'", weight: 400 };
+const TYPE = { family: "'Barlow Condensed'", weight: 600 };
 const DUEL_GOALS = 2;
 const FULL_PULL = 150;
 const X = (x: number) => (x - FIELD.width / 2) * K;
@@ -19,7 +20,7 @@ const Z = (y: number) => (y - FIELD.height / 2) * K;
 export class ChapasScene extends BaseScene {
   readonly level;
   readonly world: Bar;
-  private readonly sparks: Sparks;
+  private readonly foam: Dust;
   private readonly props: readonly Prop[];
   private readonly show: boolean;
   private readonly colors: readonly [string, string];
@@ -38,10 +39,9 @@ export class ChapasScene extends BaseScene {
   private fizzing = false;
   private olives: { x: number; y: number }[] = [];
   private ballFrom = { x: 50, y: 30 };
-  private trail: { x: number; y: number; t: number }[] = [];
   private roll = 0;
-  private cheer = { side: 0, t: 0 };
-  private readonly aims = Array.from({ length: 6 }, (_, i) => (i < 3 ? Math.PI / 2 : -Math.PI / 2));
+  /** Cada chapa cae girada a su manera. */
+  private readonly aims = Array.from({ length: 6 }, (_, i) => Math.sin(i * 7.3 + 1) * 0.9);
   private readonly tally = { goals: 0, olives: 0, fizz: 0, quick: 0 };
   private behind = false;
 
@@ -52,8 +52,10 @@ export class ChapasScene extends BaseScene {
     // En un duelo la mesa va limpia: misma física en las dos pantallas.
     this.props = api.versus ? [] : this.level.props;
     this.colors = BAG.skins.find(({ id }) => id === api.skin)?.colors ?? BAG.skins[0]!.colors;
-    this.world = new Bar(api.skin);
-    this.sparks = new Sparks(this.world.scene, { max: 320 });
+    const team = Math.max(0, BAG.skins.findIndex(({ id }) => id === api.skin));
+    const rival = LEVELS.indexOf(this.level);
+    this.world = new Bar(this.zone, { name: BAG.skins[team]!.name, colors: this.colors, design: [2, 3, 0, 1, 4, 2, 0, 4][team]! }, api.versus ? { name: LEVELS[4]!.name, soda: 4 } : { name: this.level.name, soda: rival });
+    this.foam = new Dust(this.world.scene, 260, 5, 1.4);
     this.bodies = this.reset();
   }
 
@@ -111,7 +113,7 @@ export class ChapasScene extends BaseScene {
     this.ballFrom = { x: ball.x, y: ball.y };
     this.rolling = true;
     this.api.play('bounce', 1.2);
-    this.sparks.burst(X(this.bodies[cap]!.x), 0.2, Z(this.bodies[cap]!.y), { count: 10, color: [CREAM, '#e8d0a0'], speed: 3, size: 0.12, up: 2 });
+    if (this.fizzing) this.foam.burst(X(this.bodies[cap]!.x), 0.2, Z(this.bodies[cap]!.y), { count: 26, color: '#fff6e4', speed: 3.4, size: 0.24, grow: 0.5, life: 0.7, up: 2.4, alpha: 0.6 });
   }
 
   protected step(dt: number) {
@@ -158,7 +160,6 @@ export class ChapasScene extends BaseScene {
       this.tally.olives += 1;
       this.fill(0.15);
       this.api.play('coin');
-      this.sparks.burst(X(olive.x), 0.4, Z(olive.y), { count: 14, color: ['#a8d04a', CREAM], speed: 3, size: 0.13, up: 3 });
     }
     if (moving(this.bodies)) return;
     this.rolling = false;
@@ -173,7 +174,7 @@ export class ChapasScene extends BaseScene {
     const before = this.gas;
     this.gas = Math.min(1, this.gas + amount * (1 + this.api.upgrade('fizz') * 0.2));
     if (this.gas >= 1 && before < 1) {
-      this.banner = { text: '¡Tiro con gas listo!', t: 1.3 };
+      this.banner = { text: 'Tiro con gas listo', t: 1.3 };
       this.api.play('catch', 1.3);
     }
   }
@@ -192,10 +193,9 @@ export class ChapasScene extends BaseScene {
     this.turn = team === 1 ? 2 : 1;
     const mine = team === 1 || versus !== null;
     this.api.play(mine ? 'coin' : 'hit');
-    this.shake.add(mine ? 12 : 6);
-    this.cheer = { side: team, t: 2.4 };
-    this.sparks.burst(team === 1 ? X(102) : X(-2), 0.7, 0, { count: 60, color: [team === 1 ? this.colors[0] : SODAS[LEVELS.indexOf(this.level)]!, GOLD, CREAM], speed: 8, size: 0.2, up: 6 });
-    this.banner = { text: versus ? `¡Gol de ${versus.names[team]}!` : team === 1 ? '¡GOOOL!' : `Gol de ${this.level.name}`, t: 1.5 };
+    this.shake.add(mine ? 7 : 4);
+    this.foam.burst(team === 1 ? X(103) : X(-3), 0.5, 0, { count: 70, color: ['#fff6e4', '#f0dcb8'], speed: 4.5, size: 0.3, grow: 0.7, life: 1, up: 5, alpha: 0.6, spread: 1.4 });
+    this.banner = { text: versus ? `Gol de ${versus.names[team]}` : team === 1 ? 'Gol' : `Gol de ${this.level.name}`, t: 1.5 };
     this.pause = 1.5;
     if (this.show) {
       if (this.goals[team] >= 3) this.goals = { 1: 0, 2: 0 };
@@ -209,7 +209,7 @@ export class ChapasScene extends BaseScene {
     const won = team === 1;
     const stars = won ? (this.goals[2] === 0 ? 3 : this.goals[2] === 1 ? 2 : 1) : 0;
     this.api.play(won ? 'win' : 'lose');
-    this.end(won ? '¡Partidazo!' : 'Pide la revancha', {
+    this.end(won ? 'Partido ganado' : 'Partido perdido', {
       delay: 1.8, outcome: won ? 'won' : 'lost', stars, detail: won ? undefined : 'Tapa tu portería con una chapa antes de lanzarte al ataque.',
       stats: [{ label: 'Resultado', value: `${this.goals[1]}–${this.goals[2]}` }, { label: 'Tus tiros', value: String(this.shots) }],
       coins: this.tally.olives + (won ? 8 + stars * 3 + LEVELS.indexOf(this.level) + this.api.upgrade('coin') * 4 : 2),
@@ -219,24 +219,15 @@ export class ChapasScene extends BaseScene {
 
   override update(dt: number) {
     super.update(dt);
-    this.sparks.update(dt);
-    this.cheer.t -= dt;
+    this.foam.update(dt);
     const ball = this.bodies.at(-1)!;
     this.roll += Math.hypot(ball.vx, ball.vy) * dt * 0.3;
     for (let i = 0; i < 6; i++) {
       const body = this.bodies[i]!;
       const speed = Math.hypot(body.vx, body.vy);
-      // Rodando gira como una peonza; parada, mira al garbanzo.
-      if (speed > 4) this.aims[i]! += speed * dt * 0.09;
-      else {
-        const want = Math.atan2(ball.x - body.x, ball.y - body.y);
-        const gap = Math.atan2(Math.sin(want - this.aims[i]!), Math.cos(want - this.aims[i]!));
-        this.aims[i] = this.aims[i]! + damp(0, gap, 6, dt);
-      }
-      if (speed > 30 && (this.fizzing || speed > 70)) this.trail.push({ x: body.x, y: body.y, t: 0.4 });
+      this.aims[i]! += speed * dt * (i % 2 ? 0.05 : -0.05);
+      if (speed > 24 && this.fizzing && Math.floor(this.time * 60) % 2 === 0) this.foam.burst(X(body.x), 0.12, Z(body.y), { count: 1, color: '#fff6e4', speed: 0.5, size: 0.3, grow: 0.6, life: 0.7, up: 0.5, alpha: 0.45 });
     }
-    for (const puff of this.trail) puff.t -= dt;
-    this.trail = this.trail.filter(({ t }) => t > 0).slice(-36);
   }
 
   override hud() {
@@ -246,95 +237,60 @@ export class ChapasScene extends BaseScene {
 
   private table() {
     const { bits } = this.world;
-    const { wood, rim, felt, floor } = TABLES[this.zone]!;
-    const [w, h] = [FIELD.width * K, FIELD.height * K];
-    for (let i = 0; i < 13; i++) bits.slab.put(0, -0.45, (i - 6) * 1.7, { sx: 30, sy: 0.5, sz: 1.67, color: wood[i % 2] });
-    bits.slab.put(0, -0.75, 0, { sx: 30.6, sy: 0.6, sz: 22.8, color: rim });
-    bits.slab.put(0, -7, 0, { sx: 140, sy: 0.4, sz: 140, color: floor });
-    for (let i = 0; i < 10; i++) bits.slab.put(X(i * 10 + 5), -0.1, 0, { sx: w / 10, sy: 0.2, sz: h, color: felt[i % 2] });
-    for (const k of [-1, 1]) {
-      bits.slab.put(0, 0.08, k * (h / 2 + 0.16), { sx: w + 0.64, sy: 0.56, sz: 0.32, color: rim });
-      for (const s of [-1, 1]) bits.slab.put(k * (w / 2 + 0.16), 0.08, s * (h / 2 + 1.92) / 2 + s * 0.02, { sx: 0.32, sy: 0.56, sz: h / 2 - 1.92, color: rim });
-    }
-    const chalk = (x: number, z: number, sx: number, sz: number) => bits.chalk.put(x, 0.012, z, { sx, sz, color: CREAM });
-    chalk(0, 0, 0.07, h);
-    bits.hoop.put(0, 0.012, 0, { s: 9 * K, color: CREAM });
-    for (const k of [-1, 1]) {
-      chalk(k * X(86), 0, 0.07, 32 * K);
-      for (const s of [-1, 1]) chalk(k * X(93), s * 16 * K, 14 * K, 0.07);
-      chalk(k * (w / 2), 0, 0.1, FIELD.goal * 2 * K);
-    }
-    bits.goal.put(w / 2, 0, 0, { color: SODAS[LEVELS.indexOf(this.level)] });
+    const w = FIELD.width * K;
+    const soda = SODAS[this.api.versus ? 4 : LEVELS.indexOf(this.level)]!;
+    bits.goal.put(w / 2, 0, 0, { color: soda[0] });
     bits.goal.put(-w / 2, 0, 0, { ry: Math.PI, color: this.colors[0] });
     for (const prop of this.props) {
       const [x, z, s] = [X(prop.x), Z(prop.y), prop.r * K];
-      if (prop.kind === 'cork') bits.cork.put(x, 0, z, { s, sy: s * 1.05 });
+      if (prop.kind === 'cork') bits.cork.put(x, 0, z, { s, ry: x * 3 });
       else if (prop.kind === 'glass') {
-        bits.drink.put(x, 0, z, { s, color: SODAS[(LEVELS.indexOf(this.level) + 3) % 16] });
+        bits.drink.put(x, 0, z, { s, color: '#b8651c' });
         bits.glass.put(x, 0, z, { s });
-      } else if (prop.kind === 'spill') bits.spill.put(x, 0.02, z, { s: s * 0.96, sy: 1, color: '#c8f0ff' });
-      else bits.napkin.put(x, 0.015, z, { s });
+      } else if (prop.kind === 'spill') bits.spill.put(x, 0.012, z, { s, ry: x + z });
+      else bits.napkin.put(x, 0.016, z, { s, ry: x });
     }
-    for (const { x, y } of this.olives) bits.olive.put(X(x), Math.abs(Math.sin(this.time * 2 + x)) * 0.12, Z(y), { ry: this.time * 1.5 + x });
+    for (const { x, y } of this.olives) bits.olive.put(X(x), 0.21, Z(y), { ry: x });
   }
 
-  /** Botellas, aperitivo y público de chapas alrededor del campo. */
-  private crowd() {
+  /** Lo que hay por la mesa, fuera del campo. */
+  private around() {
     const { bits } = this.world;
-    const { time, cheer } = this;
-    const foe = SODAS[LEVELS.indexOf(this.level)]!;
-    const fans = this.tall ? Array.from({ length: 24 }, (_, i) => [X(6 + (i % 12) * 8), (i < 12 ? -1 : 1) * 5.95]) : Array.from({ length: 26 }, (_, i) => [X(2 + (i % 13) * 8), i < 13 ? -6.2 : -7.5]);
-    fans.forEach(([x, z], i) => {
-      const side = x! < 0 ? 1 : 2;
-      const happy = cheer.t > 0 && cheer.side === side;
-      const y = happy ? Math.abs(Math.sin(time * 9 + i)) * 0.9 : Math.max(0, Math.sin(time * 2 + i * 1.7)) * 0.08;
-      const ry = Math.atan2(X(this.bodies.at(-1)!.x) - x!, Z(this.bodies.at(-1)!.y) - z!);
-      bits.crown.put(x!, 0.05 + y, z!, { s: 0.8, rx: 0.35, ry, color: side === 1 ? this.colors[i % 3 ? 0 : 1] : i % 3 ? foe : CREAM });
-      bits.fan.put(x!, 0.05 + y, z!, { s: 0.8, rx: 0.35, ry });
+    const place = (x: number, z: number): [number, number] => (this.tall ? [z < 0 ? 5.4 - z * 0.72 : -13 - z * 0.4, x * 0.42] : [x, z]);
+    [[-9.6, -8.6], [-7.7, -9.9], [6.4, -9.2], [10.6, -8.4]].forEach(([x, z], i) => bits.bottle.put(...at(place(x!, z!)), { ry: i * 2, color: i % 2 ? this.colors[0] : SODAS[(LEVELS.indexOf(this.level) + i) % 16]![0] }));
+    [[-1.4, -7.8], [12.4, 3.6]].forEach(([x, z], k) => {
+      const [bx, bz] = place(x!, z!);
+      bits.bowl.put(bx, 0, bz);
+      for (let i = 0; i < 11; i++) bits.olive.put(bx + Math.sin(i * 2.4) * (0.14 + (i % 4) * 0.2), 0.42 + (i % 3) * 0.12, bz + Math.cos(i * 2.4) * (0.14 + (i % 4) * 0.2), { ry: i * 1.9 + k, rx: i * 0.7 });
     });
-    const far = this.tall ? 11 : -9.4;
-    const place = (i: number): [number, number] => (this.tall ? [far + (i % 2) * 1.2, (i - 2.5) * 2.1] : [(i - 2.5) * 4.4, far - (i % 2) * 1.1]);
-    for (let i = 0; i < 6; i++) {
-      const [x, z] = place(i);
-      if (i === 1 || i === 4) bits.bowl.put(x, -0.2, z);
-      else bits.bottle.put(x, -0.2, z, { s: 1.05, color: i % 2 ? foe : SODAS[(i * 5 + 3) % 16] });
-    }
-    for (let i = 0; i < 28; i++) {
-      const a = (i - 13.5) * 0.95;
-      const [x, z] = this.tall ? [15, a * 0.7] : [a, -14];
-      bits.bulb.put(x, 4.6 + Math.abs((i % 14) - 6.5) * 0.14, z, { color: ['#ffe27a', '#ff8a6a', '#8ae0ff'][i % 3], s: 0.85 + Math.sin(time * 3 + i) * 0.12 });
-    }
+    [[-4.6, -6.6], [-5.1, -7.1], [2.4, -6.9], [-11.6, 5.4], [9.8, -6.3]].forEach(([x, z], i) => bits.match.put(...at(place(x!, z!), 0.04), { ry: i * 1.3 + 0.4 }));
+    [[3.7, -7.7], [4.7, -8.3], [-11.2, -4.6], [11.9, -3.4], [-12.4, 2.2]].forEach(([x, z], i) => (i % 2 ? bits.mine : bits.foe).put(...at(place(x!, z!)), { ry: i * 2.1, color: i % 2 ? this.colors[0] : SODAS[this.api.versus ? 4 : LEVELS.indexOf(this.level)]![0] }));
   }
 
   private team() {
     const { bits } = this.world;
-    const { bodies, time, trail } = this;
+    const { bodies } = this;
+    const soda = SODAS[this.api.versus ? 4 : LEVELS.indexOf(this.level)]!;
     bodies.forEach((body, i) => {
       const [x, z] = [X(body.x), Z(body.y)];
       if (body.team === 0) {
-        bits.pea.put(x, 0.37, z, { rx: this.roll, ry: Math.atan2(body.vx, body.vy) });
+        bits.pea.put(x, 0.35, z, { rx: this.roll, ry: Math.atan2(body.vx, body.vy) });
         return;
       }
-      const won = this.cheer.t > 0 && this.cheer.side === body.team;
-      const y = won ? Math.abs(Math.sin(time * 9 + i * 2)) * 0.7 : 0;
-      const held = this.pull?.cap === i || this.plan?.shot.cap === i;
-      const s = held ? 1 + Math.sin(time * 20) * 0.025 : 1;
-      const options = { ry: this.aims[i]!, s, sy: s * (held ? 0.88 : 1) };
-      bits.crown.put(x, y, z, { ...options, color: body.team === 1 ? this.colors[0] : SODAS[this.api.versus ? 4 : LEVELS.indexOf(this.level)] });
-      (body.team === 1 ? bits.mine : bits.foe).put(x, y, z, options);
-      if (this.ready && body.team === this.turn && !this.pull) bits.hoop.put(x, 0.03, z, { s: 0.84 + Math.sin(time * 5 + i) * 0.05, color: this.gas >= 1 ? GOLD : '#ffffff' });
+      (body.team === 1 ? bits.mine : bits.foe).put(x, 0, z, { ry: this.aims[i]!, color: body.team === 1 ? this.colors[0] : soda[0] });
+      const chosen = this.pull?.cap === i;
+      if (this.ready && body.team === this.turn && (!this.pull || chosen)) bits.hoop.put(x, 0.02, z, { s: chosen ? 0.92 : 0.86, color: this.gas >= 1 || chosen ? GOLD : '#d8d0c0' });
     });
-    trail.forEach(({ x, y, t }) => bits.spark.put(X(x), 0.2 + (0.4 - t) * 1.4, Z(y), { s: 0.4 + t * 2.4, color: this.fizzing ? '#aef0ff' : CREAM }));
     const shot = this.pull ? { cap: this.pull.cap, angle: this.heading(this.pull.dx, this.pull.dy), force: clamp(Math.hypot(this.pull.dx, this.pull.dy) / FULL_PULL, 0, 1) } : this.plan && this.show ? { ...this.plan.shot } : null;
     if (!shot || shot.force < 0.08) return;
     const body = bodies[shot.cap]!;
-    const color = this.gas >= 1 && !this.show ? '#8aeaff' : shot.force > 0.8 ? GOLD : CREAM;
+    const color = this.gas >= 1 && !this.show ? GOLD : CREAM;
     const reach = this.api.versus ? 40 : 26 + this.api.upgrade('aim') * 16;
     const guide = preview(bodies, shot.cap, Math.cos(shot.angle) * shot.force * this.top, Math.sin(shot.angle) * shot.force * this.top, reach, this.props);
-    guide.path.slice(0, 44).forEach(({ x, y }) => bits.dot.put(X(x), 0.05, Z(y), { s: 1.3, sy: 1, color }));
-    guide.ball.slice(0, 40).forEach(({ x, y }) => bits.dot.put(X(x), 0.05, Z(y), { s: 1.1, sy: 1, color: '#ffe09a' }));
-    const far = 1 + shot.force * 0.9;
-    bits.tip.put(X(body.x) + Math.cos(shot.angle) * far, 0.35, Z(body.y) + Math.sin(shot.angle) * far, { ry: Math.PI / 2 - shot.angle, s: 0.7 + shot.force * 0.5, color });
+    guide.path.slice(0, 44).forEach(({ x, y }) => bits.dash.put(X(x), 0.03, Z(y), { color }));
+    guide.ball.slice(0, 40).forEach(({ x, y }) => bits.dash.put(X(x), 0.03, Z(y), { s: 0.8, color: '#e0c08a' }));
+    const far = 1.05 + shot.force * 0.9;
+    bits.tip.put(X(body.x) + Math.cos(shot.angle) * far, 0.04, Z(body.y) + Math.sin(shot.angle) * far, { ry: -Math.PI / 2 - shot.angle, s: 0.9 + shot.force * 0.5, color });
   }
 
   protected draw(ctx: CanvasRenderingContext2D, view: View) {
@@ -343,18 +299,18 @@ export class ChapasScene extends BaseScene {
     world.blend(mood, mood, 0);
     world.begin();
     this.table();
-    this.crowd();
+    this.around();
     this.team();
     world.flush();
-    this.sparks.render();
+    this.foam.render();
     world.light(0, 0, 0);
     const jolt = this.shake.offset();
     const [jx, jy] = [jolt.x * 0.012, jolt.y * 0.012];
     if (this.show) {
       const ball = this.bodies.at(-1)!;
       const [x, z] = [X(ball.x) * 0.45, Z(ball.y) * 0.3];
-      if (tall) world.aim(view, 34, [x - 11.5, 11, 3], [x + 0.6, 0, 0], true);
-      else world.aim(view, 32, [x - 3.4 + jx, 6.6 + jy, z + 11.6], [x - 0.4, 0, z], true);
+      if (tall) world.aim(view, 34, [x - 9.5, 7.4, 2.4], [x + 0.2, 0, 0], true);
+      else world.aim(view, 32, [x - 4.6 + jx, 3.7 + jy, z + 8.6], [x - 1.3, 0.1, z - 0.4], true);
       return;
     }
     const top = view.top + (api.party ? 40 : 8);
@@ -363,41 +319,38 @@ export class ChapasScene extends BaseScene {
     if (tall) world.frame(view, 30, { top, low }, [[-a, 0, -b], [-a, 0, b], [a, 0.6, -b], [a, 0.6, b]], (d, s) => [[-d * 0.42 - s + jx, d * 0.9 + jy, 0], [-s + jx, jy, 0]]);
     else world.frame(view, 30, { top: top + 20, low }, [[-a, 0, b], [a, 0, b], [-a, 0.6, -b], [a, 0.6, -b]], (d, s) => [[jx, d * 0.82 + jy, d * 0.57 + s], [jx, jy, s]]);
     this.panel(ctx, view);
-    this.popups.render(ctx);
   }
 
   private panel(ctx: CanvasRenderingContext2D, view: View) {
     const { api, gas, time } = this;
+    const middle = view.width / 2;
+    ctx.save();
+    ctx.shadowColor = 'rgb(0 0 0 / .8)';
+    ctx.shadowBlur = 8;
     if (!api.versus) {
-      const [w, y] = [Math.min(300, view.width - 40), view.height - view.bottom - 26];
-      const x = view.width / 2 - w / 2;
-      roundRect(ctx, x - 4, y - 16, w + 8, 32, 16, INK);
-      roundRect(ctx, x, y - 12, w, 24, 12, '#6a4a34');
-      if (gas > 0.04) roundRect(ctx, x, y - 12, Math.max(24, w * gas), 24, 12, gas >= 1 && Math.sin(time * 8) > 0 ? '#c8f6ff' : '#5ad0f0');
-      text(ctx, gas >= 1 ? '¡Próximo tiro, con gas!' : 'Burbujas: toca el garbanzo', view.width / 2, y + 1, 15, gas >= 1 ? INK : CREAM);
+      const [w, y] = [Math.min(260, view.width - 60), view.height - view.bottom - 20];
+      const full = gas >= 1;
+      label(ctx, full ? 'Próximo tiro, con gas' : 'Tiro con gas', middle - w / 2, y - 13, 16, full ? GOLD : CREAM, TYPE, 'left');
+      if (!full) label(ctx, `${Math.round(gas * 100)} %`, middle + w / 2, y - 13, 16, CREAM, TYPE, 'right');
+      meter(ctx, middle - w / 2, y, w, 4, gas, full ? GOLD : CREAM, 'rgb(255 255 255 / .22)');
     }
     if (this.banner.t > 0) {
       const { text: message } = this.banner;
-      const size = Math.min(76, (view.width - 24) / (message.length * 0.5));
-      at(ctx, view.width / 2, view.height * 0.46, () => {
-        ctx.lineWidth = size * 0.2;
-        ctx.strokeStyle = INK;
-        ctx.lineJoin = 'round';
-        text(ctx, message, 0, 0, size, INK);
-        ctx.strokeText(message, 0, 0);
-        text(ctx, message, 0, 0, size, CREAM);
-      }, -0.05, Math.min(1, (1.6 - this.banner.t) * 6 + 0.3));
-      return;
+      const size = message.length < 6 ? Math.min(104, view.width / 4) : Math.min(46, (view.width - 40) / (message.length * 0.62));
+      ctx.globalAlpha = clamp(Math.min((1.6 - this.banner.t) * 8, this.banner.t * 4), 0, 1);
+      ctx.shadowBlur = 24;
+      label(ctx, message, middle, view.height * 0.44, size, CREAM, TITLE);
+    } else if (!api.versus && time < 3.4) {
+      ctx.globalAlpha = clamp(Math.min(time * 3, (3.4 - time) * 3), 0, 1);
+      const y = view.height * 0.44;
+      const size = Math.min(46, view.width / (this.level.name.length * 0.75));
+      ctx.shadowBlur = 20;
+      label(ctx, 'Rival', middle, y - size * 0.95, 19, GOLD, TYPE);
+      label(ctx, this.level.name, middle, y, size, CREAM, TITLE);
+      label(ctx, `«${this.level.line}»`, middle, y + size * 0.95, 21, CREAM, { family: TYPE.family, weight: 500 });
     }
-    if (api.versus || time > 3.4) return;
-    const line = `${this.level.name}: ${this.level.line}`;
-    const w = Math.min(view.width - 20, line.length * 9 + 40);
-    ctx.save();
-    ctx.globalAlpha = clamp((3.4 - time) * 3, 0, 1);
-    const y = view.top + (api.party ? 64 : 30);
-    roundRect(ctx, view.width / 2 - w / 2, y - 21, w, 42, 21, INK);
-    roundRect(ctx, view.width / 2 - w / 2 + 4, y - 17, w - 8, 34, 17, CREAM);
-    text(ctx, line, view.width / 2, y + 1, 19, '#a82318', 'center', w - 30);
     ctx.restore();
   }
 }
+/** Un punto de la mesa como posición, a la altura `y`. */
+const at = ([x, z]: [number, number], y = 0): [number, number, number] => [x, y, z];

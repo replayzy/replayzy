@@ -7,7 +7,7 @@ export function dome(top: string, middle: string, low: string, power = 1): Mesh 
     side: BackSide, depthWrite: false, fog: false,
     uniforms: { top: { value: new Color(top) }, middle: { value: new Color(middle) }, low: { value: new Color(low) }, power: { value: power } },
     vertexShader: 'varying vec3 way; void main() { way = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: 'uniform vec3 top, middle, low; uniform float power; varying vec3 way; void main() { float h = normalize(way).y; vec3 c = h > 0. ? mix(middle, top, pow(h, .55)) : mix(middle, low, smoothstep(0., .25, -h)); gl_FragColor = vec4(c * power, 1.); }',
+    fragmentShader: 'uniform vec3 top, middle, low; uniform float power; varying vec3 way; void main() { float h = normalize(way).y; vec3 c = h > 0. ? mix(middle, top, pow(h, .55)) : mix(middle, low, smoothstep(0., .25, -h)); gl_FragColor = vec4(c * power, 1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n }',
   }));
 }
 /** Plató para los reflejos: una cúpula y paneles de luz (`at`, ancho, alto, color, fuerza). */

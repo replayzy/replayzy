@@ -2,17 +2,17 @@ import type { BagConfig } from '@/game-kit';
 
 export const BAG: BagConfig = {
   title: 'Barra del bar',
-  coin: { name: 'aceitunas', color: '#7a9a3a' },
+  coin: { name: 'aceitunas', color: '#7d8a3c' },
   skinNoun: 'Equipos',
   skins: [
-    { id: 'estrella', name: 'Cereza F. C.', hint: 'Los del barrio de siempre', price: 0, colors: ['#e8392b', '#fff4dd'] },
-    { id: 'mar', name: 'Real Boquerón', hint: 'Entrenan en la orilla', price: 120, colors: ['#2a8ad8', '#e8f6ff'] },
-    { id: 'huerta', name: 'Pepinillo Club', hint: 'Muy ácidos en defensa', price: 280, colors: ['#3aa84a', '#f0ffd8'] },
-    { id: 'tigre', name: 'Atigrados', hint: 'Rayas que corren más', price: 480, colors: ['#ff9a1f', '#2a1a10'] },
-    { id: 'chicle', name: 'Dinamo Chicle', hint: 'Se pegan al garbanzo', price: 800, colors: ['#ff6ab4', '#fff0f8'] },
-    { id: 'noche', name: 'Deportivo Luna', hint: 'Solo juegan de noche', price: 1200, colors: ['#4a3a9a', '#ffe27a'] },
-    { id: 'robot', name: 'Lata Unida', hint: 'Hechos de la mejor hojalata', price: 1800, colors: ['#9aa8b8', '#4ae0ff'] },
-    { id: 'oro', name: 'Atlético Dorado', hint: 'Una chapa por cada copa', price: 2800, colors: ['#ffc72c', '#8a4a10'] },
+    { id: 'estrella', name: 'Cereza F. C.', hint: 'Los del barrio de siempre', price: 0, colors: ['#a3241c', '#f3e8d2'] },
+    { id: 'mar', name: 'Real Boquerón', hint: 'Entrenan en la orilla', price: 120, colors: ['#1f4e79', '#e9edf0'] },
+    { id: 'huerta', name: 'Pepinillo Club', hint: 'Muy ácidos en defensa', price: 280, colors: ['#2f5a34', '#e6e2c4'] },
+    { id: 'tigre', name: 'Atigrados', hint: 'Rayas que corren más', price: 480, colors: ['#d07a1e', '#1f1812'] },
+    { id: 'chicle', name: 'Dinamo Chicle', hint: 'Se pegan al garbanzo', price: 800, colors: ['#c4667a', '#f7ece6'] },
+    { id: 'noche', name: 'Deportivo Luna', hint: 'Solo juegan de noche', price: 1200, colors: ['#1b2136', '#d9bd6a'] },
+    { id: 'robot', name: 'Lata Unida', hint: 'Hechos de la mejor hojalata', price: 1800, colors: ['#9a9d9f', '#23282c'] },
+    { id: 'oro', name: 'Atlético Dorado', hint: 'Una chapa por cada copa', price: 2800, colors: ['#c79a3a', '#3a230f'] },
   ],
   upgrades: [
     { id: 'force', name: 'Dedo fuerte', hint: 'Tus chapas salen más rápido', prices: [140, 340, 700] },

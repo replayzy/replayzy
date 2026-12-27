@@ -19,7 +19,8 @@
   & .kit-hud__button:hover { background: rgb(255 255 255 / .14); color: #fff; }
 
   /* Menú */
-  & .kit-start[data-live]::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(0 0 0 / .72), rgb(0 0 0 / .46) 34%, transparent 62%); pointer-events: none; }
+  & .kit-start { isolation: isolate; }
+  & .kit-start[data-live]::before { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, rgb(0 0 0 / .72), rgb(0 0 0 / .46) 34%, transparent 62%); pointer-events: none; }
   & .kit-menu { gap: clamp(12px, 2.6cqh, 22px); width: min(44%, 470px); padding: 62px 0 26px clamp(24px, 4.4cqw, 64px); }
   & .kit-logo { animation: none; }
   & .kit-logo img { max-width: 92%; max-height: 27cqh; }
@@ -73,7 +74,7 @@
   & .kit-award { padding: 0; border-radius: 0; background: none; color: var(--ink); animation: none; font-size: .96rem; }
   & .kit-award svg { width: 17px; color: var(--primary); }
   & .kit-earned { font-size: 1.15rem; }
-  & .kit-record { padding: 3px 9px; border-radius: var(--kit-radius); font-size: .92rem; }
+  & .kit-record { transform: none; animation: none; padding: 3px 9px; border-radius: var(--kit-radius); font-size: .92rem; }
   & .kit-stats { justify-content: flex-start; gap: 12px 34px; width: 100%; padding-top: 14px; border-top: 1px solid var(--hair); }
   & .kit-stats dt { font-size: .85rem; }
   & .kit-actions { justify-content: flex-start; gap: 8px; }
@@ -124,7 +125,7 @@
     & .kit-start__actions .kit-play { min-height: 52px; font-size: 1.15rem !important; }
     & .kit-missions { width: 100%; }
     & .kit-missions li:nth-child(n + 2) { display: none; }
-    & .kit-logo { padding: 18px 0 0 18px; }
+    & .kit-logo { padding: 64px 18px 0; }
     & .kit-shop__panel { inset: auto 0 0; width: auto; height: 58cqh; padding: 16px 18px; }
     & .kit-hud { inset: 12px 62px auto 14px; }
     & .kit-hud dl { gap: 4px 20px; }

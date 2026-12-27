@@ -66,15 +66,22 @@ export function surface(name: string, { size = 512, height, color, rough, depth 
 }
 
 const drawn = new Map<string, Texture>();
-/** Dibujo en 2D como textura: rótulos, chapas y carteles. Sin pantalla (en los tests) no pinta nada. */
-export function print(name: string, width: number, height: number, draw: (ctx: CanvasRenderingContext2D) => void): Texture {
+/** Dibujo en 2D como textura: rótulos, chapas y carteles. Si usa una letra propia, se repinta al cargarla. */
+export function print(name: string, width: number, height: number, draw: (ctx: CanvasRenderingContext2D) => void, font?: string): Texture {
   const known = drawn.get(name);
   if (known) return known;
   const canvas = document.createElement('canvas');
   Object.assign(canvas, { width, height });
   const ctx = canvas.getContext('2d');
-  if (ctx) draw(ctx);
   const texture = finish(new CanvasTexture(canvas), true);
+  if (ctx) {
+    draw(ctx);
+    if (font) void document.fonts.load(font).then(() => {
+      ctx.clearRect(0, 0, width, height);
+      draw(ctx);
+      texture.needsUpdate = true;
+    });
+  }
   drawn.set(name, texture);
   return texture;
 }

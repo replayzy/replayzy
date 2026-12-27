@@ -1,4 +1,4 @@
-import { ACESFilmicToneMapping, HalfFloatType, Material, Mesh, PCFSoftShadowMap, PMREMGenerator, Points, ShaderMaterial, Vector2, WebGLRenderer, WebGLRenderTarget } from 'three';
+import { ACESFilmicToneMapping, HalfFloatType, Material, Mesh, PCFShadowMap, PMREMGenerator, Points, ShaderMaterial, Vector2, WebGLRenderer, WebGLRenderTarget } from 'three';
 import type { Scene } from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
@@ -50,7 +50,7 @@ function release(world: StudioWorld) {
 export function createStudioStage(canvas: HTMLCanvasElement): Stage {
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = PCFSoftShadowMap;
+  renderer.shadowMap.type = PCFShadowMap;
   renderer.toneMapping = ACESFilmicToneMapping;
   const composer = new EffectComposer(renderer, new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 }));
   const bloom = new UnrealBloomPass(new Vector2(1, 1), 0.25, 0.5, 1);
