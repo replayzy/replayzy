@@ -6,15 +6,15 @@ Cada juego tiene una mecánica, una época gráfica y una letra que no repite ni
 | --- | --- | --- |
 | Goma Quemada | Carreras con derrape y objetos | Rally de juguete en 3D |
 | Última Órbita | Saltar de órbita en órbita | Espacio de planetas con cara 3D |
-| Paso Doble | Plataformas de dos colores | Serigrafía a dos tintas |
+| Paso Doble | Plataformas que cambian de mundo en cada salto | Camaleona en dos mundos 3D |
 | Botarín | Dibujar camas elásticas y subir | Cuaderno en relieve 3D |
 | Prismalia | Espejos, mezclas, vidrios y portales | Museo de luz 3D |
 | Micelio | Estrategia con torres, troncos y poderes | Bosque de setas 3D |
 | Torre Pastelera | Apilar pisos y servir pedidos | Pastelería gigante en 3D |
 | Corta Rollo | Cortar al vuelo por comandas | Estampa japonesa en 3D |
-| Duelo al Sol | Desenfundar a tiempo | Cartel de se busca |
+| Duelo al Sol | Duelos de reflejos con carteles | Oeste de tartas 3D |
 | Buzón Express | Clasificar por sellos contrarreloj | Pueblo postal en 3D |
-| Eco Estanque | Repetir la secuencia | Acuarela nocturna |
+| Eco Estanque | Repetir melodías con reglas cambiantes | Coro de ranas en un estanque 3D |
 | Pulpo DJ | Ritmo de cuatro carriles con fiebre | Club submarino 3D |
 | Gotera | Tuberías con agua fría y caliente | Casa inundada 3D |
 | Matrioska | Fusión deslizante con encargos y cajas | Mercado de muñecas 3D |

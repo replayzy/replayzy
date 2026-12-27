@@ -8,6 +8,9 @@ const AIR_ACCEL = 1900;
 const GRAVITY = 2100;
 const JUMP = 730;
 const MAX_FALL = 850;
+const SPRING = 1040;
+/** Empuje de las cintas. */
+const BELT = 120;
 const COYOTE = 0.09;
 const BUFFER = 0.11;
 
@@ -41,7 +44,7 @@ export interface PlayerState {
   crystal: boolean;
   jumps: number;
   /** Lo que ha pasado en este paso. */
-  event: 'jump' | 'land' | 'crystal' | 'dead' | 'exit' | null;
+  event: 'jump' | 'land' | 'spring' | 'flip' | 'crystal' | 'dead' | 'exit' | null;
 }
 
 export function parseLevel(source: LevelSource): Level {
@@ -62,7 +65,7 @@ export const spawn = (level: Level): PlayerState => ({
   coyote: 0, buffer: 0, jumpHeld: false, crystal: false, jumps: 0, event: null,
 });
 
-const solidIn = (tile: string, world: World) => tile === '#' || tile === world;
+const solidIn = (tile: string, world: World) => tile === '#' || tile === 'S' || tile === '>' || tile === '<' || tile === world;
 const tileAt = (level: Level, col: number, row: number) => level.tiles[row]?.[col] ?? '.';
 
 interface Box { left: number; right: number; top: number; bottom: number }
@@ -113,7 +116,9 @@ export function step(level: Level, previous: PlayerState, input: Input, dt: numb
   p.vx = approach(p.vx, input.move * RUN, (p.grounded ? GROUND_ACCEL : AIR_ACCEL) * dt);
   p.vy = Math.min(MAX_FALL, p.vy + GRAVITY * dt);
 
-  const nextX = p.x + p.vx * dt;
+  // La cinta arrastra a quien la pisa.
+  const under = p.grounded ? tileAt(level, Math.floor(p.x / TILE), Math.floor((p.y + PLAYER.height / 2 + 2) / TILE)) : '.';
+  const nextX = p.x + (p.vx + (under === '>' ? BELT : under === '<' ? -BELT : 0)) * dt;
   if (collides(level, p, nextX, p.y)) p.vx = 0;
   else p.x = nextX;
 
@@ -128,12 +133,25 @@ export function step(level: Level, previous: PlayerState, input: Input, dt: numb
       p.grounded = true;
       if (!wasGrounded && p.event === null && previous.vy > 200) p.event = 'land';
     }
-    p.vy = 0;
+    p.vy = p.vy > 0 && onSpring(level, p) ? -SPRING : 0;
+    if (p.vy < 0) {
+      p.grounded = false;
+      p.event = 'spring';
+    }
   } else {
     p.y = nextY;
   }
+  // Los aros cambian de mundo al entrar en ellos.
+  const [col, row] = [Math.floor(p.x / TILE), Math.floor(p.y / TILE)];
+  if (tileAt(level, col, row) === 'x' && (col !== Math.floor(previous.x / TILE) || row !== Math.floor(previous.y / TILE))) {
+    p.world = p.world === 'A' ? 'B' : 'A';
+    p.event = 'flip';
+  }
   return checkGoals(level, p);
 }
+
+/** Hay muelle bajo cualquiera de los dos pies. */
+const onSpring = (level: Level, p: PlayerState) => [-8, 8].some((dx) => tileAt(level, Math.floor((p.x + dx) / TILE), Math.floor((p.y + PLAYER.height / 2 + 2) / TILE)) === 'S');
 
 function checkGoals(level: Level, p: PlayerState): PlayerState {
   const near = (point: { x: number; y: number }, reach: number) =>
@@ -147,7 +165,8 @@ function checkGoals(level: Level, p: PlayerState): PlayerState {
   const box = boxAt(p.x, p.y);
   for (let row = box.top; row <= box.bottom; row++) {
     for (let col = box.left; col <= box.right; col++) {
-      if (tileAt(level, col, row) !== '^') continue;
+      const spike = tileAt(level, col, row);
+      if (spike !== '^' && spike !== (p.world === 'A' ? 'a' : 'b')) continue;
       // Zona mortal más pequeña que el dibujo: los roces se perdonan.
       const dx = Math.abs(p.x - (col + 0.5) * TILE);
       if (dx < 24 && p.y + PLAYER.height / 2 > row * TILE + 16) p.event = 'dead';

@@ -1,5 +1,7 @@
 import { createCanvasGame } from '@/game-kit';
 import { LEVELS } from './levels';
+import { createStage } from '@/game-kit/three';
+import { BAG } from './bag';
 import { PasoDobleScene } from './scene';
 import './theme.css';
 
@@ -29,5 +31,8 @@ export default createCanvasGame({
     unlock: 'sequential',
     scoring: 'stars',
   },
+  bag: BAG,
+  stage: createStage,
+  showcase: (api) => new PasoDobleScene(api, true),
   create: (api) => new PasoDobleScene(api),
 });
