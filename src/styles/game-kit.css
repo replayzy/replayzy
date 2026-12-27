@@ -207,6 +207,8 @@
   .kit-menu { display: contents; }
   .kit-logo { z-index: 1; grid-area: 1 / 1; padding: 16px 0 0 18px; }
   .kit-logo img { max-width: min(68%, 300px); max-height: 20cqh; }
+  /* Sin pisar el contador de monedas. */
+  .kit-purse + .kit-menu .kit-logo img { max-width: min(calc(100% - 158px), 300px); }
   .kit-dock { grid-row: 2; display: grid; justify-items: center; gap: 10px; min-width: 0; padding: 12px 12px 8px; border-top: 4px solid var(--kit-line); }
   .kit-start__actions, .kit-start__extras { flex-wrap: nowrap; justify-content: center; }
   .kit-start__extras { gap: 8px; }
