@@ -1,4 +1,6 @@
 import { createCanvasGame } from '@/game-kit';
+import { createStage } from '@/game-kit/three';
+import { BAG } from './bag';
 import { BuzonExpressScene } from './scene';
 import './theme.css';
 
@@ -14,6 +16,9 @@ export default createCanvasGame({
     lead: '7...5.7.9...7...5...4.5.7.......7...5.7.9...9...9.7.5.4.2.......',
     drum: 'x..xx..xx..xx.x.',
   },
-  keys: { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up' },
+  keys: { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', Space: 'tap' },
+  bag: BAG,
+  stage: createStage,
+  showcase: (api) => new BuzonExpressScene(api, true),
   create: (api) => new BuzonExpressScene(api),
 });

@@ -62,9 +62,9 @@ export class World {
   }
 
   /** `fov` es el ángulo vertical en apaisado; en vertical se abre para que se vea lo mismo a los lados. */
-  aim(view: View, fov: number, eye: readonly [number, number, number], look: readonly [number, number, number]) {
+  aim(view: View, fov: number, eye: readonly [number, number, number], look: readonly [number, number, number], exact = false) {
     const aspect = view.width / view.height;
-    const wide = MathUtils.radToDeg(2 * Math.atan(Math.tan(MathUtils.degToRad(fov / 2)) * Math.max(1, 0.82 / aspect)));
+    const wide = MathUtils.radToDeg(2 * Math.atan(Math.tan(MathUtils.degToRad(fov / 2)) * (exact ? 1 : Math.max(1, 0.82 / aspect))));
     if (this.camera.aspect !== aspect || this.camera.fov !== wide) {
       this.camera.aspect = aspect;
       this.camera.fov = wide;

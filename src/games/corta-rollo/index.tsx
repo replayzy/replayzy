@@ -1,4 +1,6 @@
 import { createCanvasGame } from '@/game-kit';
+import { createStage } from '@/game-kit/three';
+import { BAG } from './bag';
 import { CortaRolloScene } from './scene';
 import './theme.css';
 
@@ -14,5 +16,8 @@ export default createCanvasGame({
     lead: '4...5.7...5.4...2...4.5...4.2...0...2.4...5.4...2...0...2.......',
     drum: 'x...x.x.x...x.x.',
   },
+  bag: BAG,
+  stage: createStage,
+  showcase: (api) => new CortaRolloScene(api, true),
   create: (api) => new CortaRolloScene(api),
 });

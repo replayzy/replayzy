@@ -321,10 +321,10 @@ export class AzulejoScene extends BaseScene {
       return;
     }
     const free = 1 - (view.top + 4) / view.height;
-    const [tall, base, middle, across] = this.wide ? [12.9, -4.9, 0.6, 16.4] : [18.4, -10.8, 0, 9.7];
+    const [tall, base, middle, across] = this.wide ? [12.9, -4.9, 0.6, 16.4] : [19.2, -11.5, 0, 9.7];
     const span = Math.max(tall / free, across / (view.width / view.height));
     const y = base - (span * free - tall) / 2 + span / 2;
-    world.aim(view, 26, [middle + jx, y + jy, span / 2 / Math.tan((13 * Math.PI) / 180)], [middle + jx, y + jy, 0]);
+    world.aim(view, 26, [middle + jx, y + jy, span / 2 / Math.tan((13 * Math.PI) / 180)], [middle + jx, y + jy, 0], true);
     this.labels(ctx, view);
     this.popups.render(ctx);
   }

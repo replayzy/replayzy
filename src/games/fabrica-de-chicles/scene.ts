@@ -241,7 +241,7 @@ export class FabricaDeChiclesScene extends BaseScene {
     const span = Math.max(16.3 / free, 10.9 / (view.width / view.height));
     const bottom = tall ? -15.9 - (span * free - 16.3) / 2 : -15.6;
     const cy = bottom + span / 2;
-    world.aim(view, 30, [jx, cy + jy, span / 2 / Math.tan((15 * Math.PI) / 180)], [jx, cy + jy, 0]);
+    world.aim(view, 30, [jx, cy + jy, span / 2 / Math.tan((15 * Math.PI) / 180)], [jx, cy + jy, 0], true);
     this.gauge(ctx, view);
     if (this.banner > 0 && this.banner < 2.2) this.slip(ctx, view);
     this.popups.render(ctx);

@@ -462,7 +462,7 @@ export class AlquimiaScene extends BaseScene {
     const extra = span * free - (top - low);
     const y = low - extra * (this.tall ? 0.35 : 0.5) - span * foot + span / 2;
     const far = span / 2 / Math.tan((13 * Math.PI) / 180);
-    world.aim(view, 26, [0, y, far], [0, y, 0]);
+    world.aim(view, 26, [0, y, far], [0, y, 0], true);
     this.signs(ctx, view);
     this.buttons(ctx);
     if (this.magic > 1.3) {

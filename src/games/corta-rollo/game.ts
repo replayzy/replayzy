@@ -6,19 +6,20 @@ export default defineGame({
   title: 'Corta Rollo',
   tagline: 'Corta el sushi en el aire. El pez globo, ni tocarlo.',
   description:
-    'Salmón, tortilla, gambas y aguacate saltan sobre las olas. Desliza para cortarlos antes de que caigan, engancha varios en un solo trazo y deja en paz al pez globo.',
+    'Salmón, tortilla, gambas y aguacate saltan sobre las olas. Desliza para cortarlos al vuelo, completa lo que pide cada comanda, engancha varios en un solo trazo y deja en paz al pez globo. En 3D, con koi dorado, wasabi, atunes gigantes y cuatro paisajes de estampa.',
   category: 'reflejos',
-  tags: ['cortar', 'sushi', 'deslizar', 'reflejos', 'japón'],
+  tags: ['cortar', 'sushi', 'deslizar', 'reflejos', '3d'],
   publishedAt: '2026-12-26',
-  popularity: 88,
+  popularity: 95,
   accent: '#c23525',
   world: { paper: '#f1dfba', ink: '#1d3557', primary: '#c23525', onPrimary: '#ffffff' },
+  flagship: true,
   status: 'published',
   fullscreen: true,
   mobile: { supported: true, orientation: 'any' },
   howToPlay: [
     'Desliza para cortar lo que salte.',
-    'Varios en un solo trazo dan puntos extra.',
+    'Completa las comandas de la tabla; varios en un trazo dan más puntos.',
     'No toques el pez globo ni dejes caer tres.',
   ],
   controls: {
@@ -27,7 +28,7 @@ export default defineGame({
   },
   score: { label: 'Puntos', order: 'desc', format: 'points' },
   awards: {
-    score: [[30, 'Pinche'], [100, 'Itamae'], [250, 'Filo legendario']],
+    score: [[80, 'Pinche'], [350, 'Itamae'], [1200, 'Filo legendario']],
     party: 'Cuchillo de oro', daily: 'Pescado del día',
   },
 });

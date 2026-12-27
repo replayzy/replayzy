@@ -11,9 +11,9 @@ Cada juego tiene una mecánica, una época gráfica y una letra que no repite ni
 | Prismalia | Espejos y luz | Vidriera art déco |
 | Micelio | Conquista de nodos | Bosque ilustrado |
 | Torre Pastelera | Apilar pisos y servir pedidos | Pastelería gigante en 3D |
-| Corta Rollo | Cortar al vuelo | Estampa japonesa |
+| Corta Rollo | Cortar al vuelo por comandas | Estampa japonesa en 3D |
 | Duelo al Sol | Desenfundar a tiempo | Cartel de se busca |
-| Buzón Express | Clasificar cartas | Sellos y sobres de avión |
+| Buzón Express | Clasificar por sellos contrarreloj | Pueblo postal en 3D |
 | Eco Estanque | Repetir la secuencia | Acuarela nocturna |
 | Pulpo DJ | Ritmo | Neón submarino |
 | Gotera | Girar tuberías | Plano de ingeniero |

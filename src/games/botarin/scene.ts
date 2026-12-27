@@ -262,7 +262,7 @@ export class BotarinScene extends BaseScene {
       return;
     }
     const span = Math.max(tall ? 19 : 16.5, 13 / (view.width / view.height));
-    world.aim(view, 30, [jx, cy + jy, span / 2 / Math.tan((15 * Math.PI) / 180)], [jx, cy + jy, 0]);
+    world.aim(view, 30, [jx, cy + jy, span / 2 / Math.tan((15 * Math.PI) / 180)], [jx, cy + jy, 0], true);
     for (const rival of this.api.rivals()) {
       const spot = world.project(view, X(rival.pos[0]!), -rival.pos[1]! / U, 0);
       rivalFace(ctx, rival, spot.x, spot.y, 16);
