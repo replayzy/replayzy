@@ -1,339 +1,184 @@
-import { at, BaseScene, between, circle, clamp, damp, ellipse, line, paint, poly, roundRect, text } from '@/game-kit';
+import { BaseScene, between, clamp, damp, roundRect, text } from '@/game-kit';
 import type { PointerInput, SceneApi, View } from '@/game-kit';
+import { Sparks } from '@/game-kit/three';
+import { Boat, MOODS, Ocean, WALLS } from './models';
+import { FISH, Fishing, WIDE, ZONE } from './sea';
+import type { SeaEvent } from './sea';
 
-const INK = '#17303c';
-const PAPER = '#f1e3c2';
-const RED = '#c93a2b';
-const TEAL = '#3e8f8c';
-const GOLD = '#e0a336';
-const WIDE = 420;
-const CASTS = 3;
-const FATHOM = 32;
-
-const FISH = {
-  sardina: { value: 5, size: 0.8, speed: 70, from: 0, color: TEAL },
-  dorada: { value: 12, size: 1, speed: 90, from: 500, color: GOLD },
-  globo: { value: 20, size: 1.1, speed: 45, from: 1200, color: RED },
-  espada: { value: 35, size: 1.4, speed: 175, from: 2200, color: '#5b7f97' },
-  abisal: { value: 60, size: 1.2, speed: 60, from: 3400, color: '#7a4a7d' },
-} as const;
-type Species = keyof typeof FISH;
-const SPECIES = Object.keys(FISH) as Species[];
-interface Fish { x: number; y: number; dir: 1 | -1; kind: Species; hooked: boolean; phase: number }
+const hash = (n: number) => Math.abs(Math.sin(n * 83.3) * 43758.5) % 1;
+const X = (x: number) => x - WIDE / 2;
+const BOAT = -3.1;
 
 /** Baja esquivando peces; en cuanto toques uno, sube y píllalos todos. */
 export class LaGranPescaScene extends BaseScene {
-  private phase: 'ready' | 'down' | 'up' | 'count' = 'ready';
-  private casts = CASTS;
-  private x = WIDE / 2;
-  private goal = WIDE / 2;
-  private depth = 0;
-  private speed = 0;
-  private deepest = 0;
-  private record = 0;
-  private fish: Fish[] = [];
-  private filled = 300;
-  private bag: Fish[] = [];
-  private wait = 0;
-  private haul = 0;
-  private camera = -170;
-  private safe = 0;
+  readonly sea: Fishing;
+  readonly world = new Ocean();
+  private readonly boat: Boat;
+  private readonly sparks = new Sparks(this.world.scene, { max: 200 });
+  private readonly show: boolean;
+  private eye = 1.6;
+  private dive = 0;
 
-  constructor(api: SceneApi) {
+  constructor(api: SceneApi, show = false) {
     super(api);
-    this.stock();
-  }
-
-  private stock() {
-    this.fish = [];
-    this.filled = 320;
-    this.fill(2000);
-  }
-
-  private fill(until: number) {
-    while (this.filled < until) {
-      const options = SPECIES.filter((kind) => FISH[kind].from <= this.filled);
-      // Lo hondo trae lo raro, sin quitar del todo lo corriente.
-      const kind = options[Math.max(0, options.length - 1 - Math.floor(this.rng() ** 1.6 * options.length))]!;
-      this.fish.push({ x: between(this.rng, 20, WIDE - 20), y: this.filled, dir: this.rng() < 0.5 ? 1 : -1, kind, hooked: false, phase: this.rng() * 6 });
-      this.filled += between(this.rng, 62, 132) - clamp(this.filled / 90, 0, 40);
-    }
-  }
-
-  private fit() {
-    const { width, height } = this.api.view;
-    const scale = Math.min(width / WIDE, height / 620);
-    return { scale, left: (width - WIDE * scale) / 2 };
+    this.show = show;
+    this.sea = new Fishing(api.seed, Object.fromEntries(['basket', 'line', 'hook', 'reel'].map((id) => [id, api.upgrade(id)])));
+    this.boat = new Boat(api.skin);
+    this.world.scene.add(this.boat.group);
   }
 
   protected pointer({ type, x }: PointerInput) {
-    if (type === 'down' && this.phase === 'ready') this.cast();
-    const { scale, left } = this.fit();
-    if (type === 'down' || type === 'move') this.goal = clamp((x - left) / scale, 14, WIDE - 14);
+    if (type === 'down') this.sea.cast();
+    if (type !== 'down' && type !== 'move') return;
+    const { view } = this.api;
+    // En el plano del sedal, a cualquier altura del dedo.
+    const [a, b] = [this.world.project(view, -1, this.eye, 0), this.world.project(view, 1, this.eye, 0)];
+    this.sea.steer(((x - a.x) / Math.max(1, b.x - a.x)) * 2 - 1 + WIDE / 2);
   }
 
   protected action(action: string, down: boolean) {
-    if (down && this.phase === 'ready' && action !== 'left' && action !== 'right') this.cast();
-  }
-
-  private cast() {
-    this.phase = 'down';
-    this.depth = 0;
-    this.deepest = 0;
-    this.bag = [];
-    this.safe = 0.6;
-    this.api.play('jump', 0.7);
-    this.splash();
-  }
-
-  private splash() {
-    this.particles.burst(this.x, 0, { count: 16, color: ['#fff', TEAL], speed: 220, size: 7, angle: -Math.PI / 2, spread: 1.4 });
+    if (down && action !== 'left' && action !== 'right') this.sea.cast();
   }
 
   protected step(dt: number) {
-    const move = Number(this.api.isHeld('right')) - Number(this.api.isHeld('left'));
-    if (move) this.goal = clamp(this.x + move * 60, 14, WIDE - 14);
-    this.x = damp(this.x, this.goal, 9, dt);
-    for (const fish of this.fish) {
-      if (fish.hooked) continue;
-      fish.x += fish.dir * FISH[fish.kind].speed * dt;
-      if (fish.x < 8 || fish.x > WIDE - 8) fish.dir = fish.x < 8 ? 1 : -1;
-    }
-    this.safe = Math.max(0, this.safe - dt);
-    if (this.phase === 'down') {
-      this.speed = Math.min(520, 250 + this.depth * 0.07);
-      this.depth += this.speed * dt;
-      this.fill(this.depth + 1500);
-      this.deepest = this.depth;
-      this.record = Math.max(this.record, this.depth);
-      if (this.safe <= 0) {
-        const first = this.fish.find((fish) => this.touches(fish, 0.82));
-        if (first) this.turn(first);
-      }
-    } else if (this.phase === 'up') {
-      // Con la bolsa llena pesa más: sube algo más despacio y da tiempo a apuntar.
-      this.speed = Math.min(430, 250 + this.depth * 0.05);
-      this.depth -= this.speed * dt;
-      for (const fish of this.fish) if (this.touches(fish, 1.3)) this.hook(fish);
-      if (this.depth <= 0) this.land();
-    } else if (this.phase === 'count') {
-      this.wait -= dt;
-      if (this.wait > 0) return;
-      const next = this.bag.shift();
-      if (next) {
-        const { value } = FISH[next.kind];
-        this.score += value;
-        this.haul += value;
-        this.wait = Math.max(0.07, 0.2 - this.bag.length * 0.006);
-        this.api.play('coin', 0.8 + Math.min(this.haul / 200, 0.9));
-        this.popups.add(WIDE / 2 + between(this.rng, -70, 70), -60, `+${value}`, RED, 26);
-        return;
-      }
-      this.casts -= 1;
-      if (this.casts === 0) this.end('Buena marea', { score: this.score, detail: this.record < 1200 ? 'Cuanto más bajes sin tocar nada, más pesca hay para la vuelta.' : undefined, stats: [{ label: 'Profundidad', value: `${Math.floor(this.record / FATHOM)} brazas` }] });
-      else {
-        this.phase = 'ready';
-        this.stock();
-      }
-    }
+    const { sea } = this;
+    sea.step(dt, Number(this.api.isHeld('right')) - Number(this.api.isHeld('left')));
+    this.score = sea.score;
+    for (const event of sea.events.splice(0)) this.react(event);
   }
 
-  private touches(fish: Fish, reach: number) {
-    const { size } = FISH[fish.kind];
-    return !fish.hooked && Math.abs(fish.x - this.x) < 25 * size * reach && Math.abs(fish.y - this.depth) < 16 * size * reach;
+  private react({ type, x, y, fish, value = 0 }: SeaEvent) {
+    const { api, sparks, sea } = this;
+    const { width, height } = api.view;
+    const burst = (count: number, color: string[], speed = 4, up = 2) => sparks.burst(X(x), -y, 0.4, { count, color, speed, size: 0.17, up });
+    const pop = (message: string, color: string, size: number, at = 0.34) => this.popups.add(width / 2 + (at < 0.3 ? between(this.rng, -80, 80) : 0), height * at, message, color, size);
+    if (type === 'cast' || type === 'land') { api.play(type === 'cast' ? 'jump' : 'boost', 0.75); burst(22, ['#fff', '#7fd8e8'], 4, 7); }
+    else if (type === 'bump') { api.play('hit', 1.3); this.shake.add(7); pop('¡Aguanta el sedal!', '#ffd23f', 28); }
+    else if (type === 'turn') { api.play('lap'); this.shake.add(9); pop('¡Arriba!', '#fff', 46); }
+    else if (type === 'hook') {
+      api.play(fish!.gold || fish!.kind === 'leviatan' ? 'win' : 'catch', 0.8 + Math.min(sea.bag.length, 16) * 0.05);
+      burst(fish!.gold ? 20 : 7, fish!.gold ? ['#ffd23f', '#fff'] : ['#fff', '#bff6ff']);
+      if (fish!.gold || fish!.kind === 'leviatan' || fish!.kind === 'cofre') pop(fish!.gold ? `¡${FISH[fish!.kind].name} de oro!` : `¡${FISH[fish!.kind].name}!`, '#ffd23f', 34);
+    } else if (type === 'full') { api.play('win'); pop('¡Cesta llena!', '#fff', 40, 0.45); }
+    else if (type === 'sold') { api.play('coin', 0.8 + Math.min(sea.haul / 260, 0.9)); pop(`+${value}`, fish!.gold ? '#c98a00' : '#b02e20', fish!.gold ? 36 : 26, 0.26); }
+    else if (type === 'ready') api.play('tap');
+    else this.finale();
   }
 
-  private turn(fish: Fish) {
-    this.phase = 'up';
-    this.shake.add(9);
-    this.api.play('lap');
-    this.popups.add(this.x, this.depth - 50, '¡Arriba!', '#fff', 34);
-    this.hook(fish);
-  }
-
-  private hook(fish: Fish) {
-    fish.hooked = true;
-    this.bag.push(fish);
-    this.api.play('catch', 0.8 + Math.min(this.bag.length, 16) * 0.05);
-    this.particles.burst(fish.x, fish.y, { count: 6, color: ['#fff', FISH[fish.kind].color], speed: 130, size: 5 });
-  }
-
-  private land() {
-    this.depth = 0;
-    this.phase = 'count';
-    this.wait = 0.5;
-    this.haul = 0;
-    this.splash();
-    this.api.play('boost', 0.8);
+  private finale() {
+    const { counts, record, score, caught } = this.sea;
+    const fathoms = Math.floor(record);
+    this.end('Buena marea', {
+      score, coins: Math.floor((score / 9) * (1 + this.api.upgrade('market') * 0.2)), counts: { ...counts, fathoms, species: caught.size, best: score },
+      detail: record < 38 ? 'Cuanto más bajes sin tocar nada, más pesca hay para la vuelta.' : undefined,
+      stats: [{ label: 'Profundidad', value: `${fathoms} brazas` }, { label: 'Peces', value: String(counts.fish) }, { label: 'Especies', value: `${caught.size} de 12` }],
+    });
   }
 
   override update(dt: number) {
     super.update(dt);
-    const { height } = this.api.view;
-    const view = height / this.fit().scale;
-    const goal = this.phase === 'down' ? this.depth - view * 0.36 : this.phase === 'up' ? this.depth - view * 0.6 : -view * 0.52;
-    this.camera = damp(this.camera, Math.max(-view * 0.52, goal), 6, dt);
+    this.sparks.update(dt);
+    const { sea } = this;
+    const look = sea.phase === 'down' ? -sea.depth - 3.1 : sea.phase === 'up' ? -sea.depth + 2.6 : 1.6;
+    this.eye = damp(this.eye, sea.phase === 'up' ? Math.min(look, 1.6) : look, 6, dt);
+    this.dive = damp(this.dive, sea.phase === 'ready' || sea.phase === 'count' ? 0 : 1, 5, dt);
   }
 
   override hud() {
-    return [...this.scoreHud('Botín'), { label: 'Brazas', value: String(Math.floor((this.phase === 'down' ? this.depth : this.deepest) / FATHOM)) }, { label: 'Lances', value: '●'.repeat(this.casts) || '–', hot: this.casts === 1 }];
+    const { sea } = this;
+    return [...this.scoreHud(), sea.phase === 'down' || sea.phase === 'up' ? { label: 'Cesta', value: `${sea.bag.length}/${sea.room}`, hot: sea.bag.length >= sea.room } : { label: 'Lances', value: String(sea.casts) }];
   }
 
-  protected draw(ctx: CanvasRenderingContext2D, { width, height }: View) {
-    ctx.fillStyle = PAPER;
-    ctx.fillRect(0, 0, width, height);
-    const { scale, left } = this.fit();
-    ctx.save();
-    this.shake.apply(ctx);
-    ctx.translate(left, 0);
-    ctx.scale(scale, scale);
-    ctx.translate(0, -this.camera);
-    const [from, to] = [-left / scale - 20, (width - left) / scale + 20];
-    const bottom = this.camera + height / scale;
-    // Sol de tatuaje
-    at(ctx, WIDE * 0.8, -230, () => {
-      for (let i = 0; i < 16; i++) at(ctx, 0, 0, () => poly(ctx, [[-6, -46], [6, -46], [0, i % 2 ? -64 : -76]], i % 2 ? GOLD : RED, INK, 3), (i * Math.PI) / 8);
-      circle(ctx, 0, 0, 41, INK);
-      circle(ctx, 0, 0, 37, GOLD);
+  private scenery(time: number) {
+    const { bits } = this.world;
+    const { eye } = this;
+    if (eye > -20) {
+      bits.surface.put(0, 0, 0, { color: '#7fd8e8' });
+      bits.deep.put(0, -35.2, -13, { color: '#3aa8c8' });
+      for (let i = 0; i < 45; i++) bits.wave.put(-26 + ((i * 7.3) % 52) + Math.sin(time * 0.9 + i) * 0.5, 0.02 + Math.sin(time * 1.6 + i) * 0.05, 3 - (i % 9) * 1.7, { s: 0.5 + (i % 3) * 0.25, color: '#ffffff' });
+      for (let i = 0; i < 7; i++) bits.cloud.put(-22 + ((i * 7.1 + time * 0.25) % 46), 7.5 + (i % 3) * 1.7, -14 - (i % 2) * 4, { s: 0.9 + (i % 3) * 0.3, color: '#ffffff' });
+      bits.sun.put(7, 7.5, -28, { s: 3, color: '#ffb84a' });
+      bits.isle.put(-14, 0, -11, { s: 1.1 });
+      bits.isle.put(17, 0, -13, { s: 0.8, ry: 2 });
+      bits.light.put(11.4, 0, -9);
+      for (let i = 0; i < 4; i++) bits.gull.put(Math.sin(time * 0.4 + i * 2) * 9, 5 + i * 0.8 + Math.sin(time * 2 + i), -5 - i, { ry: time * 0.4 + i, rz: Math.sin(time * 7 + i) * 0.2 });
+      for (let i = 0; i < 6; i++) bits.ray.put(-12 + i * 5 + Math.sin(time * 0.3 + i), -20.5, -8 - (i % 2), { rz: 0.22, color: '#ffffff' });
+    }
+    for (let k = Math.max(0, Math.floor((-eye - 12) / 2.1)); k * 2.1 < -eye + 13; k++) {
+      const y = -k * 2.1 - 1.6;
+      const paint = WALLS[Math.min(4, Math.floor((k * 2.1) / ZONE) + 1)]!;
+      for (const side of [-1, 1]) {
+        const h = hash(k * 2 + side);
+        const edge = side * (7.6 + h * 1.2 + (k < 3 ? (3 - k) * 1.4 : 0));
+        bits.rock.put(edge, y, -0.6 + h, { ry: k * 1.7, s: 0.95 + h * 0.3, color: paint.rock });
+        bits.rock.put(edge + side * 2.9, y + 0.7, -0.4, { ry: k + side, s: 1.35, color: paint.rock });
+        bits.back.put(side * (10.5 + h * 3), y, -7 - h * 2, { ry: k, color: paint.rock });
+        const color = paint.plant[Math.floor(h * 30) % 3]!;
+        (h > 0.5 ? bits.coral : bits.tuft).put(edge - side * 1.7, y, 0.4 + h * 0.6, { rz: side * 1.2 + Math.sin(time * 1.4 + k) * 0.1, s: 0.8 + h * 0.4, color });
+      }
+      if (k % 5 === 4) bits.mark.put(-6.2, y + 1.6, 0, { color: '#ffffff' });
+    }
+    if (eye < 0) for (let i = 0; i < 40; i++) {
+      const y = eye - 10 + ((((i * 3.7 + time * (0.5 + (i % 3) * 0.3) - eye) % 20) + 20) % 20);
+      if (y < -0.3) bits.bubble.put(-9 + ((i * 5.3) % 18), y, -4 + (i % 6), { s: 0.05 + (i % 4) * 0.04, color: '#ffffff' });
+    }
+  }
+
+  protected draw(ctx: CanvasRenderingContext2D, view: View) {
+    const { world, sea, time } = this;
+    const { bits } = world;
+    const under = clamp((-this.eye - 1) / 4, 0, 1);
+    const part = clamp(-this.eye / ZONE, 0, 3);
+    const zone = Math.floor(part);
+    if (under < 1) world.blend(MOODS[0]!, MOODS[1]!, under);
+    else world.blend(MOODS[1 + zone]!, MOODS[Math.min(4, 2 + zone)]!, clamp((part - zone - 0.75) / 0.25, 0, 1));
+    world.begin();
+    this.scenery(time);
+    for (const fish of sea.fish) {
+      if (fish.hooked || Math.abs(-fish.y - this.eye) > 13) continue;
+      const { size } = FISH[fish.kind];
+      const wag = Math.sin(time * 9 + fish.phase) * 0.18;
+      world.fish[fish.kind].put(X(fish.x), -fish.y + Math.sin(time * 2 + fish.phase) * 0.06, 0, { ry: (fish.dir > 0 ? 0 : Math.PI) + wag, s: size, color: fish.gold ? '#ffe04a' : '#ffffff' });
+      if (fish.gold) bits.gold.put(X(fish.x), -fish.y, -0.1, { s: size * (1.1 + Math.sin(time * 6) * 0.08), color: '#ffe04a' });
+    }
+    // Sedal, anzuelo y lo que cuelga de él.
+    const rock = Math.sin(time * 1.4) * 0.05;
+    this.boat.group.position.set(BOAT, 0.06 + Math.sin(time * 1.7) * 0.08, -0.6);
+    this.boat.group.rotation.set(0, 0.12, rock);
+    const [tipX, tipY] = [BOAT + 2.95, 2.5];
+    const [hx, hy] = [X(sea.x), sea.phase === 'ready' ? 0.8 + Math.sin(time * 2) * 0.1 : sea.phase === 'count' ? 1.2 : -sea.depth];
+    const rope = (ax: number, ay: number, bx: number, by: number) => bits.line.put((ax + bx) / 2, (ay + by) / 2, 0, { sy: Math.hypot(ax - bx, ay - by), rz: Math.atan2(ax - bx, by - ay), color: '#ffffff' });
+    const lead = sea.phase === 'ready' || sea.phase === 'count' ? tipX : hx;
+    rope(tipX, tipY, lead, 0.2);
+    rope(lead, 0.2, lead, hy + 0.7);
+    if (sea.safe <= 0 || Math.floor(time * 14) % 2 === 0) bits.hook.put(lead, hy, 0, { s: 1.25 });
+    sea.bag.forEach((fish, i) => {
+      const a = i * 2.4 + Math.sin(time * 5 + i) * 0.12;
+      const r = 0.25 + Math.sqrt(i) * 0.24;
+      world.fish[fish.kind].put(lead + Math.cos(a) * r, hy - 0.35 - Math.abs(Math.sin(a)) * r * 0.9 - i * 0.03, 0.15 + Math.sin(a) * 0.4, { rz: Math.PI / 2 + Math.cos(a) * 0.6 + Math.sin(time * 14 + i) * 0.12, s: FISH[fish.kind].size * 0.62, color: fish.gold ? '#ffe04a' : '#ffffff' });
     });
-    for (const [x, y] of [[60, -250], [130, -290], [250, -270]] as const) {
-      ctx.beginPath();
-      ctx.moveTo(x - 20, y - 8);
-      ctx.quadraticCurveTo(x - 8, y - 14, x, y);
-      ctx.quadraticCurveTo(x + 8, y - 14, x + 20, y - 8);
-      paint(ctx, null, INK, 4);
+    world.flush();
+    this.sparks.render();
+    const jolt = this.shake.offset();
+    const [jx, y] = [jolt.x * 0.02, this.eye + jolt.y * 0.02];
+    world.light(0, y, 0);
+    const tall = view.height > view.width;
+    if (this.show) {
+      if (tall) world.aim(view, 40, [1, 2.4, 14], [-0.6, -1.2, 0]);
+      else world.aim(view, 40, [-1 + Math.sin(time * 0.2) * 0.6, 2.2, 13], [-3.4, 0.4, 0]);
+      return;
     }
-    // El mar se oscurece por capas
-    for (const [y, color] of [[0, '#8fc4bb'], [700, '#5fa5a3'], [1600, '#3f8088'], [2800, '#2c5d6d'], [4200, '#1f4354'], [6000, '#142c3a']] as const) if (y < bottom) {
-      ctx.beginPath();
-      ctx.moveTo(from, bottom + 40);
-      for (let x = from; x <= to + 24; x += 24) ctx.lineTo(x, y + (y ? Math.sin(x / 40) * 16 : 0));
-      ctx.lineTo(to + 24, bottom + 40);
-      ctx.fillStyle = color;
-      ctx.fill();
+    if (tall) world.aim(view, 40, [jx, y + 0.8, 22.5], [jx, y - 0.6, 0]);
+    else world.aim(view, 40, [jx, y + 0.8, 18.4], [jx, y, 0]);
+    if (sea.phase === 'ready') text(ctx, 'Toca para lanzar el anzuelo', view.width / 2, view.height - 42, tall ? 23 : 28, '#fff');
+    if (this.dive > 0.05) {
+      ctx.globalAlpha = this.dive;
+      const by = view.top + 12 + (this.api.party ? 34 : 0);
+      roundRect(ctx, view.width / 2 - 66, by, 132, 30, 8, '#f1e3c2');
+      text(ctx, `${Math.floor(sea.depth)} brazas`, view.width / 2, by + 16, 17, '#17303c');
+      if (sea.line > 0 && sea.phase === 'down') text(ctx, `Sedal ${'●'.repeat(sea.line)}`, view.width / 2, by + 46, 16, '#ffd23f');
+      ctx.globalAlpha = 1;
     }
-    for (let x = Math.floor(from / 48) * 48; x < to; x += 48) {
-      ctx.beginPath();
-      ctx.moveTo(x, 6);
-      ctx.quadraticCurveTo(x + 10, -16 + Math.sin(this.time * 2 + x) * 3, 30 + x, -6);
-      ctx.quadraticCurveTo(x + 22, 2, x + 48, 6);
-      paint(ctx, '#fff', INK, 3.5);
-    }
-    for (let i = Math.floor(this.camera / 90); i * 90 < bottom; i++) if (i > 0) {
-      const x = from + ((Math.abs(i * 7919) % 100) / 100) * (to - from);
-      ellipse(ctx, x, i * 90 - ((this.time * 26 + i * 31) % 90), 5 + (i % 3) * 2, 5 + (i % 3) * 2, null, 'rgba(255,255,255,.4)', 2.5);
-    }
-    // Marca de cada 25 brazas
-    for (let m = 25; m * FATHOM < bottom; m += 25) if (m * FATHOM > this.camera) {
-      line(ctx, [[from, m * FATHOM], [to, m * FATHOM]], 'rgba(241,227,194,.25)', 2);
-      text(ctx, `${m}`, WIDE - 24, m * FATHOM - 16, 24, 'rgba(241,227,194,.75)');
-    }
-    this.boat(ctx);
-    if (this.phase !== 'ready' && this.phase !== 'count') {
-      ctx.beginPath();
-      ctx.moveTo(WIDE / 2 + 66, -112);
-      ctx.quadraticCurveTo(WIDE / 2 + 60, this.depth * 0.5, this.x, this.depth - 22);
-      paint(ctx, null, INK, 3);
-    }
-    for (const fish of this.fish) if (!fish.hooked && fish.y > this.camera - 60 && fish.y < bottom + 60) at(ctx, fish.x, fish.y + Math.sin(this.time * 2 + fish.phase) * 4, () => drawFish(ctx, fish.kind, this.time + fish.phase), 0, FISH[fish.kind].size * fish.dir, FISH[fish.kind].size);
-    if (this.phase === 'down' || this.phase === 'up') {
-      this.bag.slice(-14).forEach((fish, i) => at(ctx, this.x + Math.sin(i * 2.1) * 17, this.depth + 14 + (i % 7) * 9, () => drawFish(ctx, fish.kind, this.time), Math.PI / 2 + Math.sin(this.time * 7 + i) * 0.5, 0.7));
-      at(ctx, this.x, this.depth, () => anchorHook(ctx));
-    }
-    this.particles.render(ctx);
     this.popups.render(ctx);
-    if (this.phase === 'ready') {
-      roundRect(ctx, WIDE / 2 - 128, 70, 256, 46, 6, INK);
-      text(ctx, 'Toca para echar el anzuelo', WIDE / 2, 94, 21, PAPER);
-    } else if (this.phase === 'count') text(ctx, `Lance: ${this.haul}`, WIDE / 2, 94, 34, '#fff');
-    ctx.restore();
   }
-
-  private boat(ctx: CanvasRenderingContext2D) {
-    if (this.camera > 60) return;
-    at(ctx, WIDE / 2, 0, () => {
-      // Pescador con jersey de rayas
-      ctx.beginPath();
-      ctx.roundRect(-24, -78, 48, 54, 14);
-      paint(ctx, '#fff', INK, 5);
-      for (const y of [-66, -52, -38]) line(ctx, [[-21, y], [21, y]], RED, 6);
-      line(ctx, [[16, -58], [40, -72]], INK, 13);
-      line(ctx, [[34, -68], [66, -112]], INK, 6);
-      circle(ctx, 0, -94, 24, INK);
-      circle(ctx, 0, -94, 20, '#eab98c');
-      ctx.beginPath();
-      ctx.moveTo(-20, -92);
-      ctx.quadraticCurveTo(-18, -66, 0, -66);
-      ctx.quadraticCurveTo(18, -66, 20, -92);
-      ctx.quadraticCurveTo(0, -84, -20, -92);
-      paint(ctx, '#d9d2c4', INK, 4);
-      for (const s of [-1, 1]) circle(ctx, s * 7, -98, 2.6, INK);
-      ctx.beginPath();
-      ctx.arc(0, -104, 21, Math.PI, 0);
-      ctx.closePath();
-      paint(ctx, RED, INK, 4.5);
-      ctx.beginPath();
-      ctx.moveTo(-96, -34);
-      ctx.lineTo(100, -34);
-      ctx.quadraticCurveTo(84, 14, 50, 16);
-      ctx.lineTo(-54, 16);
-      ctx.quadraticCurveTo(-86, 10, -96, -34);
-      ctx.closePath();
-      paint(ctx, TEAL, INK, 6);
-      line(ctx, [[-90, -22], [92, -22]], PAPER, 6);
-      text(ctx, 'PACA', -34, 0, 21, PAPER);
-    }, Math.sin(this.time * 1.4) * 0.04);
-  }
-}
-
-function anchorHook(ctx: CanvasRenderingContext2D) {
-  circle(ctx, 0, -18, 7, INK);
-  circle(ctx, 0, -18, 3.4, PAPER);
-  for (const [color, w] of [[INK, 10], [PAPER, 4.5]] as const) {
-    ctx.beginPath();
-    ctx.moveTo(0, -11);
-    ctx.lineTo(0, 8);
-    ctx.arc(-9, 8, 9, 0, Math.PI);
-    ctx.lineTo(-14, 2);
-    ctx.lineCap = 'round';
-    paint(ctx, null, color, w);
-  }
-}
-
-function drawFish(ctx: CanvasRenderingContext2D, kind: Species, time: number) {
-  const { color } = FISH[kind];
-  const tail = Math.sin(time * 9) * 5;
-  if (kind === 'globo') {
-    for (let i = 0; i < 12; i++) at(ctx, 0, 0, () => poly(ctx, [[-4, -17], [0, -27], [4, -17]], PAPER, INK, 2.5), (i * Math.PI) / 6);
-    poly(ctx, [[-16, 0], [-30, -9 + tail], [-30, 9 + tail]], color, INK, 3.5);
-    circle(ctx, 0, 0, 20, INK);
-    circle(ctx, 0, 0, 17, color);
-    ctx.beginPath();
-    ctx.arc(0, 0, 17, 0.2, Math.PI - 0.2);
-    paint(ctx, PAPER);
-  } else {
-    poly(ctx, [[-16, 0], [-32, -12 + tail], [-26, tail * 0.5], [-32, 12 + tail]], color, INK, 3.5);
-    poly(ctx, [[-8, -9], [4, -20], [10, -8]], kind === 'dorada' ? RED : color, INK, 3.5);
-    if (kind === 'espada') poly(ctx, [[20, -3], [50, 0], [20, 4]], PAPER, INK, 3);
-    if (kind === 'abisal') {
-      ctx.beginPath();
-      ctx.moveTo(6, -11);
-      ctx.quadraticCurveTo(18, -34, 30, -20);
-      paint(ctx, null, INK, 3.5);
-      circle(ctx, 30, -18, 7 + Math.sin(time * 5), GOLD);
-    }
-    ellipse(ctx, 0, 0, 23, kind === 'abisal' ? 15 : 12, color, INK, 3.5);
-    ctx.beginPath();
-    ctx.ellipse(0, 1, 21, kind === 'abisal' ? 12 : 9.5, 0, 0.25, Math.PI - 0.25);
-    paint(ctx, PAPER);
-    for (const x of [-7, 0]) {
-      ctx.beginPath();
-      ctx.arc(x, 0, 6, -1, 1);
-      paint(ctx, null, INK, 2.2);
-    }
-  }
-  const x = kind === 'globo' ? 8 : 13;
-  circle(ctx, x, -4, 4.6, INK);
-  circle(ctx, x, -4, 3.2, '#fff');
-  circle(ctx, x + 1, -4, 1.7, INK);
 }

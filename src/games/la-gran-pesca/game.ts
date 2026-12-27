@@ -6,13 +6,14 @@ export default defineGame({
   title: 'La Gran Pesca',
   tagline: 'Tres lances, un anzuelo y todo el océano.',
   description:
-    'Baja el anzuelo esquivando peces hasta donde te atrevas. En cuanto toques uno, recoge el sedal y atrapa todo lo que puedas a la subida. Lo raro vive muy abajo.',
+    'Baja el anzuelo en 3D esquivando peces hasta donde te atrevas y, a la subida, engancha todo lo que puedas. Doce especies, cofres, peces de oro y un Leviatán que vive muy, muy abajo. Vende el botín y mejora la barca.',
   category: 'arcade',
-  tags: ['pesca', 'mar', 'esquivar', 'puntuación', 'barco'],
+  tags: ['pesca', 'mar', 'esquivar', 'puntuación', '3d'],
   publishedAt: '2026-12-26',
-  popularity: 80,
+  popularity: 91,
   accent: '#b02e20',
   world: { paper: '#f1e3c2', ink: '#17303c', primary: '#b02e20', onPrimary: '#ffffff' },
+  flagship: true,
   status: 'published',
   fullscreen: true,
   mobile: { supported: true, orientation: 'any' },
@@ -27,7 +28,7 @@ export default defineGame({
   },
   score: { label: 'Botín', order: 'desc', format: 'points' },
   awards: {
-    score: [[150, 'Buena mano'], [500, 'Lobo de mar'], [1200, 'El viejo y el mar']],
+    score: [[250, 'Buena mano'], [800, 'Lobo de mar'], [2500, 'El viejo y el mar']],
     party: 'La captura del día', daily: 'A pescar cada mañana',
   },
 });

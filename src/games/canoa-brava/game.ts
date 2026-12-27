@@ -6,13 +6,14 @@ export default defineGame({
   title: 'Canoa Brava',
   tagline: 'El río no espera a nadie.',
   description:
-    'Baja los rápidos remando entre rocas, troncos y remolinos. El cauce se estrecha, la corriente aprieta y las truchas saltan justo por donde no conviene.',
+    'Baja un río en 3D que no para de retorcerse. Esquiva rocas, troncos, remolinos y cocodrilos, encadena puertas, pesca truchas y salta cascadas del valle al glaciar. Con turbos, flotadores y ocho remeros.',
   category: 'carreras',
-  tags: ['río', 'esquivar', 'canoa', 'sin fin', 'naturaleza'],
+  tags: ['río', 'esquivar', 'canoa', 'sin fin', '3d'],
   publishedAt: '2026-12-26',
-  popularity: 75,
+  popularity: 90,
   accent: '#9c3320',
   world: { paper: '#ead9b5', ink: '#1d1a16', primary: '#9c3320', onPrimary: '#ffffff' },
+  flagship: true,
   status: 'published',
   fullscreen: true,
   mobile: { supported: true, orientation: 'any' },
@@ -27,7 +28,7 @@ export default defineGame({
   },
   score: { label: 'Puntos', order: 'desc', format: 'points' },
   awards: {
-    score: [[100, 'Remero de domingo'], [300, 'Lobo de río'], [700, 'Señor de los rápidos']],
+    score: [[200, 'Remero de domingo'], [700, 'Lobo de río'], [2000, 'Señor de los rápidos']],
     party: 'Remo de honor', daily: 'Río de cada día',
   },
 });

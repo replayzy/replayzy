@@ -1,326 +1,255 @@
-import { at, BaseScene, between, circle, clamp, damp, ellipse, line, paint, poly, roundRect, TAU, text } from '@/game-kit';
+import { BaseScene, clamp, damp, rivalFace, roundRect, text } from '@/game-kit';
 import type { PointerInput, SceneApi, View } from '@/game-kit';
+import { Sparks } from '@/game-kit/three';
+import { Flight, PLACE } from './flight';
+import type { FlightEvent } from './flight';
+import { Bird, Fair, LAND, MOODS, SPACE } from './models';
 
-const INK = '#2b1512';
-const RED = '#c62b2b';
-const CREAM = '#fbe8c4';
-const BLUE = '#2f6f8f';
-const GOLD = '#f2b83a';
-const GRAVITY = 900;
-const METER = 40;
-const FLAPS = 5;
-
-interface Prop { x: number; y: number; kind: 'net' | 'balloon' | 'cracker' | 'hay' | 'ring'; used: boolean }
+const PLACES = ['El circo', 'La granja', 'La ciudad', 'La luna'] as const;
+const PARTY = ['#ff5a4a', '#ffd23f', '#3fa8f0', '#5ad87a', '#c87aff'] as const;
+const hash = (n: number) => Math.abs(Math.sin(n * 71.9) * 43758.5) % 1;
 
 /** Ángulo, potencia y aleteos: la gallina tiene que llegar lo más lejos posible. */
 export class GallinaBalaScene extends BaseScene {
-  private phase: 'angle' | 'power' | 'fly' = 'angle';
-  private angle = 0.7;
-  private power = 0;
-  private x = 0;
-  private y = 0;
-  private vx = 0;
-  private vy = 0;
-  private spin = 0;
-  private flaps = FLAPS;
+  readonly flight: Flight;
+  readonly world = new Fair();
+  private readonly bird: Bird;
+  private readonly sparks = new Sparks(this.world.scene, { max: 260 });
+  private readonly show: boolean;
+  private eye = { x: 4, y: 4, far: 15 };
   private flap = 0;
-  private rest = 0;
-  private props: Prop[] = [];
-  private next = 900;
-  private camera = { x: 0, y: 0 };
   private smoke = 0;
-  private height = 0;
-  private clock = 0;
+  private place = 0;
+  private squash = 0;
 
-  constructor(api: SceneApi) {
+  constructor(api: SceneApi, show = false) {
     super(api);
-    this.grow(4000);
+    this.show = show;
+    this.flight = new Flight(api.seed, Object.fromEntries(['cannon', 'wings', 'belly', 'air', 'luck'].map((id) => [id, api.upgrade(id)])));
+    this.bird = new Bird(api.skin);
+    this.world.scene.add(this.bird.group);
   }
 
   protected pointer({ type }: PointerInput) {
-    if (type === 'down') this.tap();
+    if (type === 'down') this.flight.tap();
   }
-
   protected action(_: string, down: boolean) {
-    if (down) this.tap();
-  }
-
-  private tap() {
-    if (this.phase === 'angle') {
-      this.phase = 'power';
-      this.clock = 0;
-      this.api.play('tap');
-    } else if (this.phase === 'power') this.fire();
-    else if (this.flaps > 0 && this.y > 6) {
-      this.flaps -= 1;
-      this.flap = 1;
-      this.vy = Math.max(this.vy, 0) + 330;
-      this.vx += 70;
-      this.api.play('jump', 1 + (FLAPS - this.flaps) * 0.08);
-      this.feathers(6);
-    }
-  }
-
-  private fire() {
-    this.phase = 'fly';
-    const force = 560 + this.power * 780;
-    this.vx = Math.cos(this.angle) * force;
-    this.vy = Math.sin(this.angle) * force;
-    this.x = Math.cos(this.angle) * 90;
-    this.y = 40 + Math.sin(this.angle) * 90;
-    this.smoke = 1;
-    this.shake.add(16);
-    this.api.play('boost', 0.6);
-    this.api.play('hit', 0.7);
-    this.feathers(14);
-  }
-
-  private feathers(count: number) {
-    this.particles.burst(this.x, -this.y, { count, color: ['#fff', CREAM], speed: 200, size: 6, life: 0.8 });
-  }
-
-  private grow(until: number) {
-    while (this.next < until) {
-      const roll = this.rng();
-      if (roll < 0.3) this.props.push({ x: this.next, y: 0, kind: 'net', used: false });
-      else if (roll < 0.52) this.props.push({ x: this.next, y: 0, kind: 'cracker', used: false });
-      else if (roll < 0.66) this.props.push({ x: this.next, y: 0, kind: 'hay', used: false });
-      this.props.push({ x: this.next + between(this.rng, 60, 260), y: between(this.rng, 180, 620), kind: this.rng() < 0.6 ? 'balloon' : 'ring', used: false });
-      this.next += between(this.rng, 200, 360);
-    }
+    if (down) this.flight.tap();
   }
 
   protected step(dt: number) {
-    this.clock += dt;
-    if (this.phase === 'angle') {
-      this.angle = 0.72 + Math.sin(this.clock * 2.3) * 0.56;
-      return;
+    const { flight } = this;
+    flight.step(dt);
+    this.score = flight.metres;
+    for (const event of flight.events.splice(0)) this.react(event);
+    const place = Math.floor(flight.x / PLACE);
+    if (place > this.place) {
+      this.place = place;
+      this.popups.add(this.api.view.width / 2, this.api.view.height * 0.26, PLACES[place % 4]!, '#fff', 44);
     }
-    if (this.phase === 'power') {
-      this.power = 0.5 - Math.cos(this.clock * 4.2) * 0.5;
-      return;
-    }
-    this.vy -= GRAVITY * dt;
-    this.vx *= 1 - 0.05 * dt;
-    this.x += this.vx * dt;
-    this.y += this.vy * dt;
-    this.height = Math.max(this.height, this.y);
-    this.spin += (this.vx / 110) * dt * (this.flap > 0.2 ? 0.2 : 1);
-    this.grow(this.x + 2500);
-    for (const prop of this.props) if (!prop.used) this.touch(prop);
-    if (this.y <= 0) {
-      this.y = 0;
-      if (Math.abs(this.vy) > 90) {
-        this.api.play('bounce', clamp(Math.abs(this.vy) / 700, 0.6, 1.4));
-        this.feathers(4);
-        this.vy = -this.vy * 0.52;
-        this.vx *= 0.76;
-      } else {
-        this.vy = 0;
-        this.vx = damp(this.vx, 0, 2.6, dt);
-      }
-    }
-    this.score = Math.max(0, Math.floor(this.x / METER));
-    this.rest = this.y === 0 && this.vx < 18 ? this.rest + dt : 0;
-    if (this.rest > 0.5) this.end(this.score > 150 ? '¡Vuelo histórico!' : this.score > 70 ? '¡Bravo por la gallina!' : 'Aterrizaje con estilo', { score: this.score, detail: this.flaps > 0 ? `Te sobraban ${this.flaps} aleteos.` : undefined, stats: [{ label: 'Altura', value: `${Math.floor(this.height / METER)} m` }] });
   }
 
-  private touch(prop: Prop) {
-    const [dx, dy] = [Math.abs(prop.x - this.x), Math.abs(prop.y - this.y)];
-    if (prop.kind === 'balloon' || prop.kind === 'ring') {
-      if (dx > 40 || dy > 46) return;
-      prop.used = true;
-      if (prop.kind === 'balloon') this.vy = Math.max(this.vy, 0) + 420;
-      else {
-        this.vx += 230;
-        this.flaps = Math.min(FLAPS, this.flaps + 1);
-      }
-      this.api.play(prop.kind === 'balloon' ? 'catch' : 'coin');
-      this.particles.burst(prop.x, -prop.y, { count: 14, color: prop.kind === 'balloon' ? [RED, GOLD] : [GOLD, '#fff'], speed: 220, size: 6 });
-      return;
-    }
-    if (dx > 46 || this.y > 30 || this.vy > 0) return;
-    prop.used = true;
-    if (prop.kind === 'net') {
-      this.vy = Math.max(520, -this.vy * 0.95);
-      this.vx += 60;
-      this.api.play('bounce', 1.3);
-    } else if (prop.kind === 'cracker') {
-      this.vy = 640;
-      this.vx += 260;
-      this.shake.add(12);
-      this.api.play('boost');
-      this.particles.burst(prop.x, -20, { count: 30, color: [RED, GOLD, CREAM, BLUE], speed: 380, size: 8 });
-    } else {
-      this.vx *= 0.45;
-      this.vy = -this.vy * 0.25;
-      this.api.play('hit');
-      this.particles.burst(prop.x, -20, { count: 20, color: [GOLD, '#d99a2b'], speed: 200, size: 7 });
-    }
+  private react({ type, x, y, force = 0 }: FlightEvent) {
+    const { api, sparks, flight } = this;
+    const burst = (count: number, color: string[], speed = 5, up = 4, size = 0.24) => sparks.burst(x, y + 0.3, 0.3, { count, color, speed, size, up });
+    const pop = (message: string, color = '#fff', size = 30) => {
+      const spot = this.world.project(api.view, x, y + 2, 0);
+      this.popups.add(clamp(spot.x, 100, api.view.width - 100), clamp(spot.y, 110, api.view.height - 60), message, color, size);
+    };
+    if (type === 'angle') api.play('tap');
+    else if (type === 'fire') { this.smoke = 1; this.shake.add(16); api.play('boost', 0.6); api.play('hit', 0.7); burst(30, ['#fff', '#ffd23f', '#ff7a2e'], 9, 5); }
+    else if (type === 'perfect') { api.play('win', 1.2); pop('¡Cañonazo perfecto!', '#ffd23f', 38); }
+    else if (type === 'flap') { this.flap = 1; api.play('jump', 1 + (flight.most - flight.flaps) * 0.08); burst(6, ['#fff', '#ffe8d0'], 3, 1, 0.2); }
+    else if (type === 'bounce') { this.squash = 1; api.play('bounce', clamp(force / 18, 0.6, 1.4)); burst(8, ['#e8c890', '#fff'], 3, 3); }
+    else if (type === 'balloon') { api.play('catch'); burst(16, [...PARTY], 5, 2); pop('¡Pum!', '#fff', 26); }
+    else if (type === 'ring') { api.play('coin'); burst(16, ['#ffd23f', '#ff7a2e'], 6, 2); pop('+1 aleteo', '#ffd23f', 26); }
+    else if (type === 'star') { api.play('coin', 1 + (flight.counts.stars % 7) * 0.07); burst(5, ['#ffe04a', '#fff'], 3, 1); }
+    else if (type === 'ufo') { api.play('win', 0.8); pop('¡Abducida!', '#aaffd8', 38); }
+    else if (type === 'storm') { api.play('hit', 0.6); this.shake.add(10); pop('¡Zas!', '#ffe04a', 34); burst(14, ['#ffe04a', '#5a6080']); }
+    else if (type === 'net') { this.squash = 1; api.play('bounce', 1.3); pop('¡Boing!', '#8fe0ff'); }
+    else if (type === 'cracker') { this.shake.add(12); api.play('boost'); burst(40, [...PARTY], 10, 9, 0.28); pop('¡Traca!', '#ffd23f', 36); }
+    else if (type === 'cow') { this.squash = 1; api.play('bounce', 0.6); pop('¡Muuu!', '#fff', 32); }
+    else if (type === 'hay') { api.play('hit'); burst(24, ['#e8b84a', '#ffd87a'], 5, 5); pop('Puf…', '#ffe6a0', 26); }
+    else this.finale();
+  }
+
+  private finale() {
+    const { flight } = this;
+    const { metres, counts, top, flaps } = flight;
+    this.end(metres > 400 ? '¡Vuelo histórico!' : metres > 120 ? '¡Bravo, artista!' : 'Aterrizaje con estilo', {
+      score: metres, coins: Math.floor(metres / 6) + counts.stars * 2, counts: { ...counts, metres, height: Math.floor(top) },
+      detail: flaps > 0 ? `Te sobraban ${flaps} aleteos.` : undefined,
+      stats: [{ label: 'Altura', value: `${Math.floor(top)} m` }, { label: 'Estrellas', value: String(counts.stars) }, { label: 'Llegó a', value: PLACES[this.place % 4]! }],
+    });
   }
 
   override update(dt: number) {
     super.update(dt);
+    this.sparks.update(dt);
     this.flap = damp(this.flap, 0, 5, dt);
-    this.smoke = damp(this.smoke, 0, 2, dt);
-    const { height, width } = this.api.view;
-    this.camera.x = damp(this.camera.x, Math.max(0, this.x - width * 0.32), 9, dt);
-    this.camera.y = damp(this.camera.y, Math.max(0, this.y - height * 0.45), 7, dt);
+    this.smoke = damp(this.smoke, 0, 1.6, dt);
+    this.squash = damp(this.squash, 0, 9, dt);
+    const { flight, eye } = this;
+    const flying = flight.phase === 'fly' || flight.phase === 'ufo';
+    const tall = this.api.view.height > this.api.view.width;
+    const speed = Math.hypot(flight.vx, flight.vy);
+    eye.x = damp(eye.x, flying ? flight.x + (tall ? 2 : 4.5) : tall ? 1.6 : 4, 9, dt);
+    eye.y = damp(eye.y, flying ? Math.max(3.6, flight.y + 0.6) : 3.4, 7, dt);
+    eye.far = damp(eye.far, flying ? 19 + clamp(speed * 0.24, 0, 9) : 15, 2.5, dt);
   }
 
   override hud() {
-    return [...this.scoreHud('Metros'), { label: 'Aleteos', value: '●'.repeat(this.flaps) || '–' }];
+    const { flaps, most } = this.flight;
+    return [...this.scoreHud(), { label: 'Aleteos', value: '●'.repeat(flaps) + '○'.repeat(Math.max(0, most - flaps)), hot: flaps === 0 }];
   }
 
-  protected draw(ctx: CanvasRenderingContext2D, { width, height }: View) {
-    ctx.fillStyle = CREAM;
-    ctx.fillRect(0, 0, width, height);
-    // Rayos del cartel
-    const ground = height - 78 + this.camera.y;
-    const far = Math.hypot(width, height) * 1.3;
-    for (let i = 0; i < 16; i++) {
-      const a = Math.PI + ((i + ((this.camera.x * 0.0006) % 1)) / 16) * Math.PI;
-      poly(ctx, [[width / 2, height + 60], [width / 2 + Math.cos(a) * far, height + 60 + Math.sin(a) * far], [width / 2 + Math.cos(a + Math.PI / 32) * far, height + 60 + Math.sin(a + Math.PI / 32) * far]], '#f3d79b');
+  ghost() {
+    return [Math.round(this.flight.x * 10) / 10, Math.round(this.flight.y * 10) / 10];
+  }
+
+  private scenery(time: number, altitude: number) {
+    const { bits } = this.world;
+    const { x: cx, y: cy } = this.eye;
+    const zoneAt = (x: number) => Math.max(0, Math.floor(x / PLACE)) % 4;
+    if (cy < 40) for (let k = Math.floor((cx - 40) / 6); k * 6 < cx + 46; k++) {
+      const x = k * 6;
+      const h = hash(k);
+      const zone = zoneAt(x);
+      const land = LAND[zone]!;
+      if (k % 2 === 0) { bits.grass.put(x + 3, 0, 0, { sx: 12.1 / 14, color: land.grass }); bits.path.put(x + 3, 0, 0, { sx: 12.1 / 14, color: land.path }); }
+      if (k % 3 === 0) bits.hill.put(x * 1, -1.5, -30 - h * 5, { s: 0.9 + h * 0.6, color: land.bush });
+      const z = -7 - h * 3;
+      if (k < -1 && zone === 0) continue;
+      if (zone === 0) {
+        if (k > 1) { const n = ((k % 6) + 6) % 6; if (n === 2) bits.tent.put(x, 0, -11, { ry: h }); else if (n === 5) { bits.leg.put(x, 0, -12); bits.wheel.put(x, 4.8, -12, { rz: time * 0.4 }); for (let i = 0; i < 8; i++) bits.cab.put(x + Math.cos(time * 0.4 + i * 0.785) * 3.7, 4.8 + Math.sin(time * 0.4 + i * 0.785) * 3.7, -12, { s: 0.85, color: PARTY[i % 5]! }); } }
+        bits.pole.put(x, 0, -4.6, { color: '#fff3dc' });
+        for (let i = 0; i < 7; i++) bits.flag.put(x + 0.5 + i * 0.83, 4.9 - Math.sin((i + 0.6) * 0.46) * 0.9, -4.6, { rz: Math.sin(time * 3 + i + k) * 0.15, color: PARTY[(((i + k) % 5) + 5) % 5]! });
+      } else if (zone === 1) {
+        if (k % 7 === 0) bits.barn.put(x, 0, -11, { ry: 0.3, s: 1.3 });
+        else if (k % 7 === 3) { bits.mill.put(x, 0, -12); bits.sail.put(x, 5, -10.5, { rz: time * 0.8, color: '#fff3dc' }); }
+        else bits.tree.put(x, 0, z, { ry: k, s: 1 + h * 0.5, color: land.bush });
+      } else if (zone === 2) {
+        bits.house.put(x, 0, -7.6 - h, { s: 1.05 + h * 0.3, ry: (h - 0.5) * 0.3, color: ['#ffe0b0', '#ffb8a0', '#b8e0e8', '#f0c8e0'][((k % 4) + 4) % 4]! });
+        if (k % 2) bits.tower.put(x + 2, 0, -17 - h * 4, { sy: 0.8 + h * 0.8, color: ['#c88a9a', '#a87aa8', '#d8a08a'][((k % 3) + 3) % 3]! });
+      } else bits.crater.put(x + h * 3, 0, -5 - h * 8, { s: 0.6 + h * 0.9, color: '#6a78c8' });
+      if (zone !== 3) bits.bush.put(x + 2.4, 0, -4 - h * 1.4, { ry: k, s: 0.6 + h * 0.6, color: land.bush });
+      if (k % 2 === 0 && zone !== 3) bits.bush.put(x + h * 4, 0, 4.4 + h, { ry: k, s: 0.6 + h * 0.3, color: land.bush });
     }
-    this.shake.apply(ctx);
-    // Nubes de cartón: dan sensación de velocidad cuando el suelo queda lejos
-    for (let i = Math.floor((this.camera.x * 0.55) / 340) - 1; i * 340 - this.camera.x * 0.55 < width + 200; i++) for (let j = 0; j < 4; j++) {
-      const n = Math.abs((i * 73 + j * 151) % 97);
-      if (n % 3 === 0) continue;
-      const [x, y] = [i * 340 - this.camera.x * 0.55 + n * 2, ground - 330 - j * 270 - n * 1.4];
-      if (y < -60 || y > height) continue;
-      for (const [dx, dy, r] of [[-34, 6, 20], [0, -6, 30], [34, 6, 22]] as const) circle(ctx, x + dx, y + dy, r + 4, '#d9b878');
-      for (const [dx, dy, r] of [[-34, 6, 20], [0, -6, 30], [34, 6, 22]] as const) circle(ctx, x + dx, y + dy, r, '#fffaf0');
+    if (altitude < 0.9) for (let k = Math.floor((cx - 44) / 9); k * 9 < cx + 48; k++) for (let j = 0; j < 3; j++) {
+      const y = 11 + j * 13 + hash(k * 3 + j) * 8;
+      if (Math.abs(y - cy) < 24) bits.cloud.put(k * 9 + hash(k + j) * 7 + Math.sin(time * 0.2 + k) * 0.8, y, -9 - hash(k + j * 5) * 9, { s: 0.9 + hash(k + j) * 0.8, color: '#ffffff' });
     }
-    // Carpas y noria al fondo
-    for (let i = Math.floor((this.camera.x * 0.4) / 420) - 1; i * 420 - this.camera.x * 0.4 < width + 300; i++) {
-      const x = i * 420 - this.camera.x * 0.4;
-      at(ctx, x, ground, () => tent(ctx, i % 2 ? RED : BLUE), 0, 1 + ((i % 3) + 3) % 3 * 0.18);
+    const night = zoneAt(cx) === 3 ? 1 : altitude;
+    if (night > 0.25) for (let i = 0; i < 80; i++) bits.dot.put(cx - 38 + ((i * 13.7) % 76), cy - 22 + ((i * 7.3) % 46), -34, { s: (0.8 + (i % 3) * 0.5) * night * (1 + Math.sin(time * 3 + i) * 0.3), color: '#ffffff' });
+    if (night > 0.5) bits.moon.put(cx + 13, cy + 7, -40, { s: night, color: '#ffffff' });
+    // Pista de salida, con su público.
+    if (cx < 45) {
+      bits.tent.put(-9, 0, -10, { s: 1.5 });
+      for (let i = 0; i < 26; i++) bits.crowd.put(-13 + (i % 13) * 1.35, 0.1 + Math.abs(Math.sin(time * 5 + i * 1.7)) * (this.smoke > 0.05 ? 0.7 : 0.12), -4.4 - Math.floor(i / 13) * 1.1, { color: PARTY[i % 5]!, s: 1.05 });
     }
-    ctx.fillStyle = INK;
-    ctx.fillRect(-20, ground, width + 40, 5);
-    ctx.fillStyle = '#d9a35a';
-    ctx.fillRect(-20, ground + 5, width + 40, height);
-    for (let m = Math.floor(this.camera.x / 400); m * 400 < this.camera.x + width; m++) {
-      if (m < 1) continue;
-      const x = m * 400 - this.camera.x;
-      line(ctx, [[x, ground + 6], [x, ground + 24]], INK, 4);
-      text(ctx, `${m * 10}`, x, ground + 44, 24, INK);
+  }
+
+  private props(time: number) {
+    const { bits } = this.world;
+    for (const prop of this.flight.props) {
+      if (Math.abs(prop.x - this.eye.x) > 34 || Math.abs(prop.y - this.eye.y) > 24) continue;
+      const { x, kind, used } = prop;
+      const bob = Math.sin(time * 1.8 + x) * 0.2;
+      if (kind === 'net') bits.net.put(x, 0, 0, { sy: used ? 0.8 : 1, s: 1 });
+      else if (kind === 'cow') bits.cow.put(x, 0, 0.2, { ry: 0.2, s: 1.15, sy: used ? 1.02 : 1.15 });
+      else if (kind === 'hay') bits.hay.put(x, 0, 0, { sy: used ? 0.5 : 1 });
+      else if (used) continue;
+      else if (kind === 'cracker') bits.cracker.put(x, 0, 0, { s: 1.1 + Math.sin(time * 8 + x) * 0.04 });
+      else if (kind === 'balloon') { bits.balloon.put(x, prop.y + bob, 0, { s: 1.15, color: PARTY[Math.floor(hash(x) * 5)]! }); bits.string.put(x, prop.y + bob, 0, { color: '#ffffff' }); }
+      else if (kind === 'ring') {
+        bits.hoop.put(x, prop.y, 0, { ry: 0.5, s: 1.15 });
+        for (let i = 0; i < 6; i++) bits.fire.put(x - Math.sin(i * 1.05) * 0.6, prop.y + Math.cos(i * 1.05) * 1.5, Math.sin(i * 1.05) * 1.1, { s: 0.9 + Math.sin(time * 14 + i * 2) * 0.35 });
+      } else if (kind === 'star') bits.star.put(x, prop.y + bob * 0.6, 0, { ry: time * 2.4 + x, color: '#ffe04a' });
+      else if (kind === 'storm') bits.storm.put(x, prop.y + bob, 0, { s: 1.1 });
+      else { bits.ufo.put(x, prop.y + bob, 0, { ry: Math.sin(time + x) * 0.3, rz: Math.sin(time * 2 + x) * 0.1 }); bits.beam.put(x, prop.y + bob, 0); }
     }
-    ctx.save();
-    ctx.translate(-this.camera.x, ground);
-    for (const prop of this.props) if (prop.x > this.camera.x - 100 && prop.x < this.camera.x + width + 100) this.prop(ctx, prop);
-    if (this.phase !== 'fly' || this.x < width) this.cannon(ctx);
-    if (this.phase === 'fly') this.chicken(ctx);
-    this.particles.render(ctx);
-    ctx.restore();
-    if (this.phase === 'power' || this.phase === 'angle') {
-      const [w, x, y] = [250, width / 2 - 125, this.api.view.top + 26];
-      roundRect(ctx, x - 6, y - 6, w + 12, 44, 6, INK);
-      roundRect(ctx, x, y, w, 32, 3, CREAM);
-      const v = this.phase === 'power' ? this.power : (this.angle - 0.16) / 1.12;
-      for (let i = 0; i < 12; i++) if (i / 12 < v) {
-        ctx.fillStyle = i > 9 ? RED : i > 5 ? GOLD : BLUE;
-        ctx.fillRect(x + 4 + i * 20.4, y + 4, 16, 24);
-      }
-      text(ctx, this.phase === 'power' ? 'POTENCIA' : 'ÁNGULO', width / 2, y + 60, 26, INK);
+  }
+
+  protected draw(ctx: CanvasRenderingContext2D, view: View) {
+    const { world, flight, time, eye } = this;
+    const { bits } = world;
+    const part = Math.max(0, eye.x / PLACE);
+    const zone = Math.floor(part);
+    const altitude = clamp((eye.y - 26) / 34, 0, 1);
+    const near = (part - zone) > 0.9 ? (part - zone - 0.9) / 0.1 : 0;
+    if (altitude > 0) world.blend(MOODS[zone % 4]!, SPACE, altitude);
+    else world.blend(MOODS[zone % 4]!, MOODS[(zone + 1) % 4]!, near);
+    world.begin();
+    this.scenery(time, altitude);
+    this.props(time);
+    const flying = flight.phase === 'fly' || flight.phase === 'ufo';
+    if (eye.x < 45) {
+      const kick = this.smoke * 0.7;
+      const [dx, dy] = [Math.cos(flight.angle), Math.sin(flight.angle)];
+      bits.base.put(0, 0, 0);
+      bits.barrel.put(-dx * kick, 1.2 - dy * kick, 0, { rz: flight.angle - Math.PI / 2 });
+      for (const k of [-1, 1]) bits.wood.put(-0.1, 1, k * 1.15, { rz: -kick });
+      for (let i = 0; i < 12; i++) if (this.smoke > 0.03) bits.smoke.put(dx * (3 + (1 - this.smoke) * 5) + Math.sin(i * 2.4) * (1.6 - this.smoke), 1.2 + dy * (3 + (1 - this.smoke) * 5) + Math.cos(i * 2.4) * (1.6 - this.smoke), Math.sin(i) * 0.8, { s: this.smoke * 1.7, color: '#ffffff' });
     }
-    // En vuelo muy alto, una flecha marca dónde está
+    const { group } = this.bird;
+    if (flying || this.over) {
+      const slow = this.flap > 0.15;
+      group.position.set(flight.x, flight.y + 0.85, 0);
+      group.rotation.set(0, -0.35, flight.phase === 'ufo' ? Math.sin(time * 6) * 0.3 : flight.y <= 0.01 && flight.vx < 3 ? 0 : slow ? 0.25 : flight.spin % (Math.PI * 2));
+      group.scale.set(1.2 + this.squash * 0.25, 1.2 - this.squash * 0.35, 1.2);
+      this.bird.flap(slow ? Math.sin(time * 40) * 0.9 : 0.25 + Math.sin(time * 10) * 0.2);
+      if (flight.phase === 'ufo') { bits.ufo.put(flight.x, flight.y + 3.6, 0, { ry: time }); bits.beam.put(flight.x, flight.y + 3.6, 0, { s: 1.1 }); }
+    } else {
+      // Asoma la cabeza por la boca del cañón.
+      const reach = 2.2 + Math.sin(time * 4) * 0.1;
+      group.position.set(Math.cos(flight.angle) * reach, 1.2 + Math.sin(flight.angle) * reach, 0);
+      group.rotation.set(0, -0.4, flight.angle - 1.1);
+      group.scale.setScalar(0.92);
+      this.bird.flap(0.1);
+    }
+    world.flush();
+    this.sparks.render();
+    const jolt = this.shake.offset();
+    const [x, y] = [eye.x + jolt.x * 0.02, eye.y + jolt.y * 0.02];
+    world.light(x, Math.max(0, y - 5), 0);
+    const tall = view.height > view.width;
+    if (this.show) {
+      if (tall) world.aim(view, 42, [2.6, 3.4, 12], [1, 2, 0]);
+      else world.aim(view, 40, [1.6 + Math.sin(time * 0.3) * 0.5, 3, 13], [-1.9, 2.9, 0]);
+      return;
+    }
+    const far = eye.far * (tall ? 1.02 : 1);
+    world.aim(view, 40, [x - 0.5, y + 1.5, far], [x, y + (tall ? 0.8 : 0.2), 0]);
+    for (const rival of this.api.rivals()) {
+      const spot = world.project(view, rival.pos[0] ?? 0, (rival.pos[1] ?? 0) + 0.8, 0);
+      if (spot.ahead) rivalFace(ctx, rival, spot.x, spot.y, 17);
+    }
+    this.gauges(ctx, view, tall);
     this.popups.render(ctx);
   }
 
-  private cannon(ctx: CanvasRenderingContext2D) {
-    at(ctx, 0, -46, () => {
-      const kick = this.smoke * 18;
-      poly(ctx, [[-40 - kick, -30], [86 - kick, -24], [86 - kick, 24], [-40 - kick, 30]], RED, INK, 6);
-      for (const x of [-22, 60]) line(ctx, [[x - kick, -28], [x - kick, 28]], GOLD, 10);
-      circle(ctx, -42 - kick, 0, 17, INK);
-      ellipse(ctx, 86 - kick, 0, 8, 26, GOLD, INK, 5);
-      if (this.phase !== 'fly') at(ctx, 92, 0, () => head(ctx), 0.3);
-    }, -this.angle);
-    circle(ctx, 0, -28, 32, INK);
-    circle(ctx, 0, -28, 26, GOLD);
-    for (let i = 0; i < 4; i++) line(ctx, [[Math.cos((i * Math.PI) / 4) * 24, -28 + Math.sin((i * Math.PI) / 4) * 24], [-Math.cos((i * Math.PI) / 4) * 24, -28 - Math.sin((i * Math.PI) / 4) * 24]], INK, 5);
-    if (this.smoke > 0.02) for (let i = 0; i < 7; i++) {
-      ctx.globalAlpha = this.smoke;
-      circle(ctx, Math.cos(this.angle) * 105 + Math.cos(i * 2.4) * 40 * (1.6 - this.smoke), -46 - Math.sin(this.angle) * 105 + Math.sin(i * 2.4) * 30, 22 + i * 3, '#fff');
-      ctx.globalAlpha = 1;
-    }
+  private gauges(ctx: CanvasRenderingContext2D, view: View, tall: boolean) {
+    const { flight, world } = this;
+    const { width, height } = view;
+    if (flight.phase === 'angle') {
+      for (let i = 1; i < 9; i++) {
+        const spot = world.project(view, Math.cos(flight.angle) * (3.2 + i * 0.75), 1.2 + Math.sin(flight.angle) * (3.2 + i * 0.75), 0);
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(spot.x, spot.y, 8 - i * 0.6, 0, 7);
+        ctx.fill();
+      }
+      text(ctx, 'Toca para fijar el ángulo', width / 2, height - 44, tall ? 23 : 28, '#fff');
+    } else if (flight.phase === 'power') {
+      const w = Math.min(380, width - 60);
+      const [bx, by] = [width / 2 - w / 2, height - 104];
+      roundRect(ctx, bx - 5, by - 5, w + 10, 44, 8, '#2b1512');
+      const paint = ctx.createLinearGradient(bx, 0, bx + w, 0);
+      paint.addColorStop(0, '#5ad87a'); paint.addColorStop(0.6, '#ffd23f'); paint.addColorStop(0.92, '#ff5a2e'); paint.addColorStop(0.93, '#fff'); paint.addColorStop(1, '#fff');
+      ctx.fillStyle = paint;
+      ctx.fillRect(bx, by, w, 34);
+      roundRect(ctx, bx + w * flight.power - 6, by - 11, 12, 56, 5, '#c62b2b');
+      text(ctx, '¡Toca al llegar al blanco!', width / 2, height - 34, tall ? 22 : 26, '#fff');
+    } else if (flight.y > 18) text(ctx, `${Math.floor(flight.y)} m de altura`, width / 2, view.top + 24 + (this.api.party ? 34 : 0), 19, '#fff');
   }
-
-  private chicken(ctx: CanvasRenderingContext2D) {
-    ellipse(ctx, this.x, 4, clamp(28 - this.y * 0.02, 8, 28), 5, 'rgba(43,21,18,.25)');
-    at(ctx, this.x, -this.y - 18, () => {
-      poly(ctx, [[-20, -4], [-38, -20], [-34, -4], [-42, 6], [-22, 8]], '#fff', INK, 4);
-      ellipse(ctx, 0, 0, 25, 19, '#fff', INK, 4.5);
-      at(ctx, 18, -13, () => head(ctx));
-      const beat = this.flap > 0.1 ? Math.sin(this.time * 46) * 1.1 : 0.25;
-      at(ctx, -3, -3, () => ellipse(ctx, -5, 0, 15, 9, CREAM, INK, 3.5), -beat);
-      line(ctx, [[-4, 17], [-12, 26]], GOLD, 5);
-      line(ctx, [[5, 17], [0, 27]], GOLD, 5);
-      // Capa de artista
-      poly(ctx, [[8, -16], [-26, -26 - this.flap * 10], [-34, -10], [-10, -9]], RED, INK, 3.5);
-    }, this.y > 0 ? this.spin : 0, 1.35);
-  }
-
-  private prop(ctx: CanvasRenderingContext2D, { x, y, kind, used }: Prop) {
-    const bob = Math.sin(this.time * 2 + x) * 6;
-    if (kind === 'balloon' && !used) {
-      line(ctx, [[x, -y + 26], [x + 4, -y + 56 + bob]], INK, 2.5);
-      ellipse(ctx, x, -y + bob, 23, 28, x % 2 > 1 ? RED : GOLD, INK, 4.5);
-      ellipse(ctx, x - 8, -y - 9 + bob, 4, 8, 'rgba(255,255,255,.7)', undefined, 0, 0.4);
-    } else if (kind === 'ring' && !used) {
-      ellipse(ctx, x, -y + bob, 17, 33, null, INK, 14);
-      ellipse(ctx, x, -y + bob, 17, 33, null, GOLD, 7);
-      star(ctx, x, -y - 40 + bob, 13);
-    } else if (kind === 'net') {
-      const sag = used ? 4 : 10;
-      line(ctx, [[x - 46, 0], [x - 40, -30]], INK, 7);
-      line(ctx, [[x + 46, 0], [x + 40, -30]], INK, 7);
-      ctx.beginPath();
-      ctx.moveTo(x - 44, -30);
-      ctx.quadraticCurveTo(x, -30 + sag * 2, x + 44, -30);
-      paint(ctx, null, INK, 10);
-      paint(ctx, null, BLUE, 5);
-    } else if (kind === 'hay') {
-      ctx.beginPath();
-      ctx.roundRect(x - 34, -44, 68, 44, 8);
-      paint(ctx, GOLD, INK, 5);
-      for (const dx of [-14, 14]) line(ctx, [[x + dx, -42], [x + dx, -2]], '#b5762a', 5);
-    } else if (kind === 'cracker' && !used) {
-      ctx.beginPath();
-      ctx.roundRect(x - 13, -50, 26, 50, 5);
-      paint(ctx, RED, INK, 5);
-      line(ctx, [[x - 12, -34], [x + 12, -34]], CREAM, 6);
-      line(ctx, [[x - 12, -16], [x + 12, -16]], CREAM, 6);
-      line(ctx, [[x, -50], [x + 9, -62]], INK, 4);
-      star(ctx, x + 11, -66, 9 + Math.sin(this.time * 20) * 3);
-    }
-  }
-}
-
-function star(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
-  poly(ctx, Array.from({ length: 10 }, (_, i) => {
-    const k = i % 2 ? r * 0.45 : r;
-    return [x + Math.sin((i / 10) * TAU) * k, y - Math.cos((i / 10) * TAU) * k] as const;
-  }), GOLD, INK, 3);
-}
-
-function head(ctx: CanvasRenderingContext2D) {
-  for (const [dx, dy] of [[-7, -14], [0, -18], [7, -14]] as const) circle(ctx, dx, dy, 6, RED);
-  poly(ctx, [[11, -3], [26, 2], [11, 8]], GOLD, INK, 3);
-  circle(ctx, 0, 0, 16, INK);
-  circle(ctx, 0, 0, 12.5, '#fff');
-  // Gafas de aviador
-  line(ctx, [[-13, -4], [12, -4]], INK, 5);
-  circle(ctx, 5, -3, 7.5, INK);
-  circle(ctx, 5, -3, 5, '#8fd0e0');
-  circle(ctx, 6, -2, 2, INK);
-}
-
-function tent(ctx: CanvasRenderingContext2D, color: string) {
-  for (let i = 0; i < 6; i++) poly(ctx, [[-90 + i * 30, 0], [-60 + i * 30, 0], [-60 + i * 30 + (2 - i) * 4 + 4, -76], [-90 + i * 30 + (3 - i) * 4, -76]], i % 2 ? '#f6e3bd' : `${color}99`);
-  for (let i = 0; i < 6; i++) poly(ctx, [[0, -150], [-96 + i * 32, -74], [-64 + i * 32, -74]], i % 2 ? '#f6e3bd' : `${color}bb`);
-  line(ctx, [[0, -150], [0, -176]], '#a58a6a', 4);
-  poly(ctx, [[2, -176], [26, -168], [2, -160]], `${color}bb`);
 }

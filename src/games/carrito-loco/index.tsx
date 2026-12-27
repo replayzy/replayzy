@@ -1,4 +1,6 @@
 import { createCanvasGame } from '@/game-kit';
+import { createStage } from '@/game-kit/three';
+import { BAG } from './bag';
 import { CarritoLocoScene } from './scene';
 import './theme.css';
 
@@ -14,6 +16,9 @@ export default createCanvasGame({
     lead: '7.7.9.7.5.4.....5.5.7.5.4.2.....4.4.5.7.9.7.5.4.2...4...0.......',
     drum: 'x..xx.x.x..xx.x.',
   },
-  keys: { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' },
+  keys: { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'jump', KeyW: 'jump', Space: 'jump' },
+  bag: BAG,
+  stage: createStage,
+  showcase: (api) => new CarritoLocoScene(api, true),
   create: (api) => new CarritoLocoScene(api),
 });

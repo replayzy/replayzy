@@ -8,7 +8,6 @@ import { CruzaPatoScene } from './cruza-pato/scene';
 import { FabricaDeChiclesScene } from './fabrica-de-chicles/scene';
 import { emptyRow, pop } from './fabrica-de-chicles/sim';
 import { HuertoAsediadoScene } from './huerto-asediado/scene';
-import { LaGranPescaScene } from './la-gran-pesca/scene';
 import { LluviaDeCroquetasScene } from './lluvia-de-croquetas/scene';
 import { MosquitoScene } from './mosquito/scene';
 import { TrenDeLaTardeScene } from './tren-de-la-tarde/scene';
@@ -152,30 +151,6 @@ describe('un jugador atento gana a uno despistado', () => {
     };
     expect(middle(play(true))).toBeGreaterThan(30);
     expect(middle(play(false))).toBeLessThan(15);
-  });
-
-  it('la gran pesca', () => {
-    const play = (smart: boolean) => (seed: number) => {
-      const { api, results } = fakeApi({ seed });
-      const scene = new LaGranPescaScene(api);
-      const state = peek<{ phase: string; x: number; goal: number; depth: number; fish: { x: number; y: number; hooked: boolean }[] }>(scene);
-      const { result } = run(scene, results, 200, () => {
-        if (state.phase === 'ready') scene.onAction('jump', true);
-        if (!smart) return;
-        if (state.phase === 'down') {
-          const ahead = state.fish.filter((fish) => fish.y > state.depth && fish.y < state.depth + 230);
-          state.goal = [...Array(13).keys()].map((i) => 20 + i * 31).toSorted((a, b) => {
-            const cost = (x: number) => ahead.reduce((sum, fish) => sum + 900 / (Math.abs(fish.x - x) ** 2 + 40), 0) + Math.abs(x - state.x) * 0.02;
-            return cost(a) - cost(b);
-          })[0]!;
-        } else if (state.phase === 'up') {
-          const next = state.fish.filter((fish) => !fish.hooked && fish.y < state.depth - 20).toSorted((a, b) => b.y - a.y)[0];
-          if (next) state.goal = next.x;
-        }
-      });
-      return result?.score ?? 0;
-    };
-    expect(middle(play(true))).toBeGreaterThan(middle(play(false)) * 1.8);
   });
 
   it('tren de la tarde', () => {

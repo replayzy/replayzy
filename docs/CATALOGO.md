@@ -26,16 +26,16 @@ Cada juego tiene una mecánica, una época gráfica y una letra que no repite ni
 | Alquimia | Ordenar líquidos | Manuscrito miniado |
 | Azulejo | Encajar piezas y completar líneas | Azulejo portugués |
 | Panal | Deducir dónde están las avispas | Etiqueta de miel |
-| Canoa Brava | Bajar rápidos | Xilografía |
+| Canoa Brava | Esquivar, puertas y cascadas | Río en 3D, cuatro tramos |
 | Bajada Blanca | Esquí con piruetas y alud | Montaña en 3D y cartel alpino |
 | Gran Premio Caracol | Ritmo de zancada | Huerto de feria |
-| Carrito Loco | Tres carriles y lista de la compra | Folleto de ofertas |
+| Carrito Loco | Tres pasillos, saltos y lista | Supermercado en 3D |
 | Autopista 84 | Carrera contrarreloj con cruces de camino | Carretera de los 80 en 3D |
 | Castillo de Arena | Defensa de torres | Playa de juguete en 3D |
 | Cuatro Lunas | Cuatro en línea contra la máquina | Astrología |
 | Gato Blanco, Gato Negro | Voltear fichas contra la máquina | Blanco y negro absoluto |
 | Taquería | Cocina y pedidos por días | Puesto callejero en 3D |
-| Gallina Bala | Lanzar lo más lejos posible | Cartel de circo |
+| Gallina Bala | Cañón, aleteos y mejoras | Circo ambulante en 3D |
 | Minigolf Marciano | Golf por tres planetas | Ciencia ficción de los 50 en 3D |
 | Liana | Balancearse y salir disparado | Selva en 3D, cuatro parajes |
 | Volcán | Pinball con multibola y erupción | Isla tiki en 3D |
@@ -48,7 +48,7 @@ Cada juego tiene una mecánica, una época gráfica y una letra que no repite ni
 | Rompehielos | Pala, bola, bloques y jefes | Ártico en 3D |
 | Cruza, Pato | Cruzar calles, vías y ríos | Bloques en 3D y señales de tráfico |
 | Lluvia de Croquetas | Atrapar lo que cae | Tebeo |
-| La Gran Pesca | Bajar esquivando, subir pescando | Tatuaje marinero |
+| La Gran Pesca | Bajar esquivando, subir pescando | Mar y fosas en 3D |
 | ¡Buuu! | Laberinto | Cine de terror mudo |
 | Fábrica de Chicles | Disparar y juntar colores | Máquina de bolas |
 | Huerto Asediado | Defender disparando | Sobres de semillas |

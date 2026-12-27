@@ -6,13 +6,14 @@ export default defineGame({
   title: 'Gallina Bala',
   tagline: '¡Pasen y vean! La única gallina que vuela de verdad.',
   description:
-    'Clava el ángulo, clava la potencia y dispara. Luego quedan cinco aleteos para estirar el vuelo entre globos, camas elásticas y petardos de circo.',
+    'Clava el ángulo, clava la potencia y sal disparada del cañón. En el aire quedan los aleteos para enlazar globos, aros de fuego, vacas, camas elásticas y algún platillo volante. Del circo a la luna, con ocho artistas y mejoras que se notan.',
   category: 'fisica',
-  tags: ['lanzamiento', 'circo', 'distancia', 'un botón', 'animales'],
+  tags: ['lanzamiento', 'circo', 'distancia', 'un botón', '3d'],
   publishedAt: '2026-12-26',
-  popularity: 90,
+  popularity: 93,
   accent: '#c62b2b',
   world: { paper: '#fbe8c4', ink: '#2b1512', primary: '#c62b2b', onPrimary: '#ffffff' },
+  flagship: true,
   status: 'published',
   fullscreen: true,
   mobile: { supported: true, orientation: 'any' },
@@ -27,7 +28,7 @@ export default defineGame({
   },
   score: { label: 'Metros', order: 'desc', format: 'points' },
   awards: {
-    score: [[70, 'Debutante'], [150, 'Estrella del circo'], [300, 'Gallina espacial']],
+    score: [[100, 'Debutante'], [400, 'Estrella del circo'], [1200, 'Gallina espacial']],
     party: 'Ovación del público', daily: 'Función diaria',
   },
 });

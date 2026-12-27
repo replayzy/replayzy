@@ -1,45 +1,36 @@
-import { at, BaseScene, between, circle, clamp, damp, ellipse, line, paint, poly, rivalFace } from '@/game-kit';
-import type { Point, PointerInput, SceneApi, View } from '@/game-kit';
+import { BaseScene, clamp, damp, rivalFace, roundRect, text } from '@/game-kit';
+import type { PointerInput, SceneApi, View } from '@/game-kit';
+import { Sparks } from '@/game-kit/three';
+import { Canoe, LAND, MOODS, Valley } from './models';
+import { PLACE, River } from './river';
+import type { RiverEvent } from './river';
 
-const INK = '#1d1a16';
-const PAPER = '#ead9b5';
-const WATER = '#3f7480';
-const RED = '#b8402a';
-/** Píxeles de río por metro de marcador. */
-const METER = 24;
-
-interface Thing { d: number; x: number; r: number; kind: 'rock' | 'log' | 'fish' | 'swirl'; vx: number; gone: boolean }
+const PLACES = ['El valle', 'El cañón', 'La jungla', 'El glaciar'] as const;
+const FLOWERS = ['#ff7a9a', '#ffd23f', '#c88aff', '#ffffff'] as const;
+const hash = (n: number) => Math.abs(Math.sin(n * 97.3) * 43758.5) % 1;
+const WHY: Record<string, string> = { rock: 'Mira lejos: las rocas se ven venir.', log: 'Los troncos rebotan de orilla a orilla.', croc: 'Los cocodrilos cruzan despacio: pásales por detrás.', bank: 'La orilla está más cerca de lo que parece.', swirl: 'Rema fuerte hacia fuera de los remolinos.' };
 
 /** El río baja solo; tú remas a los lados para no comerte una roca. */
 export class CanoaBravaScene extends BaseScene {
-  private distance = 0;
-  private x = 0;
-  private vx = 0;
-  private things: Thing[] = [];
-  private next = 620;
-  private lives = 3;
-  private safe = 0;
-  private fish = 0;
+  readonly river: River;
+  readonly world = new Valley();
+  private readonly canoe: Canoe;
+  private readonly sparks = new Sparks(this.world.scene, { max: 260 });
+  private readonly show: boolean;
   private aim: number | null = null;
-  private paddle = 0;
+  private eye = { x: 0, y: 0 };
+  private roll = 0;
+  private stroke = 0;
+  private place = 0;
+  private wake = 0;
+  private zoom = 0;
 
-  constructor(api: SceneApi) {
+  constructor(api: SceneApi, show = false) {
     super(api);
-    this.x = this.center(0);
-  }
-
-  private get speed() {
-    return 210 + Math.min(this.distance / 90, 230);
-  }
-
-  /** El cauce se retuerce más cuanto más abajo. */
-  private center(d: number) {
-    const wild = Math.min(1, d / 5000);
-    return Math.sin(d / 460) * (40 + wild * 34) + Math.sin(d / 190 + 2) * 22 * wild;
-  }
-
-  private half(d: number) {
-    return 168 - Math.min(46, d / 260) + Math.sin(d / 330) * 14;
+    this.show = show;
+    this.river = new River(api.seed, Object.fromEntries(['paddle', 'hull', 'net', 'turbo', 'shield'].map((id) => [id, api.upgrade(id)])));
+    this.canoe = new Canoe(api.skin);
+    this.world.scene.add(this.canoe.group);
   }
 
   protected pointer({ type, x }: PointerInput) {
@@ -47,206 +38,197 @@ export class CanoaBravaScene extends BaseScene {
     else if (type === 'move' && this.aim !== null) this.aim = x;
     else if (type !== 'move') this.aim = null;
   }
-
   protected action() {}
 
-  private spawn() {
-    const d = this.next;
-    const half = this.half(d) - 24;
-    const roll = this.rng();
-    const thing = (kind: Thing['kind'], x: number, r: number, vx = 0) => this.things.push({ d, x: this.center(d) + x, r, kind, vx, gone: false });
-    if (roll < 0.2 && d > 2200) thing('log', between(this.rng, -half, half) * 0.6, 40, (this.rng() < 0.5 ? -1 : 1) * between(this.rng, 30, 70));
-    else if (roll < 0.34 && d > 3800) thing('swirl', between(this.rng, -half, half) * 0.7, 44);
-    else {
-      // Siempre queda un paso de al menos dos canoas.
-      const gap = between(this.rng, -half + 40, half - 40);
-      for (const side of [-1, 1]) {
-        const room = side < 0 ? gap - 56 + half : half - gap - 56;
-        if (room > 26 && (this.rng() < 0.75 || d < 2000)) {
-          const r = between(this.rng, 20, Math.min(36, room * 0.6 + 8));
-          thing('rock', gap + side * (56 + r + this.rng() * Math.max(0, room - r * 2)), r);
-        }
-      }
-      if (this.rng() < 0.45) thing('fish', gap, 16);
-    }
-    this.next += between(this.rng, 150, 215) + this.speed * 0.12;
-  }
-
   protected step(dt: number) {
-    this.distance += this.speed * dt;
-    this.safe = Math.max(0, this.safe - dt);
-    while (this.next < this.distance + 1500) this.spawn();
-    let turn = Number(this.api.isHeld('right')) - Number(this.api.isHeld('left'));
-    if (this.aim !== null) turn = clamp((this.aim - this.api.view.width / 2 - this.x) / 34, -1, 1);
-    this.vx = damp(this.vx, turn * (270 + this.speed * 0.25), 6, dt);
-    this.paddle += dt * (2 + Math.abs(turn) * 9);
-    this.x += this.vx * dt;
-    const [c, h] = [this.center(this.distance), this.half(this.distance) - 15];
-    if (Math.abs(this.x - c) > h) {
-      this.x = c + Math.sign(this.x - c) * h;
-      this.vx *= -0.5;
-      this.hit('La orilla está más cerca de lo que parece.');
+    const { river, api } = this;
+    let turn = Number(api.isHeld('right')) - Number(api.isHeld('left'));
+    if (this.show) turn = clamp((river.center(river.d + 4) - river.x) * 0.8, -1, 1);
+    else if (this.aim !== null) {
+      const spot = this.world.project(api.view, river.x, river.y, -river.d);
+      turn = clamp((this.aim - spot.x) / 46, -1, 1);
     }
-    for (const thing of this.things) {
-      thing.x += thing.vx * dt;
-      if (Math.abs(thing.x - this.center(thing.d)) > this.half(thing.d) - thing.r) thing.vx = -Math.sign(thing.x - this.center(thing.d)) * Math.abs(thing.vx);
-      const dy = thing.d - this.distance;
-      const dx = thing.x - this.x;
-      if (thing.kind === 'swirl') {
-        const pull = 1 - Math.hypot(dx, dy) / 120;
-        if (pull > 0) this.vx += Math.sign(dx) * pull * 900 * dt;
-      }
-      if (thing.gone || Math.abs(dy) > 60) continue;
-      const near = thing.kind === 'log' ? Math.abs(dx) < 50 && Math.abs(dy) < 32 : Math.hypot(dx, Math.max(0, Math.abs(dy) - 20)) < thing.r * (thing.kind === 'swirl' ? 0.35 : 0.9) + 12;
-      if (!near) continue;
-      thing.gone = true;
-      if (thing.kind === 'fish') {
-        this.fish += 1;
-        this.api.play('coin', 0.9 + (this.fish % 6) * 0.08);
-        const spot = this.spot(thing.d, thing.x);
-        this.popups.add(spot.x, spot.y - 20, '+10', PAPER, 28);
-      } else this.hit(thing.kind === 'rock' ? 'Mira lejos: las rocas se ven venir.' : 'Los troncos rebotan de orilla a orilla.');
+    if (this.show) river.lives = 3;
+    river.step(dt, turn);
+    this.score = river.score;
+    this.roll = damp(this.roll, clamp(river.vx / 15, -1, 1), 7, dt);
+    this.stroke += dt * (3 + Math.abs(turn) * 7 + (river.turbo > 0 ? 7 : 0));
+    for (const event of river.events.splice(0)) this.react(event);
+    this.wake -= dt;
+    if (this.wake <= 0 && !river.over) {
+      this.wake = 0.05;
+      this.sparks.burst(river.x, river.y + 0.1, -river.d + 1.7, { count: 1, color: ['#fff', '#d8f4ff'], speed: 1.6, size: 0.17, up: 1.6 });
     }
-    this.things = this.things.filter((thing) => thing.d > this.distance - 300);
-    this.score = Math.floor(this.distance / METER) + this.fish * 10;
+    const place = Math.floor(river.d / PLACE);
+    if (place > this.place) {
+      this.place = place;
+      this.popups.add(api.view.width / 2, api.view.height * 0.28, PLACES[place % 4]!, '#fff', 44);
+      api.play('win', 1.1);
+    }
   }
 
-  private hit(detail: string) {
-    if (this.safe > 0) return;
-    this.safe = 1.5;
-    this.lives -= 1;
-    this.shake.add(12);
-    this.api.play('hit');
-    const spot = this.spot(this.distance, this.x);
-    this.particles.burst(spot.x, spot.y, { count: 22, color: [PAPER, '#fff', WATER], speed: 260, size: 7 });
-    if (this.lives > 0) return;
-    this.end('¡Al agua!', { detail, score: this.score, stats: [{ label: 'Metros', value: String(Math.floor(this.distance / METER)) }, { label: 'Truchas', value: String(this.fish) }] });
-  }
-
-  override hud() {
-    return [...this.scoreHud(), { label: 'Canoa', value: '●'.repeat(this.lives) || '–', hot: this.lives === 1 }];
-  }
-
-  private spot(d: number, x: number) {
-    const { width, height, bottom } = this.api.view;
-    return { x: width / 2 + x, y: height - bottom - 150 - (d - this.distance) };
-  }
-
-  ghost() {
-    return [Math.round(this.distance), Math.round(this.x)];
-  }
-
-  protected draw(ctx: CanvasRenderingContext2D, { width, height }: View) {
-    ctx.fillStyle = PAPER;
-    ctx.fillRect(0, 0, width, height);
-    this.shake.apply(ctx);
-    const base = this.spot(this.distance, 0).y;
-    const from = Math.floor((this.distance - (height - base) - 40) / 30) * 30;
-    const to = this.distance + base + 60;
-    const shore = (side: number, grow = 0): Point[] => {
-      const points: Point[] = [];
-      for (let d = from; d <= to; d += 30) {
-        const { x, y } = this.spot(d, this.center(d) + side * (this.half(d) + grow + (((d / 30) * 7) % 5) * 1.6));
-        points.push([x, y]);
-      }
-      return points;
+  private react({ type, x, d, by, streak = 0 }: RiverEvent) {
+    const { api, sparks, river } = this;
+    const y = river.level(d);
+    const burst = (count: number, color: string[], speed = 4, up = 4) => sparks.burst(x, y + 0.4, -d, { count, color, speed, size: 0.2, up });
+    const pop = (message: string, color = '#fff', size = 28) => {
+      const spot = this.world.project(api.view, x, y + 2, -d);
+      this.popups.add(clamp(spot.x, 80, api.view.width - 80), spot.y, message, color, size);
     };
-    const [left, right] = [shore(-1), shore(1)];
-    poly(ctx, [...shore(-1, 13), ...shore(1, 13).toReversed()], INK);
-    poly(ctx, [...left, ...right.toReversed()], WATER);
-    // Gubiazos en el agua: siguen la corriente
-    for (let i = Math.floor(from / 52); i * 52 < to; i++) for (let k = 0; k < 3; k++) {
-      const d = i * 52 + ((i * 31 + k * 17) % 40) + ((this.time * 60) % 52);
-      const off = (((i * 53 + k * 97) % 200) / 100 - 1) * (this.half(d) - 26);
-      const a = this.spot(d, this.center(d) + off);
-      const b = this.spot(d + 34, this.center(d + 34) + off);
-      line(ctx, [[a.x, a.y], [b.x, b.y]], k ? 'rgba(234,217,181,.55)' : PAPER, k ? 2.5 : 4);
-    }
-    // Bosque
-    for (let i = Math.ceil(to / 74); i * 74 > from - 80; i--) for (const side of [-1, 1]) for (let k = 0; k < Math.ceil((width / 2 - 120) / 92); k++) {
-      const d = i * 74 + k * 23;
-      const jitter = (i * 37 + k * 61 + side * 13) % 30;
-      const { x, y } = this.spot(d, this.center(d) + side * (this.half(d) + 52 + k * 88 + jitter));
-      if (x > -60 && x < width + 60) pine(ctx, x, y, 0.85 + ((i * 7 + k * 5) % 4) * 0.12, (i * 5 + k * 3) % 11 === 0);
-    }
-    for (const thing of this.things) if (!thing.gone || thing.kind !== 'fish') this.thing(ctx, thing);
-    const me = this.spot(this.distance, this.x);
-    if (this.lives > 0 && (this.safe <= 0 || Math.sin(this.time * 30) > -0.3)) this.canoe(ctx, me.x, me.y);
-    for (const rival of this.api.rivals()) {
-      const { x, y } = this.spot(rival.pos[0]!, rival.pos[1]!);
-      rivalFace(ctx, rival, x, y, 15);
-    }
-    this.particles.render(ctx);
-    this.popups.render(ctx);
+    if (type === 'fish') { api.play('coin', 0.9 + (river.counts.fish % 7) * 0.07); burst(6, ['#fff', '#ff9a6a'], 3); }
+    else if (type === 'gate') { api.play('catch', 0.9 + Math.min(streak, 8) * 0.07); pop(streak > 1 ? `¡Puerta x${Math.min(6, streak)}!` : '¡Puerta!', '#ffd23f'); }
+    else if (type === 'turbo') { api.play('boost'); pop('¡A toda corriente!', '#ffe04a', 32); burst(20, ['#ffe04a', '#fff'], 6); }
+    else if (type === 'ring') { api.play('win', 1.4); pop('¡Flotador!', '#fff', 30); }
+    else if (type === 'jump') { api.play('jump', 0.7); pop('¡Cascada!', '#fff', 34); }
+    else if (type === 'splash') { api.play('hit', 0.6); this.shake.add(7); burst(34, ['#fff', '#d8f4ff', LAND[this.place % 4]!.water], 6, 7); }
+    else if (type === 'smash') { api.play('hit', 1.2); this.shake.add(8); burst(24, ['#a87a4a', '#8a94a0', '#fff'], 7, 7); pop('+5', '#fff'); }
+    else if (type === 'saved') { api.play('bounce'); pop('¡Salvado!', '#ffb0a0', 32); burst(16, ['#ff4a3a', '#fff']); }
+    else if (type === 'hit') { api.play('hit'); this.shake.add(13); burst(26, ['#fff', '#d8f4ff', '#c8a07a'], 5, 6); }
+    else if (type === 'sunk') this.finale(by ?? 'rock');
   }
 
-  private thing(ctx: CanvasRenderingContext2D, { d, x: wx, r, kind, vx }: Thing) {
-    const { x, y } = this.spot(d, wx);
-    if (y < -80) return;
-    at(ctx, x, y, () => {
-      if (kind === 'rock') {
-        ellipse(ctx, 0, r * 0.35, r * 1.35, r * 0.95, null, PAPER, 3);
-        poly(ctx, [[-r, r * 0.5], [-r * 0.8, -r * 0.5], [-r * 0.2, -r], [r * 0.6, -r * 0.75], [r, r * 0.1], [r * 0.7, r * 0.8], [-r * 0.5, r * 0.9]], INK);
-        poly(ctx, [[-r * 0.7, -r * 0.35], [-r * 0.2, -r * 0.8], [r * 0.45, -r * 0.6], [r * 0.1, -r * 0.1]], '#8c8069');
-        for (let i = 0; i < 3; i++) line(ctx, [[r * (0.2 + i * 0.22), -r * 0.2], [r * (0.02 + i * 0.22), r * 0.5]], PAPER, 2);
-      } else if (kind === 'log') at(ctx, 0, 0, () => {
-        ctx.beginPath();
-        ctx.roundRect(-50, -14, 100, 28, 14);
-        paint(ctx, '#8a5a30', INK, 5);
-        for (const dy of [-5, 3]) line(ctx, [[-34, dy], [28, dy]], INK, 2.5);
-        ellipse(ctx, 38, 0, 8, 11, PAPER, INK, 4);
-      }, Math.sin(this.time * 2 + d) * 0.12, vx < 0 ? -1 : 1, 1);
-      else if (kind === 'swirl') for (let i = 0; i < 3; i++) {
-        const a = -this.time * 4 + i * 2.1;
-        ctx.beginPath();
-        ctx.arc(0, 0, r - i * 13, a, a + 4.4);
-        paint(ctx, null, i % 2 ? INK : PAPER, 5);
-      } else {
-        const hop = Math.abs(Math.sin(this.time * 3 + d)) * 12;
-        at(ctx, 0, -hop, () => {
-          poly(ctx, [[10, 0], [24, -10], [24, 10]], RED, INK, 3);
-          ellipse(ctx, -2, 0, 16, 9, RED, INK, 3);
-          circle(ctx, -10, -2, 2.4, PAPER);
-          line(ctx, [[-1, -5], [2, 0], [-1, 5]], PAPER, 2);
-        }, -0.5);
-      }
+  private finale(by: string) {
+    const { counts, metres, score } = this.river;
+    this.end('¡Al agua!', {
+      delay: 1.1, score, coins: counts.fish + Math.floor(metres / 15) + counts.gates, counts: { ...counts, metres, place: this.place }, detail: metres < 260 ? WHY[by] : undefined,
+      stats: [{ label: 'Metros', value: String(metres) }, { label: 'Truchas', value: String(counts.fish) }, { label: 'Cascadas', value: String(counts.falls) }],
     });
   }
 
-  private canoe(ctx: CanvasRenderingContext2D, x: number, y: number) {
-    for (const s of [-1, 1]) line(ctx, [[x + s * 7, y - 44], [x + s * 26, y - 6], [x + s * 34, y + 40]], PAPER, 3);
-    at(ctx, x, y, () => {
-      const hull = (w: number, h: number) => {
-        ctx.beginPath();
-        ctx.moveTo(0, -h);
-        ctx.quadraticCurveTo(w, -h * 0.3, w * 0.9, h * 0.35);
-        ctx.quadraticCurveTo(w * 0.5, h * 0.9, 0, h);
-        ctx.quadraticCurveTo(-w * 0.5, h * 0.9, -w * 0.9, h * 0.35);
-        ctx.quadraticCurveTo(-w, -h * 0.3, 0, -h);
-      };
-      hull(22, 52);
-      paint(ctx, RED, INK, 5);
-      hull(13, 38);
-      paint(ctx, PAPER, INK, 3);
-      for (const dy of [-18, 20]) line(ctx, [[-11, dy], [11, dy]], INK, 4);
-      const swing = Math.sin(this.paddle) * 0.9;
-      line(ctx, [[-30, -8 + swing * 20], [30, -8 - swing * 20]], INK, 5);
-      for (const s of [-1, 1]) ellipse(ctx, s * 33, -8 - s * swing * 22, 11, 6, PAPER, INK, 3, -s * swing * 0.6);
-      ellipse(ctx, 0, 2, 13, 9, '#2f4a3a', INK, 3);
-      circle(ctx, 0, -2, 10, INK);
-      ellipse(ctx, 0, -3, 7.5, 7, RED);
-      circle(ctx, 0, -5, 3, PAPER);
-    }, clamp(this.vx / 700, -0.5, 0.5));
+  override update(dt: number) {
+    super.update(dt);
+    this.sparks.update(dt);
+    const { river, eye } = this;
+    eye.x = damp(eye.x, river.x * 0.75 + river.center(river.d + 9) * 0.25, 5, dt);
+    eye.y = damp(eye.y, river.y, 5, dt);
+    this.zoom = damp(this.zoom, river.turbo > 0 ? 1 : 0, 4, dt);
   }
-}
 
-function pine(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, red: boolean) {
-  at(ctx, x, y, () => {
-    line(ctx, [[0, 0], [0, 12]], INK, 7);
-    for (let i = 0; i < 3; i++) {
-      const [w, top] = [32 - i * 8, -26 - i * 22];
-      poly(ctx, [[-w, top + 28], [0, top - 6], [w, top + 28]], red ? RED : INK);
-      for (let k = 1; k < 4; k++) line(ctx, [[w * 0.2 * k, top + 6 + k * 5], [w * 0.2 * k - 4, top + 23]], PAPER, 1.8);
+  override hud() {
+    const { lives } = this.river;
+    return [...this.scoreHud(), { label: 'Canoa', value: '●'.repeat(lives) || '–', hot: lives === 1 }];
+  }
+
+  ghost() {
+    return [Math.round(this.river.d * 10) / 10, Math.round(this.river.x * 10) / 10];
+  }
+
+  private land(time: number) {
+    const { bits } = this.world;
+    const { river } = this;
+    const start = Math.floor(river.d) - 11;
+    for (let d = start; d < start + 88; d++) {
+      const [c, half, y] = [river.center(d), river.half(d), river.level(d)];
+      const zone = Math.max(0, Math.floor((d + hash(d) * 12) / PLACE)) % 4;
+      const land = LAND[zone]!;
+      const falling = river.falls.find((fall) => d > fall - 0.1 && d < fall + 2);
+      bits.water.put(c, y, -d, { sx: half * 2 + 1.4, color: land.water });
+      if (falling !== undefined && d - falling < 1) {
+        const top = river.level(falling);
+        bits.curtain.put(c, top - 1.35, -falling - 0.85, { sx: half * 2 + 1, sy: 2.7, rx: 0.45, color: '#e8faff' });
+        bits.foam.put(c, top + 0.03, -falling - 0.1, { sx: half * 2 + 0.6, sz: 4, color: '#ffffff' });
+        for (let i = 0; i < 14; i++) bits.streak.put(c - half + (i * half) / 6.5, top - 0.2 - ((time * 6 + i * 1.7) % 2.2), -falling - 0.3 - ((time * 6 + i * 1.7) % 2.2) * 0.45, { rx: 0.45, color: i % 2 ? land.water : '#ffffff' });
+        for (let i = 0; i < 11; i++) bits.puff.put(c - half + (i * half) / 5, top - 2.5 + Math.sin(time * 6 + i) * 0.2, -falling - 2.4, { color: '#ffffff' });
+      }
+      for (let i = 0; i < 2; i++) {
+        const h = hash(d * 3 + i);
+        const flow = (time * 3 + h * 9) % 1;
+        bits.foam.put(c + (h - 0.5) * half * 1.7, y + 0.02, -d - flow, { sx: 0.6 + h * 1.4, color: '#ffffff' });
+      }
+      for (const k of [-1, 1]) {
+        const h = hash(d * 5 + k);
+        const edge = c + k * (half + 0.35);
+        bits.edge.put(edge - k * 0.25 + Math.sin(time * 3 + d) * 0.07, y + 0.03, -d, { color: '#ffffff' });
+        if (d % 2 === 0) bits.lip.put(edge + k * 0.7, y + 0.1, -d, { ry: d + k, s: 0.85 + h * 0.35, color: d % 4 ? land.soil : land.rock });
+        if (d % 2 === 0) bits.bank.put(edge + k * 0.8, y + 0.75, -d, { ry: k > 0 ? 0 : Math.PI, color: land.bank });
+        const far = edge + k * (2 + h * 2.4);
+        if (d % 3 === (k > 0 ? 0 : 1)) {
+          const size = { ry: d, s: 0.85 + h * 0.6, color: land.tree };
+          if (zone === 0) bits.pine.put(far, y + 0.7, -d, size);
+          else if (zone === 1) bits.round.put(far, y + 0.7, -d, size);
+          else if (zone === 2) (h > 0.4 ? bits.palm : bits.round).put(far, y + 0.7, -d, size);
+          else bits.pine.put(far, y + 0.7, -d, { ...size, color: h > 0.5 ? '#ffffff' : '#7fa8c8' });
+        } else if (d % 3 === 2) bits.pine.put(edge + k * (7 + h * 5), y + 0.7, -d, { ry: d, s: 1.1 + h * 0.6, color: land.tree });
+        if (d % 9 === (k > 0 ? 2 : 6)) {
+          if (zone === 1) bits.mesa.put(edge + k * (10 + h * 5), y, -d, { ry: d, s: 0.9 + h * 0.5, color: '#d8854a' });
+          else if (zone === 3) bits.snow.put(edge + k * (11 + h * 5), y, -d, { ry: d, s: 1 + h * 0.5 });
+        }
+        bits.tuft.put(edge + k * (0.95 + h * 0.6), y + 0.75, -d + h, { s: 0.7 + h * 0.5, color: zone === 3 ? '#ffffff' : land.tree });
+        if (d % 2 && zone !== 3) bits.flower.put(edge + k * (1.4 + h), y + 0.75, -d - h, { s: 1.1, color: FLOWERS[d % 4 < 0 ? 0 : d % 4]! });
+      }
+      if (d % 97 === 60 && d > river.d + 2) bits.bridge.put(c, y, -d);
+      if (d % 53 === 30) bits.bear.put(c + (half + 2.4) * (d % 2 ? 1 : -1), y + 0.7, -d, { ry: d % 2 ? -0.7 : 0.7, rz: Math.sin(time * 4) * 0.08, color: '#ffffff' });
+      if (d % 71 === 12) bits.tent.put(c + (half + 4) * (d % 2 ? -1 : 1), y + 0.7, -d, { ry: 0.4 });
     }
-  }, 0, s);
+  }
+
+  private props(time: number) {
+    const { bits } = this.world;
+    const { river } = this;
+    for (const thing of river.things) {
+      if (thing.d < river.d - 10 || thing.d > river.d + 74) continue;
+      const { kind, x, phase } = thing;
+      const [y, z] = [river.level(thing.d), -thing.d];
+      const bob = Math.sin(time * 2.4 + phase) * 0.06;
+      const land = LAND[Math.floor(thing.d / PLACE) % 4]!;
+      if (kind === 'gate') {
+        const color = thing.gone ? '#7ae88a' : '#ff5a3a';
+        for (const k of [-1, 1]) bits.post.put(x + k * 1.6, y + bob, z, { color });
+        bits.banner.put(x, y + bob, z, { color });
+      } else if (kind === 'rock' && !thing.gone) {
+        (land === LAND[3] ? bits.berg : bits.rock).put(x, y - 0.1, z, { s: thing.r, ry: phase, color: land === LAND[3] ? '#ffffff' : land.rock });
+        bits.puff.put(x, y + 0.02, z + thing.r * 0.8, { sx: thing.r * 1.1, sy: 0.4, sz: 0.6, color: '#ffffff' });
+      } else if (thing.gone) continue;
+      else if (kind === 'log') bits.log.put(x, y + bob, z, { rx: time * 1.5 * Math.sign(thing.vx) });
+      else if (kind === 'croc') bits.croc.put(x, y + bob, z, { ry: thing.vx > 0 ? Math.PI : 0, rz: Math.sin(time * 5) * 0.03 });
+      else if (kind === 'swirl') { bits.swirl.put(x, y, z, { ry: time * 4, color: '#ffffff' }); bits.swirl.put(x, y, z, { ry: time * 3, s: 0.55, color: '#1f5a7a' }); }
+      else if (kind === 'fish') { const hop = Math.abs(Math.sin(time * 2.6 + phase)); bits.fish.put(x, y + 0.35 + hop * 0.5, z, { rx: Math.cos(time * 2.6 + phase) * 0.5, s: 1.1 }); }
+      else if (kind === 'turbo') bits.turbo.put(x, y + 0.06, z, { s: 1.2 + Math.sin(time * 8) * 0.08, color: '#ffe04a' });
+      else bits.ring.put(x, y + bob, z, { ry: time, s: 1.05 });
+    }
+  }
+
+  protected draw(ctx: CanvasRenderingContext2D, view: View) {
+    const { world, river, time, eye } = this;
+    const part = river.d / PLACE;
+    const zone = Math.floor(part);
+    world.blend(MOODS[zone % 4]!, MOODS[(zone + 1) % 4]!, clamp((part - zone - 0.93) / 0.07, 0, 1));
+    world.begin();
+    this.land(time);
+    this.props(time);
+    const { group, rower, paddle } = this.canoe;
+    const air = river.y > river.level(river.d) + 0.2;
+    group.position.set(river.x, river.y + (river.over ? -0.4 : Math.sin(time * 4) * 0.05), -river.d);
+    group.rotation.set(air ? clamp(river.vy * 0.07, -0.4, 0.3) : Math.sin(time * 3) * 0.03, -this.roll * 0.55, river.over ? 2.6 : -this.roll * 0.24);
+    group.scale.setScalar(1.12);
+    group.visible = river.over || this.show || river.safe <= 0 || Math.floor(time * 13) % 2 === 0;
+    rower.rotation.z = Math.sin(this.stroke) * 0.09;
+    paddle.rotation.set(0, Math.cos(this.stroke) * 0.5, Math.sin(this.stroke) * 0.55);
+    if (river.shield) world.bits.ring.put(river.x, river.y - 0.15, -river.d, { s: 1.9, ry: time });
+    if (river.turbo > 0) for (let i = 0; i < 6; i++) world.bits.puff.put(river.x + (i % 2 ? 0.8 : -0.8), river.y + 0.1, -river.d + 0.6 + (i >> 1) * 0.9, { s: 0.8 - (i >> 1) * 0.14 + Math.sin(time * 20 + i) * 0.1, color: '#ffffff' });
+    world.flush();
+    this.sparks.render();
+    const jolt = this.shake.offset();
+    const [x, y, z] = [eye.x + jolt.x * 0.02, eye.y + jolt.y * 0.02, -river.d];
+    world.light(x, y, z - 9);
+    const tall = view.height > view.width;
+    if (this.show) {
+      if (tall) world.aim(view, 44, [river.x + 3.4, river.y + 3.8, z + 7.4], [river.x, river.y + 0.2, z - 2]);
+      else world.aim(view, 42, [river.x + 1.4, river.y + 3.1, z + 7.6], [river.x - 2, river.y + 1.3, z - 2]);
+      return;
+    }
+    world.aim(view, (tall ? 50 : 46) + this.zoom * 9, [x, y + (tall ? 9.6 : 7.2), z + (tall ? 9.4 : 8.8)], [x * 0.7 + river.x * 0.3, y, z - (tall ? 6 : 6.5)]);
+    for (const rival of this.api.rivals()) {
+      const d = rival.pos[0] ?? 0;
+      const spot = world.project(view, rival.pos[1] ?? 0, river.level(d) + 0.8, -d);
+      if (spot.ahead && d > river.d - 8 && d < river.d + 70) rivalFace(ctx, rival, spot.x, spot.y, 16);
+    }
+    if (river.turbo > 0) {
+      roundRect(ctx, 14, view.top + 10, 132, 24, 5, 'rgba(29,26,22,.85)');
+      roundRect(ctx, 17, view.top + 13, Math.max(12, 126 * clamp(river.turbo / (2.6 + this.api.upgrade('turbo') * 0.5), 0, 1)), 18, 4, '#ffe04a');
+      text(ctx, 'Turbo', 80, view.top + 22.5, 13, '#1d1a16');
+    }
+    if (river.started < 2.2) text(ctx, tall ? 'Mantén el dedo hacia donde quieras ir' : 'Rema con las flechas o el ratón', view.width / 2, view.height - 40, tall ? 20 : 25, '#fff');
+    this.popups.render(ctx);
+  }
 }

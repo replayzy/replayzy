@@ -1,4 +1,6 @@
 import { createCanvasGame } from '@/game-kit';
+import { createStage } from '@/game-kit/three';
+import { BAG } from './bag';
 import { GallinaBalaScene } from './scene';
 import './theme.css';
 
@@ -15,5 +17,8 @@ export default createCanvasGame({
     drum: 'x.x.x.x.x.x.xxxx',
   },
   keys: { Space: 'tap', Enter: 'tap', ArrowUp: 'tap' },
+  bag: BAG,
+  stage: createStage,
+  showcase: (api) => new GallinaBalaScene(api, true),
   create: (api) => new GallinaBalaScene(api),
 });

@@ -1,328 +1,266 @@
-import { at, BaseScene, circle, damp, ellipse, line, paint, pick, poly, roundRect, text } from '@/game-kit';
+import { at, BaseScene, clamp, damp, line, paint, roundRect, text } from '@/game-kit';
 import type { PointerInput, SceneApi, View } from '@/game-kit';
+import { Sparks } from '@/game-kit/three';
+import { product } from './goods';
+import { Market, MOODS, SHOP, Shopper } from './models';
+import { LANE, PLACE, Shop } from './shop';
+import type { ShopEvent } from './shop';
 
 const INK = '#201a3d';
-const YELLOW = '#ffe100';
-const RED = '#e4002b';
-const BLUE = '#0072ce';
-const GOODS = ['tomate', 'leche', 'pan', 'queso', 'plátano', 'huevos', 'pescado', 'piña'] as const;
-type Good = (typeof GOODS)[number];
-const BLOCKS = ['boxes', 'spill', 'cans'] as const;
-
-interface Item { lane: number; y: number; good: Good | null; block: (typeof BLOCKS)[number] | null; done: boolean }
+const PLACES = ['Frutería', 'Congelados', 'Juguetería', 'Jardín'] as const;
+const hash = (n: number) => Math.abs(Math.sin(n * 61.7) * 43758.5) % 1;
+const DEFEAT = ['¡Limpieza en el pasillo tres!', '¡Gerente a caja, por favor!', '¡Se acabó la paciencia!'] as const;
 
 /** Tres pasillos, una lista de la compra y ningún freno. */
 export class CarritoLocoScene extends BaseScene {
-  private lane = 1;
-  private x = 1;
-  private items: Item[] = [];
-  private travelled = 0;
-  private nextRow = 300;
-  private list: { good: Good; got: boolean }[] = [];
-  private lists = 0;
-  private lives = 3;
-  private safe = 0;
-  private spin = 0;
-  private swipe: { x: number; used: boolean } | null = null;
-  private load: Good[] = [];
+  readonly shop: Shop;
+  readonly world = new Market();
+  private readonly hero: Shopper;
+  private readonly sparks = new Sparks(this.world.scene, { max: 240 });
+  private readonly show: boolean;
+  private swipe: { x: number; y: number; used: boolean } | null = null;
+  private eye = 0;
+  private place = 0;
+  private tick = 0;
+  private zoom = 0;
 
-  constructor(api: SceneApi) {
+  constructor(api: SceneApi, show = false) {
     super(api);
-    this.newList();
+    this.show = show;
+    this.shop = new Shop(api.seed, Object.fromEntries(['wheels', 'patience', 'magnet', 'rocket', 'coupon'].map((id) => [id, api.upgrade(id)])));
+    this.hero = new Shopper(api.skin);
+    this.world.scene.add(this.hero.group);
   }
 
-  private newList() {
-    const goods = [...GOODS];
-    this.list = Array.from({ length: Math.min(5, 3 + Math.floor(this.lists / 2)) }, () => ({ good: goods.splice(Math.floor(this.rng() * goods.length), 1)[0]!, got: false }));
-  }
-
-  private get speed() {
-    return 270 + Math.min(this.travelled / 75, 330);
-  }
-
-  protected pointer({ type, x }: PointerInput) {
-    if (type === 'down') this.swipe = { x, used: false };
-    else if (type === 'move' && this.swipe && !this.swipe.used && Math.abs(x - this.swipe.x) > 32) {
-      this.move(Math.sign(x - this.swipe.x));
+  protected pointer({ type, x, y }: PointerInput) {
+    if (type === 'down') this.swipe = { x, y, used: false };
+    else if (type === 'move' && this.swipe && !this.swipe.used) {
+      const [dx, dy] = [x - this.swipe.x, y - this.swipe.y];
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 30) return;
       this.swipe.used = true;
+      if (Math.abs(dx) > Math.abs(dy)) this.move(Math.sign(dx));
+      else if (dy < 0) this.shop.jump();
     } else if (type === 'up' && this.swipe) {
-      // Un toque sin deslizar: hacia el lado que se toca.
-      const { left, lane } = this.aisle();
-      const target = Math.floor((x - left) / lane);
-      if (!this.swipe.used && target !== this.lane) this.move(Math.sign(target - this.lane));
+      // Un toque sin deslizar: a los lados cambia de pasillo, en el centro salta.
+      const side = x / this.api.view.width;
+      if (!this.swipe.used) {
+        if (side < 0.33) this.move(-1);
+        else if (side > 0.67) this.move(1);
+        else this.shop.jump();
+      }
       this.swipe = null;
     } else if (type === 'cancel') this.swipe = null;
   }
 
   protected action(action: string, down: boolean) {
-    if (down && (action === 'left' || action === 'right')) this.move(action === 'left' ? -1 : 1);
+    if (!down) return;
+    if (action === 'left' || action === 'right') this.move(action === 'left' ? -1 : 1);
+    else this.shop.jump();
   }
 
   private move(dir: number) {
-    const lane = Math.min(2, Math.max(0, this.lane + dir));
-    if (lane === this.lane) return;
-    this.lane = lane;
-    this.api.play('tap', 1.2);
+    if (this.shop.move(dir)) this.api.play('tap', 1.2);
   }
 
-  private aisle() {
-    const { width, height, bottom } = this.api.view;
-    const lane = Math.min(130, (width - 40) / 3);
-    return { lane, left: (width - lane * 3) / 2, cart: height - bottom - 120 };
-  }
-
-  private row() {
-    const free = Math.floor(this.rng() * 3);
-    const wanted = this.list.filter((item) => !item.got).map((item) => item.good);
-    for (let lane = 0; lane < 3; lane++) {
-      const roll = this.rng();
-      const item: Item = { lane, y: -80, good: null, block: null, done: false };
-      if (lane === free) {
-        if (roll > 0.62) continue;
-        item.good = roll < 0.4 ? pick(this.rng, wanted) : pick(this.rng, GOODS);
-      } else if (roll < 0.62) item.block = pick(this.rng, BLOCKS);
-      else if (roll < 0.86) item.good = roll < 0.72 ? pick(this.rng, wanted) : pick(this.rng, GOODS);
-      if (item.good || item.block) this.items.push(item);
-    }
+  /** En la portada se compra sola. */
+  private autopilot() {
+    const { shop } = this;
+    shop.lives = 3;
+    const near = shop.items.filter((item) => !item.done && item.kind === 'block' && item.d > shop.d && item.d < shop.d + 9);
+    const busy = (lane: number) => near.some((item) => Math.abs(item.x - (lane - 1) * LANE) < 1.4);
+    if (busy(shop.lane)) shop.move(busy(shop.lane + 1) || shop.lane === 2 ? -1 : 1);
   }
 
   protected step(dt: number) {
-    const go = this.speed * dt;
-    this.travelled += go;
-    this.nextRow -= go;
-    if (this.nextRow <= 0) {
-      this.row();
-      this.nextRow = 215 + this.speed * 0.22;
+    const { shop } = this;
+    if (this.show) this.autopilot();
+    shop.step(dt);
+    this.score = shop.score;
+    for (const event of shop.events.splice(0)) this.react(event);
+    const place = Math.floor(shop.d / PLACE);
+    if (place > this.place) {
+      this.place = place;
+      this.popups.add(this.api.view.width / 2, this.api.view.height * 0.4, `¡${PLACES[place % 4]!}!`, '#fff', 46);
+      this.api.play('win', 1.1);
     }
-    this.safe = Math.max(0, this.safe - dt);
-    this.x = damp(this.x, this.lane, 15, dt);
-    const { cart } = this.aisle();
-    for (const item of this.items) {
-      item.y += go;
-      if (item.done || Math.abs(item.y - cart) > 40 || Math.abs(item.lane - this.x) > 0.5) continue;
-      item.done = true;
-      if (item.good) this.grab(item.good, item.lane);
-      else if (this.safe <= 0) this.crash(item);
-    }
-    this.items = this.items.filter((item) => item.y < cart + 260 && !(item.done && item.good));
   }
 
-  private grab(good: Good, lane: number) {
-    const { left, lane: w, cart } = this.aisle();
-    const x = left + (lane + 0.5) * w;
-    const wanted = this.list.find((item) => item.good === good && !item.got);
-    if (!wanted) {
-      this.score += 1;
-      this.api.play('tap', 0.6);
-      this.popups.add(x, cart - 80, 'No está en la lista', INK, 22);
-      return;
-    }
-    wanted.got = true;
-    this.score += 10;
-    this.load.push(good);
-    this.api.play('coin', 0.9 + this.load.length * 0.08);
-    this.particles.burst(x, cart - 30, { count: 10, color: [YELLOW, RED, '#fff'], speed: 190, size: 7 });
-    if (this.list.some((item) => !item.got)) {
-      this.popups.add(x, cart - 80, '+10', RED, 32);
-      return;
-    }
-    const bonus = 40 + this.lists * 10;
-    this.lists += 1;
-    this.score += bonus;
-    this.load = [];
-    this.api.play('lap');
-    this.popups.add(this.api.view.width / 2, cart - 190, `¡Compra hecha! +${bonus}`, RED, 40);
-    this.newList();
+  private react({ type, x, y, d, value = 0 }: ShopEvent) {
+    const { api, sparks, shop } = this;
+    const burst = (count: number, color: string[], speed = 4, up = 4) => sparks.burst(x, y + 0.8, -d, { count, color, speed, size: 0.2, up });
+    const pop = (message: string, color = '#fff', size = 30) => {
+      const spot = this.world.project(api.view, x, y + 3, -d);
+      this.popups.add(clamp(spot.x, 90, api.view.width - 90), spot.y, message, color, size);
+    };
+    if (type === 'coupon') { api.play('coin', 0.95 + (shop.counts.coupons % 8) * 0.05); burst(3, ['#ffe100', '#fff'], 2, 2); }
+    else if (type === 'good') { api.play('catch', 0.9 + shop.load.length * 0.1); pop('+10', '#7aff9a', 36); burst(14, ['#ffe100', '#e4002b', '#fff']); }
+    else if (type === 'wrong') { api.play('tap', 0.5); pop('¡Eso no!', '#ffd0d0', 26); }
+    else if (type === 'list') {
+      api.play('win');
+      this.popups.add(api.view.width / 2, api.view.height * 0.34, `¡Compra hecha! +${value}`, '#ffe100', 42);
+      sparks.burst(x, 2, -d - 3, { count: 60, color: ['#ffe100', '#e4002b', '#0072ce', '#5ad87a', '#fff'], speed: 9, size: 0.26, up: 8 });
+    } else if (type === 'magnet') { api.play('boost'); pop('¡Imán!', '#ffb0a0'); }
+    else if (type === 'rocket') { api.play('boost', 1.3); pop('¡Refresco cohete!', '#ffe100', 34); }
+    else if (type === 'shield') { api.play('boost', 0.8); pop('¡Garantía!', '#a8ffb8'); }
+    else if (type === 'jump') api.play('jump');
+    else if (type === 'land') burst(5, ['#fff', '#e8e0d0'], 2, 2);
+    else if (type === 'smash') { api.play('hit', 1.3); this.shake.add(7); burst(24, ['#c08a4a', '#e4002b', '#ffe100', '#0072ce'], 8, 8); }
+    else if (type === 'saved') { api.play('bounce'); pop('¡Con garantía!', '#a8ffb8'); burst(16, ['#5ad87a', '#fff']); }
+    else if (type === 'crash') { api.play('hit'); this.shake.add(13); burst(26, ['#c08a4a', '#ffe100', '#e4002b', '#7fd8ff'], 6, 7); }
+    else this.finale();
   }
 
-  private crash(item: Item) {
-    this.lives -= 1;
-    this.safe = 1.5;
-    this.spin = 1;
-    this.shake.add(12);
-    this.api.play('hit');
-    const { left, lane, cart } = this.aisle();
-    this.particles.burst(left + (item.lane + 0.5) * lane, cart - 20, { count: 20, color: item.block === 'spill' ? ['#7fd0f0', '#fff'] : ['#c98f52', YELLOW, RED], speed: 260, size: 9 });
-    if (this.lives > 0) return;
-    this.end('¡Limpieza en el pasillo tres!', { score: this.score, detail: this.lists === 0 ? 'Mira la lista de arriba: solo cuentan esos productos.' : undefined, stats: [{ label: 'Listas completas', value: String(this.lists) }] });
+  private finale() {
+    const { counts, score, d } = this.shop;
+    this.end(DEFEAT[Math.floor(d) % 3]!, {
+      delay: 1, score, coins: counts.coupons, counts: { ...counts, place: this.place },
+      detail: counts.lists === 0 ? 'Mira la lista de arriba: solo cuentan esos productos.' : undefined,
+      stats: [{ label: 'Listas completas', value: String(counts.lists) }, { label: 'Cupones', value: String(counts.coupons) }, { label: 'Sección', value: PLACES[this.place % 4]! }],
+    });
   }
 
   override update(dt: number) {
     super.update(dt);
-    this.spin = damp(this.spin, 0, 3, dt);
+    this.sparks.update(dt);
+    this.eye = damp(this.eye, this.shop.x * 0.62, 7, dt);
+    this.zoom = damp(this.zoom, this.shop.rocket > 0 ? 1 : 0, 4, dt);
+    if (!this.shop.over) this.tick += dt * (6 + this.shop.speed * 0.75);
   }
 
   override hud() {
-    return [...this.scoreHud(), { label: 'Paciencia', value: '●'.repeat(this.lives) || '–', hot: this.lives === 1 }];
+    const { lives } = this.shop;
+    return [...this.scoreHud(), { label: 'Paciencia', value: '●'.repeat(lives) || '–', hot: lives === 1 }];
   }
 
-  protected draw(ctx: CanvasRenderingContext2D, { width, height, top }: View) {
-    const { lane, left, cart } = this.aisle();
-    ctx.fillStyle = '#f2f4f7';
-    ctx.fillRect(0, 0, width, height);
-    this.shake.apply(ctx);
-    const roll = this.travelled % 120;
-    // Baldosas
-    for (let y = -120; y < height + 120; y += 60) for (let x = 0; x < 6; x++) if ((x + Math.round(y / 60)) % 2 === 0) {
-      ctx.fillStyle = '#dfe5ec';
-      ctx.fillRect(left + x * lane * 0.5, y + roll, lane * 0.5, 60);
+  private aisles() {
+    const { bits, food } = this.world;
+    const { d } = this.shop;
+    const zoneAt = (at: number) => Math.max(0, Math.floor(at / PLACE)) % 4;
+    for (let k = Math.floor((d - 9) / 2.6); k * 2.6 < d + 76; k++) {
+      const { floor } = SHOP[zoneAt(k * 2.6)]!;
+      for (let i = -2; i <= 2; i++) bits.floor.put(i * 2.6, 0, -k * 2.6, { color: floor[(((k + i) % 2) + 2) % 2]! });
     }
-    // Estanterías a los lados
-    for (const side of [0, 1]) {
-      const edge = side ? left + lane * 3 : 0;
-      const w = side ? width - edge : left;
-      ctx.fillStyle = side ? BLUE : RED;
-      ctx.fillRect(edge, 0, w, height);
-      for (let i = Math.floor(-this.travelled / 96) - 1, y = -96 + (this.travelled % 96); y < height + 96; y += 96, i++) {
-        ctx.fillStyle = 'rgba(32,26,61,.28)';
-        ctx.fillRect(edge, y + 70, w, 10);
-        for (let k = 0; k < Math.ceil(w / 62); k++) {
-          const gx = side ? edge + 34 + k * 62 : left - 34 - k * 62;
-          if ((i + k) % 5) at(ctx, gx, y + 40, () => product(ctx, GOODS[(((i * 3 + k * 5) % 8) + 8) % 8]!), 0, 0.72);
-          else price(ctx, gx, y + 36, String(1 + (((i * 7) % 4) + 4) % 4), 0.7);
+    for (let k = Math.floor((d - 10) / 6); k * 6 < d + 76; k++) {
+      const z = -k * 6;
+      const zone = zoneAt(k * 6);
+      const look = SHOP[zone]!;
+      for (const side of [-1, 1]) {
+        const x = side * 5.5;
+        const turn = side > 0 ? 0 : Math.PI;
+        if (zone === 1 && (k + (side > 0 ? 1 : 0)) % 2 === 0) {
+          bits.freezer.put(x, 0, z, { ry: turn });
+          for (let i = 0; i < 8; i++) bits.pack.put(x - 0.4 + (i % 2) * 0.8, 0.98, z - 2 + (i >> 1) * 1.3, { s: 0.72, color: look.goods[(i + k * 3) % 5 < 0 ? 0 : (i + k * 3) % 5]! });
+          continue;
         }
+        bits.shelf.put(x, 0, z, { ry: turn, color: look.shelf });
+        for (let row = 0; row < 3; row++) for (let i = 0; i < 5; i++) {
+          const h = hash(k * 31 + row * 7 + i + side * 3);
+          const color = look.goods[Math.floor(h * 5)]!;
+          const spot = [x - side * 0.25, [0.28, 1.46, 2.66][row]!, z - 2.2 + i * 1.1] as const;
+          if (h > 0.94) continue;
+          const kind = (row + k + (side > 0 ? 1 : 0)) % 3;
+          if (zone === 2 && row === 1 && i % 2 === 0) bits.bear.put(...spot, { ry: -side * Math.PI / 2, s: 0.5, color });
+          else if (zone === 3 && row !== 2) bits.plant.put(...spot, { s: 0.52, color });
+          else (kind === 0 ? bits.pack : kind === 1 ? bits.jar : bits.ball).put(...spot, { s: 0.95 + h * 0.12, color });
+        }
+        if (k % 3 === 0) bits.star.put(x - side * 0.9, 3.2, z + 1, { ry: -side * Math.PI / 2 + side * 0.4, rz: hash(k) - 0.5, color: '#ffe100' });
       }
-      ctx.fillStyle = INK;
-      ctx.fillRect(side ? edge : edge + w - 6, 0, 6, height);
+      bits.lamp.put(0, 11, z, { color: '#ffffff' });
+      if (k % 6 === 3) {
+        bits.sign.put(0, 9.2, z, { color: look.sign });
+        const goods = Object.keys(food) as (keyof typeof food)[];
+        for (let i = 0; i < 4; i++) food[goods[(((k + i * 3) % 8) + 8) % 8]!].put(-1.7 + i * 1.13, 9.2, z + 0.3, { s: 0.85 });
+      }
+      if (k % 11 === 7) for (const side of [-1, 1]) bits.plant.put(side * 4.35, 0, z + 2.9, { s: 0.8, color: '#4fb85a' });
     }
-    for (const item of [...this.items].sort((a, b) => a.y - b.y)) {
-      const x = left + (item.lane + 0.5) * lane;
-      if (item.good) {
-        const wanted = this.list.some((entry) => entry.good === item.good && !entry.got);
-        if (wanted) star(ctx, x, item.y, 45, this.time);
-        at(ctx, x, item.y + Math.sin(this.time * 5 + item.y * 0.01) * 3, () => product(ctx, item.good!), 0, wanted ? 1.12 : 0.9);
-      } else obstacle(ctx, x, item.y, item.block!, item.done);
+  }
+
+  private things(time: number) {
+    const { bits, food, blocks } = this.world;
+    const { shop } = this;
+    for (const item of shop.items) {
+      const ahead = item.d - shop.d;
+      if (ahead > 72 || ahead < -8 || (item.done && item.kind !== 'block')) continue;
+      const bob = Math.sin(time * 3 + item.phase) * 0.08;
+      const z = -item.d;
+      if (item.kind === 'block') {
+        if (item.done && shop.rocket > 0) continue;
+        const granny = item.block === 'granny';
+        blocks[item.block!].put(item.x, granny ? Math.abs(Math.sin(time * 7)) * 0.07 : 0, z, { ry: granny ? item.vx * 1.1 : 0, rz: item.done ? 0.2 : granny ? Math.sin(time * 7) * 0.05 : 0, s: 1.05 });
+      } else if (item.kind === 'coupon') bits.coupon.put(item.x, item.y + 0.75 + bob, z, { ry: time * 2.6 + item.d * 0.2, s: 1.05 });
+      else if (item.kind === 'good') {
+        const wanted = shop.list.some((one) => one.good === item.good && !one.got);
+        food[item.good!].put(item.x, 1 + bob, z, { ry: time * 1.6, s: wanted ? 1.45 : 1.05 });
+        if (wanted) { bits.halo.put(item.x, 1 + bob, z, { s: 1.25 + Math.sin(time * 6) * 0.08, color: '#fff3a0' }); bits.ring.put(item.x, 0.02, z, { color: '#ffe100', s: 1 + Math.sin(time * 6) * 0.1 }); }
+      } else {
+        bits.halo.put(item.x, 1 + bob, z, { s: 1.2, color: item.kind === 'magnet' ? '#ffb0a0' : item.kind === 'rocket' ? '#a0d0ff' : '#a8ffb8' });
+        (item.kind === 'rocket' ? bits.soda : bits[item.kind]).put(item.x, 1 + bob, z, { ry: time * 2, s: 1.15 });
+      }
     }
-    if (this.safe <= 0 || Math.sin(this.time * 30) > -0.3 || this.over) this.cart(ctx, left + (this.x + 0.5) * lane, cart);
-    this.particles.render(ctx);
-    this.shopping(ctx, width, top);
+    // Lo comprado se amontona en el carro.
+    const { group } = this.hero;
+    shop.load.forEach((good, i) => food[good].put(group.position.x + (i % 2 ? 0.28 : -0.28), group.position.y + 0.95 + Math.floor(i / 2) * 0.34, group.position.z - 0.65 - (i % 3) * 0.3, { ry: i * 1.3, rz: 0.2, s: 0.8 }));
+  }
+
+  protected draw(ctx: CanvasRenderingContext2D, view: View) {
+    const { world, shop, time } = this;
+    const part = shop.d / PLACE;
+    const zone = Math.floor(part);
+    world.blend(MOODS[zone % 4]!, MOODS[(zone + 1) % 4]!, clamp((part - zone - 0.93) / 0.07, 0, 1));
+    const { group } = this.hero;
+    group.position.set(shop.x, shop.y, -shop.d);
+    group.rotation.set(shop.over ? -0.5 : -shop.vy * 0.02, (shop.x - (shop.lane - 1) * LANE) * 0.16 + (shop.spin > 0 ? Math.sin(shop.spin * 16) * shop.spin * 1.4 : 0), 0);
+    group.visible = shop.over || this.show || shop.safe <= 0 || Math.floor(time * 13) % 2 === 0;
+    this.hero.run(this.tick, shop.y > 0.1);
+    world.begin();
+    this.aisles();
+    this.things(time);
+    if (shop.rocket > 0) for (const k of [-1, 1]) world.bits.flame.put(shop.x + k * 0.5, shop.y + 0.4, -shop.d + 0.2, { s: 1.1 + Math.sin(time * 40 + k) * 0.25 });
+    if (shop.shield) world.bits.bubble.put(shop.x, shop.y + 1.1, -shop.d - 0.2, { color: '#a8ffb8' });
+    world.flush();
+    this.sparks.render();
+    const jolt = this.shake.offset();
+    const [x, z] = [this.eye + jolt.x * 0.02, -shop.d];
+    const hop = shop.y * 0.3 + jolt.y * 0.02;
+    world.light(0, 0, z - 9);
+    const tall = view.height > view.width;
+    if (this.show) {
+      if (tall) world.aim(view, 44, [shop.x * 0.4 + 2.6, 3.4, z - 7.4], [shop.x * 0.5, 1.4, z]);
+      else world.aim(view, 42, [shop.x * 0.3 + 1.6, 2.9, z - 7.6], [shop.x * 0.3 + 1.9, 1.5, z]);
+      return;
+    }
+    if (tall) world.aim(view, 54 + this.zoom * 9, [x, 6.4 + hop, z + 7.4], [x * 0.9, 1.5 + hop, z - 5]);
+    else world.aim(view, 50 + this.zoom * 9, [x, 5.2 + hop, z + 6.9], [x * 0.9, 1.7 + hop, z - 5]);
+    this.paper(ctx, view);
+    let row = view.top + 12;
+    for (const [left, full, name, color] of [[shop.magnet, 7 + this.api.upgrade('magnet') * 1.4, 'Imán', '#ff8a7a'], [shop.rocket, 3 + this.api.upgrade('rocket') * 0.6, 'Cohete', '#5ab8ff']] as const) {
+      if (left <= 0) continue;
+      roundRect(ctx, 12, row, 112, 24, 5, INK);
+      roundRect(ctx, 15, row + 3, Math.max(10, 106 * clamp(left / full, 0, 1)), 18, 4, color);
+      text(ctx, name, 68, row + 13.5, 13, INK);
+      row += 30;
+    }
+    if (shop.time < 2.4) text(ctx, tall ? 'Desliza a los lados y hacia arriba' : 'Flechas para cambiar de pasillo y saltar', view.width / 2, view.height - 34, tall ? 21 : 25, '#fff');
     this.popups.render(ctx);
   }
 
-  private shopping(ctx: CanvasRenderingContext2D, width: number, top: number) {
-    const w = this.list.length * 58 + 22;
-    const [x, y] = [width / 2 - w / 2, top + 6];
+  /** La lista de la compra, siempre a la vista. */
+  private paper(ctx: CanvasRenderingContext2D, { width, top }: View) {
+    const { list } = this.shop;
+    const w = list.length * 56 + 22;
+    const y = top + 6 + (this.api.party ? 34 : 0);
     at(ctx, width / 2, y + 34, () => {
       ctx.beginPath();
-      ctx.roundRect(-w / 2, -34, w, 70, 6);
+      ctx.roundRect(-w / 2, -32, w, 66, 6);
       paint(ctx, '#fff', INK, 4);
-      ctx.fillStyle = RED;
-      ctx.fillRect(-w / 2 + 2, -32, w - 4, 9);
+      ctx.fillStyle = '#e4002b';
+      ctx.fillRect(-w / 2 + 2, -30, w - 4, 8);
     }, -0.015);
-    this.list.forEach(({ good, got }, i) => at(ctx, x + 40 + i * 58, y + 40, () => {
+    list.forEach(({ good, got }, i) => at(ctx, width / 2 - w / 2 + 39 + i * 56, y + 40, () => {
       ctx.globalAlpha = got ? 0.3 : 1;
       product(ctx, good);
       ctx.globalAlpha = 1;
       if (got) line(ctx, [[-22, 2], [-6, 18], [26, -20]], '#1a9a4b', 9);
-    }, 0, 0.78));
-  }
-
-  private cart(ctx: CanvasRenderingContext2D, x: number, y: number) {
-    ellipse(ctx, x, y + 48, 44, 12, 'rgba(32,26,61,.2)');
-    at(ctx, x, y, () => {
-      // Quien empuja
-      line(ctx, [[-22, 24], [-14, 54]], INK, 10);
-      line(ctx, [[22, 24], [14, 54]], INK, 10);
-      ellipse(ctx, 0, 66, 25, 17, YELLOW, INK, 5);
-      circle(ctx, 0, 60, 17, INK);
-      circle(ctx, 0, 62, 12, '#8a4b2a');
-      for (const s of [-1, 1]) line(ctx, [[s * 18, 60], [s * 25, 28]], '#e8b08a', 8);
-      for (const [dx, dy] of [[-30, -32], [30, -32], [-24, 22], [24, 22]] as const) roundRect(ctx, dx - 5, dy - 9, 10, 18, 4, INK);
-      poly(ctx, [[-34, -42], [34, -42], [27, 26], [-27, 26]], '#dce6ef', INK, 5);
-      for (let i = -2; i <= 2; i++) line(ctx, [[i * 12, -40], [i * 10, 24]], '#9db0c2', 2.5);
-      for (let i = 0; i < 4; i++) line(ctx, [[-32 + i * 2, -28 + i * 15], [32 - i * 2, -28 + i * 15]], '#9db0c2', 2.5);
-      this.load.forEach((good, i) => at(ctx, (i % 2 ? 11 : -11), -22 + Math.floor(i / 2) * 22, () => product(ctx, good), i * 0.6, 0.62));
-      line(ctx, [[-29, 28], [29, 28]], RED, 9);
-    }, (this.lane - this.x) * 0.45 + Math.sin(this.time * 26) * this.spin * 0.5);
-  }
-}
-
-function star(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, time: number) {
-  poly(ctx, Array.from({ length: 24 }, (_, i) => {
-    const [a, k] = [(i / 24) * Math.PI * 2 + time * 0.6, i % 2 ? r * 0.8 : r];
-    return [x + Math.cos(a) * k, y + Math.sin(a) * k] as const;
-  }), YELLOW, INK, 3);
-}
-
-function price(ctx: CanvasRenderingContext2D, x: number, y: number, value: string, s: number) {
-  at(ctx, x, y, () => {
-    star(ctx, 0, 0, 38, 0);
-    text(ctx, `${value}€`, 0, 3, 34, RED);
-  }, -0.15, s);
-}
-
-function obstacle(ctx: CanvasRenderingContext2D, x: number, y: number, kind: (typeof BLOCKS)[number], hit: boolean) {
-  at(ctx, x, y, () => {
-    if (kind === 'spill') {
-      for (const [dx, dy, r] of [[0, 0, 34], [-26, 10, 20], [27, 6, 22], [6, -18, 22]] as const) ellipse(ctx, dx, dy, r, r * 0.66, '#7fd0f0');
-      ellipse(ctx, -10, -8, 12, 5, '#d9f3ff');
-      poly(ctx, [[-16, 12], [0, -44], [16, 12]], YELLOW, INK, 4);
-      line(ctx, [[0, -22], [0, -8]], INK, 5);
-      circle(ctx, 0, 2, 3, INK);
-    } else if (kind === 'boxes') {
-      for (const [dx, dy, s] of [[-20, 12, 40], [20, 14, 38], [0, -22, 40]] as const) {
-        ctx.beginPath();
-        ctx.rect(dx - s / 2, dy - s / 2, s, s);
-        paint(ctx, hit ? '#e0b482' : '#c98f52', INK, 4);
-        ctx.fillStyle = '#f0d2a4';
-        ctx.fillRect(dx - 5, dy - s / 2 + 2, 10, s - 4);
-      }
-    } else for (let row = 0; row < 3; row++) for (let i = 0; i < 3 - row; i++) {
-      const [cx, cy] = [(i - (2 - row) / 2) * 27, 22 - row * 27];
-      roundRect(ctx, cx - 13, cy - 14, 26, 28, 5, INK);
-      roundRect(ctx, cx - 10, cy - 11, 20, 22, 3, row % 2 ? BLUE : RED);
-      ctx.fillStyle = '#fff';
-      ctx.fillRect(cx - 10, cy - 3, 20, 7);
-    }
-  });
-}
-
-/** Productos con contorno gordo, en una caja de 50×50. */
-function product(ctx: CanvasRenderingContext2D, good: Good) {
-  switch (good) {
-    case 'tomate':
-      ellipse(ctx, 0, 3, 21, 18, RED, INK, 4);
-      for (let i = 0; i < 5; i++) ellipse(ctx, Math.cos(i * 1.26 - 1.57) * 7, -12 + Math.sin(i * 1.26 - 1.57) * 4, 7, 3.4, '#1a9a4b', undefined, 0, i * 1.26 - 1.57);
-      ellipse(ctx, -9, -1, 4, 3, 'rgba(255,255,255,.7)');
-      break;
-    case 'leche':
-      poly(ctx, [[-13, -10], [-13, 23], [13, 23], [13, -10], [6, -22], [-6, -22]], '#fff', INK, 4);
-      ctx.fillStyle = BLUE;
-      ctx.fillRect(-11, 2, 22, 11);
-      line(ctx, [[-13, -10], [13, -10]], INK, 3);
-      break;
-    case 'pan':
-      ellipse(ctx, 0, 0, 25, 11, '#e2a04a', INK, 4, -0.6);
-      for (const d of [-10, 0, 10]) line(ctx, [[d * 0.8 - 4, -d * 0.56 - 5], [d * 0.8 + 3, -d * 0.56 + 5]], '#fff1cf', 3.5);
-      break;
-    case 'queso':
-      poly(ctx, [[-23, 8], [16, -16], [23, 2], [23, 18], [-23, 18]], '#ffc21a', INK, 4);
-      circle(ctx, -4, 10, 4.5, '#d98f00');
-      circle(ctx, 12, 4, 5.5, '#d98f00');
-      break;
-    case 'plátano':
-      ctx.beginPath();
-      ctx.moveTo(-18, -14);
-      ctx.quadraticCurveTo(-12, 22, 22, 12);
-      ctx.quadraticCurveTo(24, 6, 18, 3);
-      ctx.quadraticCurveTo(-2, 6, -8, -18);
-      ctx.closePath();
-      paint(ctx, '#ffd91f', INK, 4);
-      line(ctx, [[-13, -17], [-13, -23]], INK, 6);
-      break;
-    case 'huevos':
-      for (const d of [-13, 0, 13]) ellipse(ctx, d, -4, 7.5, 11, '#fff3e0', INK, 3);
-      poly(ctx, [[-24, 0], [24, 0], [20, 17], [-20, 17]], '#9aa4b5', INK, 4);
-      break;
-    case 'pescado':
-      poly(ctx, [[8, 0], [25, -14], [25, 14]], '#5fb7d4', INK, 4);
-      ellipse(ctx, -5, 0, 19, 12, '#5fb7d4', INK, 4);
-      circle(ctx, -14, -3, 3, INK);
-      line(ctx, [[-4, -7], [0, 0], [-4, 7]], INK, 2.5);
-      break;
-    default:
-      for (const a of [-0.6, 0, 0.6]) ellipse(ctx, Math.sin(a) * 12, -19, 5, 12, '#1a9a4b', INK, 3, a);
-      ellipse(ctx, 0, 6, 14, 18, '#f7a823', INK, 4);
-      for (const d of [-7, 1, 9]) line(ctx, [[-9, d + 6], [9, d]], INK, 2);
+    }, 0, 0.76));
   }
 }
