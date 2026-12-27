@@ -397,7 +397,7 @@ export class ChapasScene extends BaseScene {
     const y = view.top + (api.party ? 64 : 30);
     roundRect(ctx, view.width / 2 - w / 2, y - 21, w, 42, 21, INK);
     roundRect(ctx, view.width / 2 - w / 2 + 4, y - 17, w - 8, 34, 17, CREAM);
-    text(ctx, line, view.width / 2, y + 1, Math.min(19, (w - 30) / (line.length * 0.46)), '#a82318');
+    text(ctx, line, view.width / 2, y + 1, 19, '#a82318', 'center', w - 30);
     ctx.restore();
   }
 }

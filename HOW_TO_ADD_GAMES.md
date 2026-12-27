@@ -24,6 +24,8 @@ Eso crea un juego mínimo que ya se puede jugar en `http://localhost:5173/games/
 | `index.tsx` | Sí | Exporta por defecto el componente del juego. |
 | `cover.svg` | Sí | Portada (también vale `.webp`, `.png`, `.jpg` o `.avif`). |
 | `logo.svg` | Recomendado | El título dibujado, con fondo transparente. Sin él se escribe con la tipografía de la web. |
+| `en.json` | Sí | Los textos en inglés. Mira «Los dos idiomas». |
+| `logo.en.svg` | Si cambia el título | El título dibujado en inglés. |
 | `theme.css` | Recomendado | Tipografía, papel y botones propios de los menús. |
 | `scene.ts` | Recomendado | La partida: mover, dibujar y puntuar. |
 | `sim.ts` + `sim.test.ts` | Recomendado | Reglas sin dibujo, fáciles de probar. |
@@ -109,6 +111,16 @@ Cada juego es un mundo aparte: al entrar no debe notarse que comparte piezas con
 - En `index.tsx`: `font` (la letra del lienzo), `gesture` (la mano que enseña a jugar), `voice` (el timbre de los efectos) y `music` (una melodía escrita como texto; ver `src/game-kit/music.ts`).
 - Pensamos en peques que aún no leen bien: instrucciones de una línea, iconos grandes y nada que dependa solo del color. Al perder, ánimo y nunca burla.
 - El modo tranquilo (todo más despacio) viene con el kit. Si tu juego no tiene prisa, quítalo con `calm: false`.
+
+### Los dos idiomas
+
+La web sale en inglés y se puede cambiar a español (`/es`). El código se escribe **en español**, como siempre, y el inglés va aparte:
+
+1. Escribe el juego con sus textos en español.
+2. `npm run missing-english` lista los que faltan. Pégalos en `src/games/<slug>/en.json` y escribe el inglés: `"Sales en {0}": "Starts in {0}"`. Los `{0}`, `{1}`… son los valores que cambian y se pueden mover de sitio.
+3. `npm run dev` enseña el juego en inglés; `npm run dev:es`, en español.
+
+El `slug` no cambia con el idioma. `npm run check` falla si queda algo sin traducir. No pintes identificadores (`id`, `kind`) en pantalla: esos no se traducen.
 
 ## 6. Probarlo
 

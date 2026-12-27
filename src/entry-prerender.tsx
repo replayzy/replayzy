@@ -2,14 +2,15 @@
 import { renderToString } from 'react-dom/server';
 import { StaticRouter } from 'react-router';
 import { App } from './app/App';
+import { BASE, LANG, localPath } from './i18n/lang';
 import { games, registryProblems } from './platform/registry/registry';
-import { renderHead, seoForPath, SITE_URL, staticRoutes } from './platform/seo/seo';
+import { absolute, renderHead, seoForPath, SITE_URL, staticRoutes } from './platform/seo/seo';
 
-export { registryProblems, SITE_URL, staticRoutes };
+export { absolute, BASE, LANG, localPath, registryProblems, SITE_URL, staticRoutes };
 
 export const renderPage = (path: string) => ({
   head: renderHead(seoForPath(path)),
-  body: renderToString(<StaticRouter location={path}><App /></StaticRouter>),
+  body: renderToString(<StaticRouter basename={BASE || '/'} location={localPath(path)}><App /></StaticRouter>),
 });
 
 /** Carpeta de cada juego: de ahí salen su imagen para redes y sus iconos. */
@@ -20,8 +21,8 @@ export const gameManifest = (slug: string) => {
   const game = games.find((item) => item.slug === slug)!;
   const { orientation } = game.mobile;
   return {
-    id: `/games/${slug}`, name: game.title, short_name: game.title, description: game.tagline, lang: 'es',
-    start_url: `/games/${slug}`, scope: `/games/${slug}`, display: 'fullscreen', display_override: ['fullscreen', 'standalone'],
+    id: localPath(`/games/${slug}`), name: game.title, short_name: game.title, description: game.tagline, lang: LANG,
+    start_url: localPath(`/games/${slug}`), scope: localPath(`/games/${slug}`), display: 'fullscreen', display_override: ['fullscreen', 'standalone'],
     ...(orientation === 'any' ? {} : { orientation }),
     categories: ['games'], background_color: game.world.paper, theme_color: game.world.paper,
     icons: [192, 512].map((size) => ({ src: `/apps/${slug}/icon-${size}.png`, sizes: `${size}x${size}`, type: 'image/png', purpose: 'any maskable' })),

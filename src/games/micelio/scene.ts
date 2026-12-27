@@ -375,7 +375,7 @@ export class MicelioScene extends BaseScene {
     ctx.globalAlpha = clamp((this.note.t > 0 ? this.note.t : 6 - time) * 4, 0, 1);
     roundRect(ctx, view.width / 2 - span / 2, my - 20, span, 40, 20, INK);
     roundRect(ctx, view.width / 2 - span / 2 + 3, my - 17, span - 6, 34, 17, CREAM);
-    text(ctx, message, view.width / 2, my + 1, Math.min(18, (span - 26) / (message.length * 0.56)), INK);
+    text(ctx, message, view.width / 2, my + 1, 18, INK, 'center', span - 26);
     ctx.restore();
   }
 }

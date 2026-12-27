@@ -349,7 +349,7 @@ export class PanalScene extends BaseScene {
     ctx.globalAlpha = clamp((this.note.t > 0 ? this.note.t : 6 - time) * 4, 0, 1);
     roundRect(ctx, view.width / 2 - wide / 2, y - 21, wide, 42, 21, DARK);
     roundRect(ctx, view.width / 2 - wide / 2 + 3, y - 18, wide - 6, 36, 18, CREAM);
-    text(ctx, message, view.width / 2, y + 2, Math.min(18, (wide - 30) / (message.length * 0.47)), DARK);
+    text(ctx, message, view.width / 2, y + 2, 18, DARK, 'center', wide - 30);
     ctx.restore();
   }
 }

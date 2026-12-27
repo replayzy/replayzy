@@ -422,7 +422,7 @@ export class MuseoDeNocheScene extends BaseScene {
     ctx.globalAlpha = clamp((this.note.t > 0 ? this.note.t : 7 - time) * 4, 0, 1);
     roundRect(ctx, view.width / 2 - wide / 2, my - 20, wide, 40, 4, GOLD);
     roundRect(ctx, view.width / 2 - wide / 2 + 3, my - 17, wide - 6, 34, 2, INK);
-    text(ctx, message, view.width / 2, my + 1, Math.min(17, (wide - 26) / (message.length * 0.5)), CREAM);
+    text(ctx, message, view.width / 2, my + 1, 17, CREAM, 'center', wide - 26);
     ctx.restore();
   }
 }

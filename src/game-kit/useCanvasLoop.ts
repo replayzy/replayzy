@@ -38,13 +38,15 @@ interface LoopOptions {
   reducedMotion: boolean;
   /** Velocidad del juego: 1 es la normal. */
   speed: number;
+  /** Píxeles que ocupan de más los marcadores si no caben en una fila. */
+  hudExtra: RefObject<number>;
   /** Segundos de partida jugados. */
   clock: RefObject<number>;
   onFrame: () => void;
 }
 
 /** Tamaño del lienzo, bucle de paso fijo y puntero. */
-export function useCanvasLoop({ config, canvasRef, stageRef, sceneRef, view, drawKey, running, backdrop, reducedMotion, speed, clock, onFrame }: LoopOptions) {
+export function useCanvasLoop({ config, canvasRef, stageRef, sceneRef, view, drawKey, running, backdrop, reducedMotion, speed, hudExtra, clock, onFrame }: LoopOptions) {
   const scaleRef = useRef(1);
   const painter = useRef<Stage | null>(null);
   useEffect(() => () => {
@@ -62,6 +64,7 @@ export function useCanvasLoop({ config, canvasRef, stageRef, sceneRef, view, dra
     if (backdrop !== null) sceneRef.current = config.showcase!(idleApi(view, backdrop, reducedMotion));
 
     const draw = () => {
+      view.top = (HUD_PIXELS + hudExtra.current) / scaleRef.current;
       const ratio = canvas.width / (view.width || 1);
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
       if (painter.current) ctx.clearRect(0, 0, view.width, view.height);
@@ -112,7 +115,7 @@ export function useCanvasLoop({ config, canvasRef, stageRef, sceneRef, view, dra
       observer.disconnect();
       cancelAnimationFrame(frame);
     };
-  }, [config, canvasRef, stageRef, sceneRef, view, drawKey, running, backdrop, reducedMotion, speed, clock, onFrame]);
+  }, [config, canvasRef, stageRef, sceneRef, view, drawKey, running, backdrop, reducedMotion, speed, clock, hudExtra, onFrame]);
 
   useEffect(() => {
     const canvas = canvasRef.current;

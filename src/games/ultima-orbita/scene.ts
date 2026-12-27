@@ -297,6 +297,6 @@ export class OrbitScene extends BaseScene {
     const y = view.top + (this.api.party ? 92 : 32);
     roundRect(ctx, view.width / 2 - span / 2, y - 19, span, 38, 19, INK);
     roundRect(ctx, view.width / 2 - span / 2 + 3, y - 16, span - 6, 32, 16, CREAM);
-    text(ctx, tip, view.width / 2, y + 1, Math.min(18, (span - 26) / (tip.length * 0.5)), INK);
+    text(ctx, tip, view.width / 2, y + 1, 18, INK, 'center', span - 26);
   }
 }

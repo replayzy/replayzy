@@ -296,7 +296,7 @@ export class PasoDobleScene extends BaseScene {
     ctx.globalAlpha = clamp((7 - time) * 3, 0, 1);
     roundRect(ctx, view.width / 2 - span / 2, y - 19, span, 38, 19, INK);
     roundRect(ctx, view.width / 2 - span / 2 + 3, y - 16, span - 6, 32, 16, CREAM);
-    text(ctx, hint, view.width / 2, y + 1, Math.min(16, (span - 26) / (hint.length * 0.64)), INK);
+    text(ctx, hint, view.width / 2, y + 1, 16, INK, 'center', span - 26);
     ctx.restore();
   }
 }

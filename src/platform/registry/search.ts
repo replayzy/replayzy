@@ -34,6 +34,7 @@ function scoreField(field: string, term: string, weight: number): number {
 function scoreGame(game: GameDefinition, terms: string[]): number {
   const fields: [string, number][] = [
     [normalize(game.title), 100],
+    [normalize(game.slug), 60], // el nombre original, también en inglés
     [normalize(CATEGORIES[game.category].name), 50],
     [normalize(game.tags.join(' ')), 45],
     [normalize(game.tagline), 20],

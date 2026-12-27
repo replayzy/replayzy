@@ -1,3 +1,4 @@
+import { localPath } from '@/i18n/lang';
 import type { ErrorResponse } from './contract';
 
 /** Las cuentas se activan al publicar con `VITE_ACCOUNTS=on`. Sin eso no hay lista de amigos. */
@@ -13,6 +14,20 @@ export class RequestError extends Error {
 }
 
 const OFFLINE = 'No hay conexión con el servidor. Prueba en un momento.';
+/** El servidor contesta en español: aquí están sus mensajes para poder traducirlos. */
+const MESSAGES: Record<string, string> = {
+  no_google: 'Las cuentas todavía no están abiertas.',
+  signed_out: 'Tu sesión ha terminado. Vuelve a entrar.',
+  too_big: 'Hay demasiados datos para guardar.',
+  stale: 'Hay datos más recientes de otro dispositivo.',
+  no_request: 'Esa solicitud ya no existe.',
+  unknown_code: 'No hay nadie con ese código. Revísalo.',
+  self: 'Ese es tu propio código. Pásaselo a alguien.',
+  pending: 'Tienes demasiadas solicitudes pendientes. Cancela alguna.',
+  unknown: 'Esa persona no está en tus listas.',
+  too_many: 'Demasiados intentos seguidos. Espera un poco.',
+};
+const FAILED = 'Algo ha fallado en el servidor. Prueba otra vez.';
 const isError = (value: unknown): value is ErrorResponse =>
   typeof value === 'object' && value !== null && typeof (value as ErrorResponse).message === 'string';
 
@@ -28,8 +43,8 @@ export async function api<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: st
     throw new RequestError(0, OFFLINE);
   }
   if (response.ok) return data as T;
-  if (isError(data)) throw new RequestError(response.status, data.message);
+  if (isError(data)) throw new RequestError(response.status, Object.hasOwn(MESSAGES, data.error) ? MESSAGES[data.error]! : FAILED);
   throw new RequestError(0, OFFLINE);
 }
 
-export const signInUrl = (returnTo: string) => `/api/auth/google?volver=${encodeURIComponent(returnTo)}`;
+export const signInUrl = (returnTo: string) => `/api/auth/google?volver=${encodeURIComponent(localPath(returnTo))}`;

@@ -374,7 +374,7 @@ export class MudanzaScene extends BaseScene {
     ctx.globalAlpha = clamp((this.note.t > 0 ? this.note.t : 6 - time) * 4, 0, 1);
     roundRect(ctx, view.width / 2 - wide / 2, y - 20, wide, 40, 20, INK);
     roundRect(ctx, view.width / 2 - wide / 2 + 3, y - 17, wide - 6, 34, 17, CREAM);
-    text(ctx, message, view.width / 2, y + 1, Math.min(18, (wide - 24) / (message.length * 0.46)), INK);
+    text(ctx, message, view.width / 2, y + 1, 18, INK, 'center', wide - 24);
     ctx.restore();
   }
 }

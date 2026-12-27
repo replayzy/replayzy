@@ -239,15 +239,15 @@ export class HuertoAsediadoScene extends BaseScene {
       icon(ctx, card, tall ? x + w / 2 : x + 44, y + rise + (tall ? 49 : h / 2));
       const { name, hint } = CARDS[card];
       if (tall) {
-        text(ctx, name, x + w / 2, y + rise + 122, Math.min(19, (w - 14) / (name.length * 0.62)), INK);
+        text(ctx, name, x + w / 2, y + rise + 122, 19, INK, 'center', w - 14);
         const words = hint.split(' ');
         const half = Math.ceil(words.length / 2);
         for (const [n, part] of [words.slice(0, half), words.slice(half)].entries()) text(ctx, part.join(' '), x + w / 2, y + rise + 152 + n * 20, 13, '#6a5538');
         if (garden.level[card] > 0 && card !== 'water' && card !== 'fence') text(ctx, `Nivel ${garden.level[card] + 1}`, x + w / 2, y + rise + 196, 12, color);
       } else {
         const middle = x + 88 + (w - 88) / 2;
-        text(ctx, name, middle, y + rise + 32, Math.min(20, (w - 104) / (name.length * 0.62)), INK);
-        text(ctx, hint, middle, y + rise + 60, Math.min(13, (w - 104) / (hint.length * 0.58)), '#6a5538');
+        text(ctx, name, middle, y + rise + 32, 20, INK, 'center', w - 104);
+        text(ctx, hint, middle, y + rise + 60, 13, '#6a5538', 'center', w - 104);
       }
     });
   }

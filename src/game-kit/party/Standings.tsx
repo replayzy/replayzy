@@ -10,6 +10,7 @@ import type { LevelSet } from '../types';
 import { levelFor } from './levelFor';
 import { TEAM_NAMES } from './Lobby';
 import { markText } from './RoundView';
+import { LOCALE } from '@/i18n/lang';
 
 interface Props {
   game: GameEntry;
@@ -21,7 +22,7 @@ interface Props {
   onWin: () => Award[];
 }
 
-const number = new Intl.NumberFormat('es-ES');
+const number = new Intl.NumberFormat(LOCALE);
 
 /** Quién ha ganado la ronda y, al final, el podio. */
 export function Standings({ game, levels, link, state, room, onExit, onWin }: Props) {
@@ -86,7 +87,7 @@ export function Standings({ game, levels, link, state, room, onExit, onWin }: Pr
   );
 }
 
-const list = (players: readonly PartyPlayer[]) => new Intl.ListFormat('es').format(players.map(({ name }) => name));
+const list = (players: readonly PartyPlayer[]) => new Intl.ListFormat(LOCALE).format(players.map(({ name }) => name));
 
 function Confetti() {
   return <div className="party-confetti" aria-hidden>{Array.from({ length: 28 }, (_, i) => <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i % 9) * 0.17}s`, animationDuration: `${2.4 + (i % 5) * 0.35}s` }} />)}</div>;

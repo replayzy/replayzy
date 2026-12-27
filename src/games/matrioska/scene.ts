@@ -338,7 +338,7 @@ export class MatrioskaScene extends BaseScene {
       ctx.globalAlpha = clamp((this.note.t > 0 ? this.note.t : 3.4 - time) * 4, 0, 1);
       roundRect(ctx, view.width / 2 - w / 2, y - 21, w, 42, 14, LINE);
       roundRect(ctx, view.width / 2 - w / 2 + 3, y - 18, w - 6, 36, 11, GOLD);
-      text(ctx, message, view.width / 2, y + 1, Math.min(18, (w - 28) / (message.length * 0.56)), LINE);
+      text(ctx, message, view.width / 2, y + 1, 18, LINE, 'center', w - 28);
       ctx.restore();
     }
     this.popups.render(ctx);

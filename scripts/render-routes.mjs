@@ -12,7 +12,7 @@ export async function readRewrites() {
 
 /** Primera regla que encaja, como en Render. */
 export const rewrite = (rules, pathname) =>
-  rules.find(({ source }) => source === pathname || source === '/*')?.destination ?? null;
+  rules.find(({ source }) => source === pathname || (source.endsWith('/*') && pathname.startsWith(source.slice(0, -1))))?.destination ?? null;
 
 export async function addPageRule(path) {
   const yaml = await readFile(FILE, 'utf8');

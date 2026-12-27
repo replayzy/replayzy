@@ -9,6 +9,7 @@ import type { GameDefinition, GameEntry, GameModule } from './types';
 import type { CategoryId } from './categories';
 import { CATEGORIES } from './categories';
 import { findDuplicates, validateGame } from './validate';
+import { LANG } from '@/i18n/lang';
 
 const definitions = import.meta.glob<GameDefinition>('/src/games/*/game.ts', { eager: true, import: 'default' });
 const modules = import.meta.glob<GameModule>('/src/games/*/index.tsx');
@@ -18,7 +19,8 @@ const covers = import.meta.glob<string>('/src/games/*/cover.{svg,webp,png,jpg,av
   query: '?url',
 });
 
-const logos = import.meta.glob<string>('/src/games/*/logo.svg', { eager: true, import: 'default', query: '?url' });
+/** `logo.svg` lleva el título en español; `logo.en.svg`, en inglés si cambia. */
+const logos = import.meta.glob<string>('/src/games/*/logo{,.en}.svg', { eager: true, import: 'default', query: '?url' });
 
 const problems: string[] = [];
 
@@ -33,7 +35,7 @@ function buildEntry(file: string, definition: GameDefinition): GameEntry | null 
   problems.push(...issues);
   // Un juego mal definido se descarta sin tumbar el resto de la web.
   if (issues.length > 0 || !load || !coverUrl) return null;
-  return { ...definition, path, coverUrl, logoUrl: logos[`${path}/logo.svg`], load };
+  return { ...definition, path, coverUrl, logoUrl: (LANG === 'en' ? logos[`${path}/logo.en.svg`] : undefined) ?? logos[`${path}/logo.svg`], load };
 }
 
 const entries = Object.entries(definitions)

@@ -339,7 +339,7 @@ export class GranPremioCaracolScene extends BaseScene {
     ctx.globalAlpha = clamp((8 - time) * 3, 0, 1);
     roundRect(ctx, view.width / 2 - span / 2, ty - 20, span, 40, 20, INK);
     roundRect(ctx, view.width / 2 - span / 2 + 3, ty - 17, span - 6, 34, 17, CREAM);
-    text(ctx, tip, view.width / 2, ty + 1, Math.min(18, (span - 26) / (tip.length * 0.44)), INK);
+    text(ctx, tip, view.width / 2, ty + 1, 18, INK, 'center', span - 26);
     ctx.restore();
   }
 

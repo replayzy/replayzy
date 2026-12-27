@@ -314,7 +314,7 @@ export class GoteraScene extends BaseScene {
     ctx.globalAlpha = clamp((this.note.t > 0 ? this.note.t : 5 - time) * 4, 0, 1);
     roundRect(ctx, view.width / 2 - wide / 2, y - 20, wide, 40, 8, INK);
     roundRect(ctx, view.width / 2 - wide / 2 + 3, y - 17, wide - 6, 34, 6, CHALK);
-    text(ctx, message, view.width / 2, y + 1, Math.min(17, (wide - 24) / (message.length * 0.53)), INK);
+    text(ctx, message, view.width / 2, y + 1, 17, INK, 'center', wide - 24);
     ctx.restore();
   }
 }

@@ -286,7 +286,7 @@ export class DueloAlSolScene extends BaseScene {
       roundRect(ctx, view.width / 2 - wide / 2, y - 64, wide, 128, 10, INK);
       roundRect(ctx, view.width / 2 - wide / 2 + 5, y - 59, wide - 10, 118, 7, '#f4dcae');
       text(ctx, duel.round % BOSS === BOSS - 1 ? 'EL JEFE' : 'SE BUSCA', view.width / 2, y - 36, 19, '#b5472a');
-      text(ctx, duel.rival.name, view.width / 2, y + 1, Math.min(34, wide / (duel.rival.name.length * 0.62)), INK);
+      text(ctx, duel.rival.name, view.width / 2, y + 1, 34, INK, 'center', wide);
       text(ctx, `«${duel.rival.phrase}»`, view.width / 2, y + 36, 17, '#7a4a30');
       ctx.restore();
     }
@@ -310,6 +310,6 @@ export class DueloAlSolScene extends BaseScene {
     const y = view.top + (this.api.party ? 60 : 26);
     roundRect(ctx, view.width / 2 - span / 2, y - 19, span, 38, 19, INK);
     roundRect(ctx, view.width / 2 - span / 2 + 3, y - 16, span - 6, 32, 16, CREAM);
-    text(ctx, tip, view.width / 2, y + 1, Math.min(17, (span - 26) / (tip.length * 0.58)), INK);
+    text(ctx, tip, view.width / 2, y + 1, 17, INK, 'center', span - 26);
   }
 }

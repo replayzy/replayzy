@@ -370,7 +370,7 @@ export class BuzonExpressScene extends BaseScene {
     roundRect(ctx, width / 2 - w / 2, y - 40, w, 80, 8, INK);
     roundRect(ctx, width / 2 - w / 2 + 4, y - 36, w - 8, 72, 6, CREAM);
     text(ctx, title, width / 2, y - 12, 27, RED);
-    text(ctx, line, width / 2, y + 17, Math.min(17, (w - 30) / (line.length * 0.56)), INK);
+    text(ctx, line, width / 2, y + 17, 17, INK, 'center', w - 30);
     ctx.restore();
   }
 }

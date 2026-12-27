@@ -452,7 +452,7 @@ export class GatoBlancoGatoNegroScene extends BaseScene {
     ctx.globalAlpha = clamp(left * 4, 0, 1);
     roundRect(ctx, view.width / 2 - w / 2, y - 22, w, 44, 6, BLACK);
     roundRect(ctx, view.width / 2 - w / 2 + 4, y - 18, w - 8, 36, 4, WHITE);
-    text(ctx, message, view.width / 2, y + 1, Math.min(18, (w - 24) / (message.length * 0.54)), BLACK);
+    text(ctx, message, view.width / 2, y + 1, 18, BLACK, 'center', w - 24);
     ctx.restore();
   }
 }

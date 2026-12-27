@@ -423,7 +423,7 @@ export class CuatroLunasScene extends BaseScene {
       ctx.save();
       ctx.globalAlpha = k;
       roundRect(ctx, x - w / 2, spot.y - 18, w, 38, 19, '#ffffff');
-      text(ctx, line, x, spot.y + 2, Math.min(17, (w - 26) / (line.length * 0.5)), NIGHT);
+      text(ctx, line, x, spot.y + 2, 17, NIGHT, 'center', w - 26);
       ctx.restore();
     }
   }

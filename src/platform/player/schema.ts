@@ -1,8 +1,10 @@
 import type { HistoryItem, PlayerData, ScoreRecord } from './types';
 import { AVATARS } from './avatars';
+import { DEFAULT_NAME, isDefaultName } from '@/i18n/lang';
+
+export { DEFAULT_NAME };
 
 export const NAME_MAX = 16;
-export const DEFAULT_NAME = 'Jugador';
 
 export const defaultPlayer = (): PlayerData => ({
   version: 1,
@@ -60,7 +62,7 @@ export function parsePlayer(raw: unknown): PlayerData {
   return {
     version: 1,
     profile: {
-      name: (typeof profile.name === 'string' && cleanName(profile.name)) || base.profile.name,
+      name: (typeof profile.name === 'string' && !isDefaultName(profile.name) && cleanName(profile.name)) || base.profile.name,
       avatar: AVATARS.some((avatar) => avatar.id === profile.avatar) ? String(profile.avatar) : base.profile.avatar,
     },
     favorites: [...new Set(list(raw.favorites).filter((id): id is string => typeof id === 'string'))],

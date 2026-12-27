@@ -2,6 +2,7 @@ import { Link, NavLink } from 'react-router';
 import { Dices, Heart, House, LayoutGrid, UserRound, UsersRound } from 'lucide-react';
 import { usePlayer } from '@/platform/player/usePlayer';
 import { Avatar } from './Avatar';
+import { LangSwitch } from './LangSwitch';
 import { Logo } from './Logo';
 import { SearchBox } from './SearchBox';
 import { useSurprise } from './useSurprise';
@@ -19,6 +20,7 @@ export function Header() {
         <NavLink to="/favorites"><Heart aria-hidden size={20} /><span>Favoritos</span></NavLink>
         <button type="button" onClick={surprise}><Dices aria-hidden size={20} /><span>Al azar</span></button>
       </nav>
+      <LangSwitch />
       <Link to="/profile" className="header__profile" aria-label={`Tu perfil: ${profile.name}`}>
         <Avatar id={profile.avatar} size={38} /> <span>{profile.name}</span>
       </Link>

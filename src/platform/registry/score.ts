@@ -1,8 +1,9 @@
 import type { GameDefinition, ScoreRules } from './types';
+import { LOCALE } from '@/i18n/lang';
 
 export const MAIN_BOARD = 'main';
 
-const number = new Intl.NumberFormat('es-ES');
+const number = new Intl.NumberFormat(LOCALE);
 
 export function formatTime(seconds: number): string {
   const minutes = Math.floor(seconds / 60);

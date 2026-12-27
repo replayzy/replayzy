@@ -5,6 +5,9 @@ import type { PartyLink, PartyState } from '@/platform/multiplayer/partyLink';
 import type { PartyRoom } from '@/platform/multiplayer/protocol';
 import { PRANKS } from '@/platform/multiplayer/protocol';
 
+/** Lo que se lee, en el orden de `PRANKS`. */
+const PRANK_TEXTS = ['¡Tinta de {0}!', '¡Niebla de {0}!', '¡Terremoto de {0}!', '¡Apagón de {0}!', '¡Pegatinas de {0}!'];
+
 const RECHARGE_MS = 14_000;
 const LASTS_MS = 4200;
 
@@ -52,7 +55,7 @@ export function Pranks({ link, state, room, live, reducedMotion }: Props) {
       {hits.map(({ key, n, from }) => (
         <div key={key} className="party-prank" data-kind={PRANKS[n]} aria-hidden>
           {(PRANKS[n] === 'tinta' || PRANKS[n] === 'pegatinas') && Array.from({ length: 7 }, (_, i) => <i key={i} />)}
-          <p>¡{PRANKS[n]} de {room.players.find(({ id }) => id === from)?.name}!</p>
+          <p>{PRANK_TEXTS[n]!.replace('{0}', room.players.find(({ id }) => id === from)?.name ?? '')}</p>
         </div>
       ))}
       {targets.length > 0 && (

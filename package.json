@@ -8,7 +8,11 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "npm run typecheck && vite build && vite build --ssr src/entry-prerender.tsx --outDir .prerender && node scripts/prerender.mjs",
+    "dev:es": "vite --mode es",
+    "missing-english": "node scripts/missing-english.mjs",
+    "build": "npm run typecheck && npm run build:en && npm run build:es && node scripts/prerender.mjs",
+    "build:en": "vite build && vite build --ssr src/entry-prerender.tsx --outDir .prerender/en",
+    "build:es": "vite build --mode es --outDir .prerender/dist-es && vite build --mode es --ssr src/entry-prerender.tsx --outDir .prerender/es",
     "build:api": "vite build --ssr server/main.ts --outDir dist-server --emptyOutDir",
     "start:api": "node dist-server/main.js",
     "dev:api": "npm run build:api && DEV_LOGIN=1 npm run start:api",

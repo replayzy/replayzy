@@ -209,9 +209,9 @@
   .kit-logo img { max-width: min(68%, 300px); max-height: 20cqh; }
   /* Sin pisar el contador de monedas. */
   .kit-purse + .kit-menu .kit-logo img { max-width: min(calc(100% - 158px), 300px); }
-  .kit-dock { grid-row: 2; display: grid; justify-items: center; gap: 10px; min-width: 0; padding: 12px 12px 8px; border-top: 4px solid var(--kit-line); }
+  .kit-dock { grid-row: 2; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 10px; min-width: 0; padding: 12px 12px 8px; border-top: 4px solid var(--kit-line); }
   .kit-start__actions, .kit-start__extras { flex-wrap: nowrap; justify-content: center; }
-  .kit-start__extras { gap: 8px; }
+  .kit-start__extras { gap: 8px; max-width: 100%; }
   .kit-daily { padding-inline: 13px; }
   .kit-start__actions { align-self: stretch; gap: 14px; }
   /* Caben los dos en 320 px sea cual sea la letra de cada juego. */
@@ -224,7 +224,9 @@
   .kit-start[data-live] { background: none; }
   .kit-start[data-live] .kit-dock { background: color-mix(in srgb, var(--paper) 94%, transparent); }
   .kit-purse { top: 10px; right: 64px; }
-  .kit-start__extras .kit-daily { white-space: nowrap; font-size: .95rem; padding-inline: 11px; gap: 6px; }
+  .kit-start__extras .kit-daily { min-width: 0; white-space: nowrap; font-size: min(.95rem, 3.7vw) !important; padding-inline: 9px; gap: 6px; }
+  .kit-start__extras .kit-daily > svg { display: none; }
+  .kit-start__extras .kit-daily > span { overflow: hidden; text-overflow: ellipsis; }
   .kit-missions li { padding: 4px 10px; font-size: .92rem; background: color-mix(in srgb, var(--ink) 9%, transparent); }
   .kit-shop__panel { inset: auto 0 0; width: auto; height: 60cqh; padding: 12px; gap: 9px; border-width: 4px 0 0; border-radius: 22px 22px 0 0; }
   .kit-shop .kit-title { font-size: 1.5rem; }

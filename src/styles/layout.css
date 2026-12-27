@@ -28,6 +28,10 @@ main { width: 100%; min-width: 0; max-width: 1720px; margin-inline: auto; paddin
 .header__profile span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .header__profile:hover { background: var(--surface-2); }
 
+.lang { display: inline-flex; align-items: center; gap: 7px; flex: none; min-height: 44px; padding: 0 12px; border-radius: 13px; color: inherit; font-weight: 600; text-decoration: none; }
+.lang:hover { background: var(--surface-2); }
+.footer .lang { margin: 10px 0 0 -12px; }
+
 .header__links { display: flex; gap: 2px; flex: none; }
 .header__links :is(a, button) { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 13px; border: 0; border-radius: 13px; background: none; color: inherit; font-weight: 700; text-decoration: none; }
 .header__links :is(a, button):hover, .header__links a[aria-current='page'] { background: var(--surface-2); }
@@ -86,6 +90,8 @@ main { width: 100%; min-width: 0; max-width: 1720px; margin-inline: auto; paddin
   :root { --header: 60px; }
   .header { gap: 10px; }
   .header__logo .logo { width: 108px; }
+  .header .lang { padding: 0 6px; margin-right: -6px; }
+  .header .lang span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .header__profile, .header__links { display: none; }
   .header { padding-inline: var(--gutter); }
   .category-bar { position: sticky; top: var(--header); z-index: 30; margin: -14px calc(var(--gutter) * -1) 16px; background: var(--bg); }

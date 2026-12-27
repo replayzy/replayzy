@@ -28,7 +28,7 @@ const today = new Date().toISOString().slice(0, 10);
 const quoted = title.trim().replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 for (const file of await readdir(templates)) {
   const text = await readFile(join(templates, file), 'utf8');
-  const output = text.replaceAll('__SLUG__', slug).replaceAll('__TITLE__', () => quoted).replaceAll('__CATEGORY__', category).replaceAll('__DATE__', today);
+  const output = text.replaceAll('__SLUG__', slug).replaceAll('__TITLE__', () => (file.startsWith('en.json') ? JSON.stringify(title.trim()).slice(1, -1) : quoted)).replaceAll('__CATEGORY__', category).replaceAll('__DATE__', today);
   await writeFile(join(target, file.replace(/\.tpl$/, '')), output);
 }
 console.log(`Creado src/games/${slug}\n\n  1. npm run dev\n  2. Abre http://localhost:5173/games/${slug}\n  3. Sigue HOW_TO_ADD_GAMES.md\n`);

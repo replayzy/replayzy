@@ -1,5 +1,7 @@
 import { CATEGORIES } from '../registry/categories';
 import { activeCategories, games, getGameBySlug } from '../registry/registry';
+import { BASE, LANG, LOCALE, localPath } from '@/i18n/lang';
+import type { Lang } from '@/i18n/lang';
 
 /** Página -> metadatos. Lo usan tanto el prerender (HTML) como el navegador al navegar. */
 export interface SeoData {
@@ -20,7 +22,9 @@ const BRAND = 'Replayzy';
 const DEFAULT_IMAGE = '/og/replayzy.jpg';
 
 export const cleanPath = (pathname: string) => pathname.replace(/\/+$/, '') || '/';
-const absolute = (path: string) => `${SITE_URL}${path === '/' ? '/' : path}`;
+const file = (path: string) => `${SITE_URL}${path}`;
+/** Dirección completa de una página en este idioma, o en el que se pida. */
+export const absolute = (path: string, lang: Lang = LANG) => file(localPath(path, lang));
 
 /** Recorta en un espacio para no partir palabras en los resultados de Google. */
 const clip = (text: string, max = 158) =>
@@ -46,8 +50,8 @@ export function seoForPath(pathname: string): SeoData {
     return page('/', `${BRAND} — Juegos gratis online para jugar al instante`,
       'Minijuegos originales y gratis para jugar en el navegador, en móvil u ordenador. Sin descargas ni registros: juega, bate tu récord y reta a tus amigos.', {
         jsonLd: {
-          '@context': 'https://schema.org', '@type': 'WebSite', name: BRAND, url: absolute('/'), inLanguage: 'es',
-          potentialAction: { '@type': 'SearchAction', target: `${SITE_URL}/games?q={search_term_string}`, 'query-input': 'required name=search_term_string' },
+          '@context': 'https://schema.org', '@type': 'WebSite', name: BRAND, url: absolute('/'), inLanguage: LANG,
+          potentialAction: { '@type': 'SearchAction', target: `${absolute('/games')}?q={search_term_string}`, 'query-input': 'required name=search_term_string' },
         },
       });
   }
@@ -66,7 +70,7 @@ export function seoForPath(pathname: string): SeoData {
         themeColor: game.world.paper,
         jsonLd: {
           '@context': 'https://schema.org', '@type': 'VideoGame', name: game.title, description: game.description,
-          url: absolute(path), image: absolute(`/og/${game.slug}.jpg`), genre: category, inLanguage: 'es',
+          url: absolute(path), image: file(`/og/${game.slug}.jpg`), genre: category, inLanguage: LANG,
           datePublished: game.publishedAt, applicationCategory: 'Game', operatingSystem: 'Navegador web',
           gamePlatform: ['Navegador web', ...(game.mobile.supported ? ['Móvil'] : [])], playMode: ['SinglePlayer', 'MultiPlayer'],
           offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
@@ -101,17 +105,22 @@ function tagsFor(seo: SeoData): Tag[] {
     meta('name', 'theme-color', seo.themeColor),
     seo.app ? link('icon', `${seo.app}/icon-192.png`, { type: 'image/png' }) : link('icon', '/favicon.svg', { type: 'image/svg+xml' }),
     link('apple-touch-icon', `${seo.app}/icon-180.png`),
-    link('manifest', `${seo.app}/manifest.webmanifest`),
+    link('manifest', `${BASE}${seo.app}/manifest.webmanifest`),
     meta('name', 'description', seo.description),
     meta('name', 'robots', seo.index ? 'index,follow,max-image-preview:large' : 'noindex,follow'),
-    { tag: 'link', attrs: { rel: 'canonical', href: absolute(seo.path) } },
+    link('canonical', absolute(seo.path)),
+    ...(seo.index ? [
+      link('alternate', absolute(seo.path, 'en'), { hreflang: 'en' }),
+      link('alternate', absolute(seo.path, 'es'), { hreflang: 'es' }),
+      link('alternate', absolute(seo.path, 'en'), { hreflang: 'x-default' }),
+    ] : []),
     meta('property', 'og:site_name', BRAND),
-    meta('property', 'og:locale', 'es_ES'),
+    meta('property', 'og:locale', LOCALE.replace('-', '_')),
     meta('property', 'og:type', seo.type),
     meta('property', 'og:title', seo.title),
     meta('property', 'og:description', seo.description),
     meta('property', 'og:url', absolute(seo.path)),
-    meta('property', 'og:image', absolute(seo.image)),
+    meta('property', 'og:image', file(seo.image)),
     meta('property', 'og:image:width', '1200'),
     meta('property', 'og:image:height', '630'),
     meta('name', 'twitter:card', 'summary_large_image'),

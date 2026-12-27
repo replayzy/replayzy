@@ -374,7 +374,7 @@ export class TeselaScene extends BaseScene {
     ctx.globalAlpha = clamp((this.note.t > 0 ? this.note.t : 6 - time) * 4, 0, 1);
     roundRect(ctx, view.width / 2 - wide / 2, y - 20, wide, 40, 5, INK);
     roundRect(ctx, view.width / 2 - wide / 2 + 3, y - 17, wide - 6, 34, 3, CREAM);
-    text(ctx, message, view.width / 2, y + 1, Math.min(16, (wide - 24) / (message.length * 0.6)), INK);
+    text(ctx, message, view.width / 2, y + 1, 16, INK, 'center', wide - 24);
     ctx.restore();
   }
 }

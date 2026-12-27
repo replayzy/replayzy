@@ -11,6 +11,7 @@ import { shareLink } from '@/platform/share';
 import { Avatar } from '@/components/Avatar';
 import type { LevelSet } from '../types';
 import { levelFor } from './levelFor';
+import { localPath } from '@/i18n/lang';
 
 interface Props {
   game: GameEntry;
@@ -118,7 +119,7 @@ function Invite({ game, code }: { game: GameEntry; code: string }) {
     if (qr) return setQr('');
     const { default: create } = await import('qrcode-generator');
     const image = create(0, 'M');
-    image.addData(new URL(path, window.location.origin).href);
+    image.addData(new URL(localPath(path), window.location.origin).href);
     image.make();
     const size = image.getModuleCount();
     let d = '';

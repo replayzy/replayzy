@@ -387,7 +387,7 @@ export class ConstelarioScene extends BaseScene {
       ctx.globalAlpha = k;
       const w = Math.min(380, view.width - 40);
       roundRect(ctx, view.width / 2 - w / 2, view.height - view.bottom - 74, w, 58, 29, INK);
-      text(ctx, level.name, view.width / 2, view.height - view.bottom - 44, Math.min(32, w / (level.name.length * 0.58)), GOLD);
+      text(ctx, level.name, view.width / 2, view.height - view.bottom - 44, 32, GOLD, 'center', w);
       ctx.restore();
       return;
     }
@@ -403,7 +403,7 @@ export class ConstelarioScene extends BaseScene {
     const w = Math.min(view.width - 24, line.length * 9.6 + 34);
     const y = this.button(0).y - 48 + Math.sin(time * 3) * 2;
     roundRect(ctx, view.width / 2 - w / 2, y - 17, w, 34, 17, GOLD);
-    text(ctx, line, view.width / 2, y + 1, Math.min(18, (w - 24) / (line.length * 0.5)), INK);
+    text(ctx, line, view.width / 2, y + 1, 18, INK, 'center', w - 24);
   }
 
   /** Cada regla se cuenta en la lámina que la estrena. */

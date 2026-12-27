@@ -3,18 +3,19 @@
  * un HTML por página, sitemap.xml, robots.txt, imágenes Open Graph y la
  * página de respaldo `app.html` para las rutas que no tienen regla propia en `render.yaml`.
  */
-import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import sharp from 'sharp';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const dist = join(root, 'dist');
-const { gameFolders, gameManifest, registryProblems, renderPage, SITE_URL, staticRoutes } = await import(
-  pathToFileURL(join(root, '.prerender/entry-prerender.js')).href
-);
+const load = (lang) => import(pathToFileURL(join(root, '.prerender', lang, 'entry-prerender.js')).href);
+/** Cada idioma se compila por separado; todo acaba junto en `dist/`, el español dentro de `/es`. */
+const languages = await Promise.all([['en', dist], ['es', join(root, '.prerender/dist-es')]].map(async ([lang, folder]) => ({ ...(await load(lang)), folder })));
+const [{ gameFolders, SITE_URL }] = languages;
 
-if (registryProblems.length > 0) {
+if (languages.some(({ registryProblems }) => registryProblems.length > 0)) {
   console.error('El registro de juegos tiene errores: se cancela el build.');
   process.exit(1);
 }
@@ -28,28 +29,38 @@ const write = async (file, content) => {
   await writeFile(target, content);
 };
 
-const template = await readFile(join(dist, 'index.html'), 'utf8');
 const HEAD = /<!--head-->[\s\S]*<!--\/head-->/;
 const ROOT = '<div id="root"></div>';
-if (!HEAD.test(template) || !template.includes(ROOT)) throw new Error('index.html ha perdido sus marcas de prerender');
+let pages = 0;
+for (const { BASE, folder, gameManifest, localPath, renderPage, staticRoutes } of languages) {
+  const template = await readFile(join(folder, 'index.html'), 'utf8');
+  if (!HEAD.test(template) || !template.includes(ROOT)) throw new Error('index.html ha perdido sus marcas de prerender');
+  if (folder !== dist) await cp(join(folder, 'assets'), join(dist, 'assets'), { recursive: true });
 
-// Respaldo sin contenido: el navegador pinta la ruta y decide si existe.
-const fallback = template.replace(HEAD, () => '<title>Replayzy</title>');
-await write(cloudflare ? '404.html' : 'app.html', fallback);
+  // Respaldo sin contenido: el navegador pinta la ruta y decide si existe.
+  const fallback = template.replace(HEAD, () => '<title>Replayzy</title>');
+  await write(`${BASE}/${cloudflare ? '404.html' : 'app.html'}`, fallback);
 
-const routes = staticRoutes();
-for (const { path } of routes) {
-  const { head, body } = renderPage(path);
-  const html = template
-    .replace(HEAD, () => head)
-    .replace(ROOT, () => `<div id="root" data-route="${path}">${body}</div>`);
-  await write(path === '/' ? 'index.html' : `${path.slice(1)}${cloudflare ? '.html' : '/index.html'}`, html);
+  for (const { path } of staticRoutes()) {
+    const { head, body } = renderPage(path);
+    const route = localPath(path);
+    const html = template
+      .replace(HEAD, () => head)
+      .replace(ROOT, () => `<div id="root" data-route="${route}">${body}</div>`);
+    await write(route === '/' ? 'index.html' : `${route.slice(1)}${cloudflare ? '.html' : '/index.html'}`, html);
+    pages++;
+  }
+  for (const { slug } of gameFolders) await write(`${BASE}/apps/${slug}/manifest.webmanifest`, JSON.stringify(gameManifest(slug)));
 }
+const { BASE: ES } = languages[1];
+const manifest = JSON.parse(await readFile(join(dist, 'manifest.webmanifest'), 'utf8'));
+await write(`${ES}/manifest.webmanifest`, JSON.stringify({ ...manifest, description: 'Juegos originales y gratis para jugar al instante en el navegador.', lang: 'es', start_url: ES }));
 
-const urls = routes
+const urls = languages.flatMap(({ absolute, staticRoutes }) => staticRoutes()
   .filter((route) => route.sitemap)
-  .map(({ path, lastmod }) => `  <url><loc>${SITE_URL}${path}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}</url>`);
-await write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`);
+  .map(({ path, lastmod }) => `  <url><loc>${absolute(path)}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}${
+    ['en', 'es'].map((lang) => `<xhtml:link rel="alternate" hreflang="${lang}" href="${absolute(path, lang)}"/>`).join('')}</url>`));
+await write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join('\n')}\n</urlset>\n`);
 await write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}/sitemap.xml\n`);
 
 if (cloudflare) {
@@ -73,8 +84,7 @@ await Promise.all(gameFolders.map(async ({ slug, path }) => {
   const square = await sharp(join(folder, cover), { density: 144 }).resize({ width: 1280, height: 720, fit: 'cover' })
     .extract({ left: Math.min(ICON.left, 1280 - ICON.size), top: ICON.top, width: ICON.size, height: ICON.size }).png().toBuffer();
   for (const size of [180, 192, 512]) await write(`apps/${slug}/icon-${size}.png`, await sharp(square).resize(size).png({ palette: true }).toBuffer());
-  await write(`apps/${slug}/manifest.webmanifest`, JSON.stringify(gameManifest(slug)));
 }));
 
 await rm(join(root, '.prerender'), { recursive: true, force: true });
-console.log(`Prerender: ${routes.length} páginas, ${gameFolders.length} imágenes sociales, sitio ${SITE_URL}`);
+console.log(`Prerender: ${pages} páginas, ${gameFolders.length} imágenes sociales, sitio ${SITE_URL}`);

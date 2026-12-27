@@ -325,7 +325,7 @@ export class EcoEstanqueScene extends BaseScene {
       const span = Math.min(view.width - 16, value.length * 10 + 40);
       roundRect(ctx, view.width / 2 - span / 2, y - 19, span, 38, 19, INK);
       roundRect(ctx, view.width / 2 - span / 2 + 3, y - 16, span - 6, 32, 16, back);
-      text(ctx, value, view.width / 2, y + 1, Math.min(18, (span - 26) / (value.length * 0.54)), INK);
+      text(ctx, value, view.width / 2, y + 1, 18, INK, 'center', span - 26);
     };
     const top = view.top + (this.api.party ? 58 : 26);
     if (choir.phase !== 'over' && choir.phase !== 'snack') pill(choir.phase === 'swap' ? '¡Se cambian de sitio!' : RULE[choir.twist], top, choir.phase === 'sing' ? '#d8ff8a' : CREAM);

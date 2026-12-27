@@ -1,5 +1,7 @@
 /// <reference types="vite/client" />
 declare const __SITE_URL__: string;
+/** `npm run dev` y la web principal: `en`. Con `--mode es`: `es`. */
+declare const __LANG__: 'en' | 'es';
 
 interface ImportMetaEnv {
   /** `on` para mostrar cuentas y amigos reales. */

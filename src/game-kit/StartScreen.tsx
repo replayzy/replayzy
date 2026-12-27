@@ -85,7 +85,7 @@ export function StartScreen({ game, session, best, calm, save, bag, live, daily,
               </button>
             )}
             <button type="button" className="kit-daily" title="La misma partida para todo el mundo. Mañana, otra." onClick={onDaily}>
-              <CalendarDays aria-hidden size={20} /> <span>{played === null ? 'Reto del día' : `Hoy: ${played}`}</span>
+              <CalendarDays aria-hidden size={20} /> <span>{played === null ? 'Reto diario' : `Hoy: ${played}`}</span>
               {streak > 1 && <b title={`${streak} días seguidos`}><Flame aria-hidden size={16} />{streak}</b>}
             </button>
             {awards.length > 0 && (

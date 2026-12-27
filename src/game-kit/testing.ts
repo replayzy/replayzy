@@ -3,7 +3,7 @@ import type { GameResult, SceneApi } from './types';
 /** Contexto de dibujo que acepta cualquier llamada: basta para ejecutar `render` en Node. */
 export function fakeContext(): CanvasRenderingContext2D {
   const gradient = { addColorStop: () => {} };
-  return new Proxy({} as Record<string | symbol, unknown>, {
+  return new Proxy({ measureText: () => ({ width: 100 }) } as Record<string | symbol, unknown>, {
     get: (target, key) => target[key] ?? (String(key).startsWith('create') ? () => gradient : () => {}),
     set: (target, key, value) => {
       target[key] = value;

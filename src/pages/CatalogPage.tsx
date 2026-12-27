@@ -6,6 +6,7 @@ import { searchGames } from '@/platform/registry/search';
 import { CategoryBar } from '@/components/CategoryBar';
 import { GameGrid } from '@/components/GameGrid';
 import { NotFoundPage } from './NotFoundPage';
+import { LOCALE } from '@/i18n/lang';
 
 const SORTS = { popular: 'Recomendados', new: 'Novedades', name: 'A–Z' } as const;
 type Sort = keyof typeof SORTS;
@@ -20,6 +21,7 @@ const MOODS = [
   { tag: 'clásico', label: 'Clásicos' },
   { tag: 'animales', label: 'De animales' },
 ];
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 const isSort = (value: string | null): value is Sort => value !== null && Object.hasOwn(SORTS, value);
 
 /** Catálogo completo (`/games`, con búsqueda) y página de cada categoría. */
@@ -37,7 +39,7 @@ export function CatalogPage() {
   const found = searchGames(games, query).filter((game) => !category || game.category === category);
   const sorted = [...found];
   // Con búsqueda y sin orden elegido manda la relevancia.
-  if (sort === 'name') sorted.sort((a, b) => a.title.localeCompare(b.title, 'es'));
+  if (sort === 'name') sorted.sort((a, b) => a.title.localeCompare(b.title, LOCALE));
   else if (sort === 'popular' && !query) sorted.sort((a, b) => b.popularity - a.popularity);
   else if (sort === 'new') sorted.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
 
@@ -47,7 +49,7 @@ export function CatalogPage() {
     else next.delete(key);
     setParams(next, { replace: true });
   };
-  const title = category ? `Juegos de ${CATEGORIES[category].name.toLowerCase()}` : query ? MOODS.find((mood) => mood.tag === query)?.label ?? `Resultados para «${query}»` : 'Todos los juegos';
+  const title = category ? capital(`Juegos de ${CATEGORIES[category].name.toLowerCase()}`) : query ? MOODS.find((mood) => mood.tag === query)?.label ?? `Resultados para «${query}»` : 'Todos los juegos';
 
   return (
     <div className="page">

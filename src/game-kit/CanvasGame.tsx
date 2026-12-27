@@ -219,7 +219,19 @@ function CanvasGame({ config, game, session }: GameProps & { config: CanvasGameC
   // Detrás del menú hay una escena viva con el aspecto elegido.
   const backdrop = phase === 'menu' && config.showcase ? (preview ?? skin) : null;
   const speed = calm && backdrop === null ? CALM_SPEED : 1;
-  useCanvasLoop({ config, canvasRef, stageRef, sceneRef, view, drawKey: current, running, backdrop, reducedMotion: session.reducedMotion, speed, clock, onFrame });
+  // Solo crece: si cambiara con cada cifra, el tablero daría saltos.
+  const hudExtra = useRef(0);
+  const [hudRef] = useState(() => (list: HTMLElement | null) => {
+    if (!list || typeof ResizeObserver === 'undefined') return;
+    hudExtra.current = 0;
+    const observer = new ResizeObserver(() => {
+      const first = list.firstElementChild as HTMLElement | null;
+      if (first) hudExtra.current = Math.max(hudExtra.current, list.offsetHeight - first.offsetHeight);
+    });
+    observer.observe(list);
+    return () => observer.disconnect();
+  });
+  useCanvasLoop({ config, canvasRef, stageRef, sceneRef, view, drawKey: current, running, backdrop, reducedMotion: session.reducedMotion, speed, hudExtra, clock, onFrame });
   const { set: setAction, isHeld } = useActions({ keys: config.keys, sceneRef, running, still: phase !== 'menu', onPause: pause });
 
   useEffect(() => {
@@ -252,7 +264,7 @@ function CanvasGame({ config, game, session }: GameProps & { config: CanvasGameC
       <canvas ref={canvasRef} className="kit-canvas" aria-label={`Partida de ${game.title}`} role="img" />
       {(phase === 'playing' || phase === 'paused' || phase === 'over' || inRound) && (
         <div className="kit-hud">
-          <dl>
+          <dl ref={hudRef}>
             {hud.map((item) => (
               <div key={item.label} data-hot={item.hot || undefined}><dt>{item.label}</dt><dd>{item.value}</dd></div>
             ))}

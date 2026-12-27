@@ -1,8 +1,8 @@
 {
   "name": "Replayzy",
   "short_name": "Replayzy",
-  "description": "Juegos originales y gratis para jugar al instante en el navegador.",
-  "lang": "es",
+  "description": "Original, free games to play instantly in your browser.",
+  "lang": "en",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#17182c",

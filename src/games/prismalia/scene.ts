@@ -351,7 +351,7 @@ export class PrismaliaScene extends BaseScene {
     ctx.globalAlpha = clamp((this.note.t > 0 ? this.note.t : 6 - time) * 4, 0, 1);
     roundRect(ctx, view.width / 2 - wide / 2, y - 20, wide, 40, 6, GOLD);
     roundRect(ctx, view.width / 2 - wide / 2 + 3, y - 17, wide - 6, 34, 4, INK);
-    text(ctx, message, view.width / 2, y + 1, Math.min(16, (wide - 24) / (message.length * 0.6)), '#ffe9b0');
+    text(ctx, message, view.width / 2, y + 1, 16, '#ffe9b0', 'center', wide - 24);
     ctx.restore();
   }
 }

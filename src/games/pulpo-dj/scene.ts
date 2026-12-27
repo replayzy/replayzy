@@ -321,6 +321,6 @@ export class PulpoDjScene extends BaseScene {
     const ty = y + 38;
     roundRect(ctx, view.width / 2 - span / 2, ty - 18, span, 36, 18, DEEP);
     roundRect(ctx, view.width / 2 - span / 2 + 3, ty - 15, span - 6, 30, 15, CREAM);
-    text(ctx, tip, view.width / 2, ty + 1, Math.min(17, (span - 26) / (tip.length * 0.5)), DEEP);
+    text(ctx, tip, view.width / 2, ty + 1, 17, DEEP, 'center', span - 26);
   }
 }

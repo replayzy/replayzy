@@ -22,11 +22,17 @@ npm run dev
 | Comando | Qué hace |
 | --- | --- |
 | `npm run dev` | Desarrollo en `localhost:5173`. Muestra también los juegos en `draft`. |
+| `npm run dev:es` | Lo mismo, en español. |
+| `npm run missing-english` | Textos que aún no tienen inglés. |
 | `npm run check` | Lint, tests y build. Pásalo antes de subir cambios. |
 | `npm run build` | Genera `dist/`. |
 | `npm run dev:api` | Arranca la API en local, con usuarios de prueba y sin Google. |
 | `npm run preview` | Sirve `dist/` en `localhost:4173` con las mismas reglas que Render. |
 | `npm run new-game -- "Nombre" categoria` | Crea un juego nuevo que ya funciona. |
+
+## Idiomas
+
+Inglés en `/` y español en `/es`. El código está en español; al compilar en inglés, `scripts/i18n.mjs` cambia cada texto por el de `src/i18n/en.json` o `src/games/<slug>/en.json`. El botón de idioma guarda la elección en el navegador.
 
 ## Qué funciona
 

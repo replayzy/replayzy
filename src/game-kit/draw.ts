@@ -25,9 +25,12 @@ export const setCanvasFont = (family: string) => {
 
 export function text(
   ctx: CanvasRenderingContext2D, value: string, x: number, y: number, size: number, fill: string,
-  align: CanvasTextAlign = 'center',
+  align: CanvasTextAlign = 'center', max = Infinity,
 ) {
   ctx.font = `${size}px ${font}, system-ui, sans-serif`;
+  // Encoge hasta caber: las palabras no miden lo mismo en cada idioma ni en cada letra.
+  const wide = max < Infinity ? ctx.measureText(value).width : 0;
+  if (wide > max) ctx.font = `${size * (Math.max(max, 1) / wide)}px ${font}, system-ui, sans-serif`;
   ctx.textAlign = align;
   ctx.textBaseline = 'middle';
   ctx.fillStyle = fill;

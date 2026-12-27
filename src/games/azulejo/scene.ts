@@ -361,7 +361,7 @@ export class AzulejoScene extends BaseScene {
     ctx.scale(k, k);
     roundRect(ctx, -w / 2, -h / 2, w, h, 8, INK);
     roundRect(ctx, -w / 2 + 4, -h / 2 + 4, w - 8, h - 8, 5, '#fdf8ec');
-    text(ctx, title, 0, small ? -12 : 1, Math.min(30, (w - 40) / (title.length * 0.53)), INK);
+    text(ctx, title, 0, small ? -12 : 1, 30, INK, 'center', w - 40);
     if (small) text(ctx, small, 0, 20, 18, '#a8402a');
     ctx.restore();
   }

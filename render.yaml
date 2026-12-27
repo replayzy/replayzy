@@ -209,6 +209,13 @@ services:
         destination: /categories/accion/index.html
       # Siempre las últimas. Cualquier otra dirección la resuelve React Router.
       # Render conserva las reglas que se borran de aquí: para anular una, cambia su destino.
+      # Versión en español: en esta copia la pinta el navegador.
+      - type: rewrite
+        source: /es
+        destination: /es/app.html
+      - type: rewrite
+        source: /es/*
+        destination: /es/app.html
       - type: rewrite
         source: /games/:slug
         destination: /app.html

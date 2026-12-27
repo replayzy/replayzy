@@ -1,4 +1,4 @@
-"""Nombre de cada juego como logotipo: `src/games/<slug>/logo.svg`.
+"""Nombre de cada juego como logotipo: `src/games/<slug>/logo.svg` y, en inglés, `logo.en.svg`.
 
     npm i --prefix /tmp/fonts @fontsource/anton …   (las letras de FONTS)
     python art/letras.py [slug …]
@@ -6,6 +6,7 @@
 Una letra seria por mundo, dos o tres renglones cuadrados al mismo ancho, palabras de enlace pequeñas entre filetes,
 color hueso y un único acento. Todo va en trazados: la web no carga ninguna letra más.
 """
+import os
 import sys
 from io import BytesIO
 from pathlib import Path
@@ -18,7 +19,7 @@ from fontTools.pens.transformPen import TransformPen
 from fontTools.ttLib import TTFont
 
 ROOT = Path(__file__).resolve().parent.parent
-FONTS = Path('/tmp/fonts/node_modules/@fontsource')
+FONTS = Path(os.environ.get('FONTS', '/tmp/fonts')) / 'node_modules/@fontsource'
 BONE = '#f7f2e8'
 WIDTH = 600
 
@@ -76,6 +77,57 @@ LOGOS = {
     'volcan': ('squada-one', 400, '#ff6a36', ['Volcán'], {}),
 }
 
+# Los que cambian de nombre en inglés.
+ENGLISH = {
+    'alquimia': ['Alchemy'],
+    'alunizaje': ['Moon', '*Landing'],
+    'autopista-84': ['Highway', '*84'],
+    'azulejo': ['Lisbon', '*Tiles'],
+    'bajada-blanca': ['White', '*Descent'],
+    'botarin': ['Bounceling'],
+    'buuu': ['Boo!'],
+    'buzon-express': ['Mailbox', '*Express'],
+    'cabeza-abajo': ['Upside', '*Down'],
+    'canoa-brava': ['Wild', '*Canoe'],
+    'carrito-loco': ['Crazy', '*Cart'],
+    'castillo-de-arena': ['Sand', '*Castle'],
+    'chapas': ['Bottle', '*Caps'],
+    'constelario': ['Constellary'],
+    'corta-rollo': ['Slice', '~and', '*Roll'],
+    'cruza-pato': ['Cross,', '*Duck!'],
+    'cuatro-lunas': ['Four', '*Moons'],
+    'duelo-al-sol': ['High Noon', '*Pies'],
+    'eco-estanque': ['Echo', '*Pond'],
+    'fabrica-de-chicles': ['Gum', '*Factory'],
+    'gallina-bala': ['Cannon', '*Chicken'],
+    'gato-blanco-gato-negro': ['White Cat', '*Black Cat'],
+    'gato-de-azotea': ['Rooftop', '*Cat'],
+    'goma-quemada': ['Burnt', '*Rubber'],
+    'gotera': ['Drip'],
+    'gran-premio-caracol': ['Snail', '*Grand Prix'],
+    'hondo': ['Deep', '*Down'],
+    'huerto-asediado': ['Garden', '*Siege'],
+    'la-gran-pesca': ['~The big', 'Catch'],
+    'liana': ['Jungle', '*Vine'],
+    'lluvia-de-croquetas': ['Croquette', '*Rain'],
+    'matrioska': ['Matryoshka'],
+    'micelio': ['Mycelium'],
+    'minigolf-marciano': ['Martian', '*Minigolf'],
+    'mudanza': ['Moving', '*Day'],
+    'museo-de-noche': ['Night', '*Museum'],
+    'noche-de-calabazas': ['Pumpkin', '*Night'],
+    'panal': ['Honey', '*Comb'],
+    'paso-doble': ['Two', '*Step'],
+    'patio-de-vecinos': ['Noisy', '*Neighbors'],
+    'pulpo-dj': ['DJ', '*Octopus'],
+    'rompehielos': ['Ice', '*Breaker'],
+    'taqueria': ['Taqueria'],
+    'tesela': ['Tessera'],
+    'torre-pastelera': ['Cake', '*Tower'],
+    'tren-de-la-tarde': ['Evening', '*Train'],
+    'ultima-orbita': ['Last', '*Orbit'],
+    'volcan': ['Volcano'],
+}
 
 
 class Face:
@@ -115,8 +167,9 @@ class Face:
         return out.getCommands()
 
 
-def logo(slug):
+def logo(slug, english=None):
     family, weight, accent, rows, options = LOGOS[slug]
+    rows = english or rows
     face, tall = Face(family, weight, options.get('italic')), options.get('tall', 200)
     cap, track = face.cap(), options.get('track', 0)
     big = [face.line(row.lstrip('*').upper(), track) for row in rows if row[0] != '~']
@@ -158,9 +211,11 @@ def logo(slug):
            f'<defs><filter id="s" x="-10%" y="-20%" width="120%" height="150%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="{shade}" flood-opacity=".85"/>'
            f'<feDropShadow dx="0" dy="4" stdDeviation="10" flood-color="{shade}" flood-opacity=".7"/></filter></defs>'
            f'<g filter="url(#s)">{shape}</g></svg>\n')
-    (ROOT / 'src/games' / slug / 'logo.svg').write_text(svg)
+    (ROOT / 'src/games' / slug / ('logo.en.svg' if english else 'logo.svg')).write_text(svg)
 
 
 if __name__ == '__main__':
     for slug in sys.argv[1:] or LOGOS:
         logo(slug)
+        if slug in ENGLISH:
+            logo(slug, ENGLISH[slug])

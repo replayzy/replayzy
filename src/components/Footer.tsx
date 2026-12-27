@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { activeCategories } from '@/platform/registry/registry';
 import { ACCOUNTS_ENABLED } from '@/platform/account/api';
+import { LangSwitch } from './LangSwitch';
 import { Logo } from './Logo';
 
 export function Footer() {
@@ -9,6 +10,7 @@ export function Footer() {
       <div className="footer__brand">
         <Logo />
         <p>Juegos originales para jugar al momento, solo o con quien quieras.</p>
+        <LangSwitch />
       </div>
       <nav aria-label="Categorías">
         <h2>Categorías</h2>

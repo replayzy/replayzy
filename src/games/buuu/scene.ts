@@ -259,7 +259,7 @@ export class BuuuScene extends BaseScene {
     } else {
       const title = TITLES[(sim.reel - 1) % 6]!;
       text(ctx, `ROLLO ${sim.reel}: ${ROOMS[(sim.reel - 1) % 3]!.name}`, width / 2, y - 36, 19, '#ffe08a');
-      text(ctx, title, width / 2, y + 4, Math.min(42, (w - 50) / (title.length * 0.5)), SILVER);
+      text(ctx, title, width / 2, y + 4, 42, SILVER, 'center', w - 50);
       text(ctx, sim.reel === 1 ? 'Recoge todas las palomitas' : sim.reel < 4 ? 'Hoy hay un fantasma más' : 'Tienen más prisa que nunca', width / 2, y + 42, 18, SILVER);
     }
     ctx.globalAlpha = 1;

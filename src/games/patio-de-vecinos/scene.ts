@@ -351,7 +351,7 @@ export class PatioDeVecinosScene extends BaseScene {
     ctx.globalAlpha = clamp((9 - time) * 3, 0, 1);
     roundRect(ctx, view.width / 2 - wide / 2, y - 20, wide, 40, 20, INK);
     roundRect(ctx, view.width / 2 - wide / 2 + 3, y - 17, wide - 6, 34, 17, CREAM);
-    text(ctx, tip, view.width / 2, y + 1, Math.min(16, (wide - 26) / (tip.length * 0.58)), INK);
+    text(ctx, tip, view.width / 2, y + 1, 16, INK, 'center', wide - 26);
     ctx.restore();
   }
 }
