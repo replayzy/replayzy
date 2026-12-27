@@ -24,17 +24,22 @@ const party = popularGames().filter((game) => !game.versus).slice(0, 10);
 const REFRESH_MS = 45_000;
 
 export function FriendsPage() {
+  const account = useAccount();
+  const [params] = useSearchParams();
+  // Quien ya ha entrado, o llega con una invitación, viene a ver a su gente.
+  const first = ACCOUNTS_ENABLED && (account.status === 'signedIn' || params.has('codigo') || params.has('entrada'));
   return (
     <div className="page">
       <header className="page__header">
         <h1>Juega con amigos</h1>
         <p>A la vez y a distancia, o pasándoos el móvil en el sofá.</p>
       </header>
+      {first && <LiveFriends />}
       <ol className="steps">{STEPS.map((step) => <li key={step.title}><h2>{step.title}</h2><p>{step.text}</p></li>)}</ol>
       <GameRow title="Uno contra uno, en el mismo tablero" games={duels} category />
       <GameRow title="Para un grupo" games={party} more="/games" category />
 
-      {ACCOUNTS_ENABLED && <LiveFriends />}
+      {ACCOUNTS_ENABLED && !first && <LiveFriends />}
       <Section title="¿No coincidís a la misma hora?" lead="Manda un reto: tu marca viaja dentro del enlace y quien lo abra tendrá que superarla.">
         <ChallengeBuilder />
       </Section>

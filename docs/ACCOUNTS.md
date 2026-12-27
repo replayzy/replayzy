@@ -62,9 +62,9 @@ Si cambiáis de dominio, añadid la nueva dirección en el paso 3 y cambiad `SIT
 El servicio `replayzy-api` y la regla `/api/*` ya están en `render.yaml`. Falta:
 
 1. Rellenar los cuatro secretos de `replayzy-api` en Render: dos de Upstash y dos de Google.
-2. Añadir en Cloudflare Pages (proyecto `replayzy` → **Settings → Variables**) las variables `VITE_ACCOUNTS=on` y `VITE_CONTACT_EMAIL`.
+2. Poner `VITE_ACCOUNTS=on` y `VITE_CONTACT_EMAIL` en `.env.production`. Son valores públicos: ahí nunca va un secreto.
 
-Para apagarlo, quita `VITE_ACCOUNTS`: desaparece la lista de amigos y no se borra ningún dato.
+Para apagarlo, quita `VITE_ACCOUNTS` de ese archivo: desaparece la lista de amigos y no se borra ningún dato.
 
 ## Límites del plan gratuito
 
