@@ -10,7 +10,7 @@ Cada juego tiene una mecánica, una época gráfica y una letra que no repite ni
 | Botarín | Dibujar camas elásticas | Cuaderno de cuadros |
 | Prismalia | Espejos y luz | Vidriera art déco |
 | Micelio | Conquista de nodos | Bosque ilustrado |
-| Torre Pastelera | Apilar pisos | Escaparate de pastelería |
+| Torre Pastelera | Apilar pisos y servir pedidos | Pastelería gigante en 3D |
 | Corta Rollo | Cortar al vuelo | Estampa japonesa |
 | Duelo al Sol | Desenfundar a tiempo | Cartel de se busca |
 | Buzón Express | Clasificar cartas | Sellos y sobres de avión |
@@ -37,15 +37,15 @@ Cada juego tiene una mecánica, una época gráfica y una letra que no repite ni
 | Taquería | Cocina y pedidos por días | Puesto callejero en 3D |
 | Gallina Bala | Lanzar lo más lejos posible | Cartel de circo |
 | Minigolf Marciano | Golf por tres planetas | Ciencia ficción de los 50 en 3D |
-| Liana | Balancearse | Selva de papel recortado |
-| Volcán | Pinball | Bar tiki |
+| Liana | Balancearse y salir disparado | Selva en 3D, cuatro parajes |
+| Volcán | Pinball con multibola y erupción | Isla tiki en 3D |
 | Chapas | Fútbol por turnos | Mesa de bar |
 | Alunizaje | Aterrizar con poco combustible | Monitor de fósforo |
 | Gato de Azotea | Correr por tres carriles | Azoteas en 3D, del atardecer a la nieve |
-| Hondo | Submarino en cuevas | Bioluminiscencia |
+| Hondo | Submarino en cuevas | Fondo marino en 3D, cuatro zonas |
 | Cabeza Abajo | Plataformas con gravedad | Mansión torcida en 3D |
 | Tren de la Tarde | El tren que crece | Cartel de ferrocarril |
-| Rompehielos | Pala, bola y bloques | Ártico |
+| Rompehielos | Pala, bola, bloques y jefes | Ártico en 3D |
 | Cruza, Pato | Cruzar calles, vías y ríos | Bloques en 3D y señales de tráfico |
 | Lluvia de Croquetas | Atrapar lo que cae | Tebeo |
 | La Gran Pesca | Bajar esquivando, subir pescando | Tatuaje marinero |

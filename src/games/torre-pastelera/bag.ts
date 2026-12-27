@@ -1,0 +1,40 @@
+import type { BagConfig } from '@/game-kit';
+
+export const BAG: BagConfig = {
+  title: 'El obrador',
+  coin: { name: 'guindas', color: '#ff5d73' },
+  skinNoun: 'Pasteleros',
+  skins: [
+    { id: 'gato', name: 'Nata', hint: 'Gata pastelera con hélice', price: 0, colors: ['#ffffff', '#f7a8bb'] },
+    { id: 'raton', name: 'Queso', hint: 'Cata cada piso', price: 120, colors: ['#a9a4b8', '#ffd36e'] },
+    { id: 'oso', name: 'Bizcocho', hint: 'Se echa la siesta en la masa', price: 260, colors: ['#a8683c', '#f2c27b'] },
+    { id: 'conejo', name: 'Zanahoria', hint: 'Su tarta favorita ya la sabes', price: 450, colors: ['#f4e3d0', '#ff9a4a'] },
+    { id: 'rana', name: 'Pistacho', hint: 'Verde hasta el gorro', price: 700, colors: ['#8fcf5a', '#e8f7c0'] },
+    { id: 'pinguino', name: 'Helado', hint: 'Reparte postres fríos', price: 1000, colors: ['#2b3550', '#ffffff'] },
+    { id: 'zorro', name: 'Canela', hint: 'Nunca dice su receta', price: 1500, colors: ['#e8752f', '#ffffff'] },
+    { id: 'pulpo', name: 'Mora', hint: 'Ocho brazos, ocho mangas', price: 2200, colors: ['#8a5bd0', '#d9b8ff'] },
+    { id: 'robot', name: 'Batidora 9', hint: 'Medidas exactas', price: 3400, colors: ['#b9c6d6', '#4fd8e8'] },
+  ],
+  upgrades: [
+    { id: 'eye', name: 'Buen ojo', hint: 'Clavar un piso es más fácil', prices: [120, 260, 500, 850] },
+    { id: 'cream', name: 'Extra de nata', hint: 'Los clavados devuelven más bizcocho', prices: [100, 220, 420, 750, 1200] },
+    { id: 'spoon', name: 'Red de azúcar', hint: 'Salva el primer piso que se cae', prices: [500, 1300] },
+    { id: 'start', name: 'Molde grande', hint: 'La tarta empieza más ancha', prices: [150, 350, 700] },
+    { id: 'tip', name: 'Propina', hint: 'Cada pedido paga más guindas', prices: [120, 280, 550, 950, 1600] },
+  ],
+  missions: [
+    { id: 'm1', text: 'Apila 30 pisos', stat: 'floors', goal: 30, reward: 30 },
+    { id: 'm2', text: 'Clava 10 pisos', stat: 'perfect', goal: 10, reward: 40 },
+    { id: 'm3', text: 'Entrega un pedido', stat: 'orders', goal: 1, reward: 50, once: true },
+    { id: 'm4', text: 'Clava 4 seguidos', stat: 'streak', goal: 4, reward: 60, once: true },
+    { id: 'm5', text: 'Junta 60 guindas en tartas', stat: 'coins', goal: 60, reward: 60 },
+    { id: 'm6', text: 'Llega a las nubes', stat: 'place', goal: 1, reward: 90, once: true },
+    { id: 'm7', text: 'Entrega 8 pedidos', stat: 'orders', goal: 8, reward: 120 },
+    { id: 'm8', text: 'Clava 7 seguidos', stat: 'streak', goal: 7, reward: 150, once: true },
+    { id: 'm9', text: 'Clava 100 pisos', stat: 'perfect', goal: 100, reward: 200 },
+    { id: 'm10', text: 'Llega al atardecer', stat: 'place', goal: 2, reward: 220, once: true },
+    { id: 'm11', text: 'Apila 500 pisos', stat: 'floors', goal: 500, reward: 300 },
+    { id: 'm12', text: 'Entrega 4 pedidos en una tarta', stat: 'orders', goal: 4, reward: 350, once: true },
+    { id: 'm13', text: 'Llega al espacio', stat: 'place', goal: 3, reward: 500, once: true },
+  ],
+};

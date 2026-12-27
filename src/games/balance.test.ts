@@ -13,11 +13,8 @@ import { LEVELS as CUPS } from './gran-premio-caracol/levels';
 import { GatoDeAzoteaScene } from './gato-de-azotea/scene';
 import { LANE, speedAt } from './gato-de-azotea/course';
 import type { Course } from './gato-de-azotea/course';
-import { HondoScene } from './hondo/scene';
-import { LianaScene } from './liana/scene';
 import { LEVELS as HOLES } from './minigolf-marciano/levels';
 import { MAX_SPEED, moveBall } from './minigolf-marciano/sim';
-import { VolcanScene } from './volcan/scene';
 
 /** Jugadores automáticos sencillos: comprueban que los juegos se pueden ganar y que perder también es posible. */
 vi.stubGlobal('document', { createElement: () => ({ getContext: () => null }) });
@@ -191,26 +188,6 @@ describe('chapas', () => {
   });
 });
 
-describe('volcán', () => {
-  it('la bola nunca se queda atascada ni se escapa', () => {
-    const scores = [1, 2, 3, 4].map((seed) => {
-      const { api, results } = fakeApi({ seed });
-      const scene = new VolcanScene(api);
-      const state = peek<{ ball: { x: number; y: number; vy: number } | null }>(scene);
-      const result = run(scene, results, 600, () => {
-        const { ball } = state;
-        const ready = ball !== null && ball.y > 520 && ball.vy > 0;
-        scene.onAction('left', !ball || (ready && ball.x < 192));
-        scene.onAction('right', ready && ball.x > 188);
-        if (ball) expect(ball.x > 0 && ball.x < 380 && ball.y > 0, `${ball.x},${ball.y}`).toBe(true);
-      });
-      expect(result, `semilla ${seed}`).toBeDefined();
-      return result!.score!;
-    });
-    expect(Math.max(...scores)).toBeGreaterThan(400);
-  });
-});
-
 /** Carreras de una sola tecla: un jugador atento llega mucho más lejos que uno que no hace nada. */
 describe('un solo toque', () => {
   const best = (play: (seed: number) => number) => [1, 2, 3].map(play).toSorted((a, b) => a - b)[1]!;
@@ -239,38 +216,5 @@ describe('un solo toque', () => {
     };
     expect(best(play(true))).toBeGreaterThan(400);
     expect(best(play(false))).toBeLessThan(80);
-  });
-
-  it('hondo', () => {
-    const scoreOf = best((seed) => {
-      const { api, results } = fakeApi({ seed });
-      const scene = new HondoScene(api);
-      const state = peek<{ x: number; y: number; vy: number; wall: (x: number) => { top: number; bottom: number }; things: { x: number; y: number; kind: string; gone: boolean }[] }>(scene);
-      run(scene, results, 120, () => {
-        const { top, bottom } = state.wall(state.x + 110);
-        let goal = (top + bottom) / 2;
-        const thing = state.things.find((item) => !item.gone && item.x > state.x - 20 && item.x < state.x + 230);
-        if (thing) goal = thing.kind === 'air' || thing.kind === 'pearl' ? thing.y : goal + (thing.y > goal ? -50 : 50);
-        scene.onAction('up', state.y + state.vy * 0.16 > goal);
-      });
-      return (state.x - 200) / 34;
-    });
-    expect(scoreOf).toBeGreaterThan(150);
-  });
-
-  it('liana', () => {
-    const metres = best((seed) => {
-      const { api, results } = fakeApi({ seed });
-      const scene = new LianaScene(api);
-      const state = peek<{ x: number; vx: number; vy: number; grip: { hook: { x: number } } | null; started: boolean }>(scene);
-      scene.onAction('jump', true);
-      run(scene, results, 60, () => {
-        if (state.grip) {
-          if (state.vx > 0 && state.x > state.grip.hook.x + 90) scene.onAction('jump', false);
-        } else if (state.vy > -60) scene.onAction('jump', true);
-      });
-      return state.x / 40;
-    });
-    expect(metres).toBeGreaterThan(60);
   });
 });

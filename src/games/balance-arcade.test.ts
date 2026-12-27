@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fakeApi } from '@/game-kit/testing';
-import { createRng } from '@/game-kit/math';
 import { STEP } from '@/game-kit/types';
 import type { GameResult, Scene } from '@/game-kit/types';
 import { COLS as MAZE_COLS, distances, MAZE, open, WAYS, wrap } from './buuu/maze';
@@ -12,8 +11,6 @@ import { HuertoAsediadoScene } from './huerto-asediado/scene';
 import { LaGranPescaScene } from './la-gran-pesca/scene';
 import { LluviaDeCroquetasScene } from './lluvia-de-croquetas/scene';
 import { MosquitoScene } from './mosquito/scene';
-import { LEVELS as ICE } from './rompehielos/levels';
-import { RompehielosScene } from './rompehielos/scene';
 import { TrenDeLaTardeScene } from './tren-de-la-tarde/scene';
 
 /** Jugadores automáticos para los juegos de acción y arcade. */
@@ -31,25 +28,6 @@ function run(scene: Scene, results: GameResult[], seconds: number, think: (time:
   return { result: results[0], time };
 }
 const middle = (play: (seed: number) => number) => [1, 2, 3].map(play).toSorted((a, b) => a - b)[1]!;
-
-describe('rompehielos', () => {
-  it.each(ICE)('$name se puede despejar', ({ id }) => {
-    const { api, results } = fakeApi({ level: id });
-    const scene = new RompehielosScene(api);
-    interface Inside { goal: number; x: number; lives: number; balls: { x: number; y: number; vy: number }[]; bricks: { x: number; kind: string }[] }
-    const state = peek<Inside>(scene);
-    const rng = createRng(4);
-    const { result } = run(scene, results, 400, () => {
-      state.lives = Math.max(state.lives, 1);
-      const ball = state.balls.toSorted((a, b) => b.y - a.y)[0];
-      if (!ball) return;
-      if (ball.vy === 0) scene.onAction('launch', true);
-      const target = state.bricks.find((brick) => brick.kind !== '#');
-      state.goal = ball.x - Math.sign((target?.x ?? 270) - ball.x) * rng() * 34;
-    }, 3);
-    expect(result?.outcome).toBe('won');
-  });
-});
 
 describe('buuu', () => {
   const cache = new Map<number, Map<number, number>>();

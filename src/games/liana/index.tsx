@@ -1,4 +1,6 @@
 import { createCanvasGame } from '@/game-kit';
+import { createStage } from '@/game-kit/three';
+import { BAG } from './bag';
 import { LianaScene } from './scene';
 import './theme.css';
 
@@ -15,5 +17,8 @@ export default createCanvasGame({
     drum: 'x.xx.xx.x.xx.xx.',
   },
   keys: { Space: 'jump', Enter: 'jump', ArrowUp: 'jump' },
+  bag: BAG,
+  stage: createStage,
+  showcase: (api) => new LianaScene(api, true),
   create: (api) => new LianaScene(api),
 });

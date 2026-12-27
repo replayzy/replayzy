@@ -1,4 +1,6 @@
 import { createCanvasGame } from '@/game-kit';
+import { createStage } from '@/game-kit/three';
+import { BAG } from './bag';
 import { HondoScene } from './scene';
 import './theme.css';
 
@@ -15,5 +17,8 @@ export default createCanvasGame({
     drum: 'x.......x...x...',
   },
   keys: { Space: 'up', ArrowUp: 'up', KeyW: 'up', Enter: 'up' },
+  bag: BAG,
+  stage: createStage,
+  showcase: (api) => new HondoScene(api, true),
   create: (api) => new HondoScene(api),
 });

@@ -6,13 +6,14 @@ export default defineGame({
   title: 'Liana',
   tagline: 'Una perezosa con muchísima prisa.',
   description:
-    'Agárrate, balancéate y suelta en el punto justo para volar hasta la siguiente liana. Cuanto mejor llevas el ritmo, más lejos llegas sin tocar el río.',
+    'Balancéate en 3D de liana en liana y suelta en el punto justo para volar sobre el río. Cruza la selva, las ruinas, las cascadas y la noche, sal disparado de barriles, rebota en hipopótamos y junta mangos para ocho trepadores.',
   category: 'fisica',
-  tags: ['balanceo', 'selva', 'un botón', 'ritmo', 'distancia'],
+  tags: ['balanceo', 'selva', 'un botón', '3d', 'distancia'],
   publishedAt: '2026-12-26',
-  popularity: 83,
+  popularity: 93,
   accent: '#f7c46c',
   world: { paper: '#123f38', ink: '#fbe9bf', primary: '#f7c46c', onPrimary: '#0c2a27' },
+  flagship: true,
   status: 'published',
   fullscreen: true,
   mobile: { supported: true, orientation: 'any' },
@@ -20,6 +21,7 @@ export default defineGame({
     'Mantén para agarrarte a la liana.',
     'Suelta cuando subas hacia delante.',
     'Vuelve a mantener para coger la siguiente.',
+    'En un barril, toca para salir disparado.',
   ],
   controls: {
     desktop: [{ input: 'Espacio o clic (mantener)', action: 'Agarrarse' }, { input: 'Soltar', action: 'Saltar' }],
@@ -27,7 +29,7 @@ export default defineGame({
   },
   score: { label: 'Puntos', order: 'desc', format: 'points' },
   awards: {
-    score: [[50, 'Perezosa despierta'], [150, 'Reina de la selva'], [400, 'Sin tocar el agua']],
+    score: [[80, 'Perezosa despierta'], [300, 'Reina de la selva'], [800, 'Sin tocar el agua']],
     party: 'Mono de feria', daily: 'Siesta aplazada',
   },
 });

@@ -1,318 +1,240 @@
-import { at, BaseScene, circle, clamp, damp, ellipse, line, paint, poly, roundRect } from '@/game-kit';
+import { BaseScene, clamp, damp, roundRect, text } from '@/game-kit';
 import type { PointerInput, SceneApi, View } from '@/game-kit';
+import { Sparks } from '@/game-kit/three';
+import { BRICK, FIELD, Ice, PADDLE_Y } from './ice';
+import type { Gift, IceEvent } from './ice';
 import { LEVELS } from './levels';
+import { Arctic, SEAS, Ship } from './models';
 
-const NAVY = '#0c2d4f';
-const ICE = '#d9f4ff';
-const RED = '#ff4b4b';
-const YELLOW = '#ffc72c';
-/** Campo en unidades propias. */
-const FIELD = { width: 540, height: 640 } as const;
-const COLS = 9;
-const BRICK = { w: FIELD.width / COLS, h: 34 } as const;
-const TOP = 60;
-const PADDLE_Y = 585;
-const R = 10;
-const LIVES = 3;
+const K = 1 / 40;
+const X = (x: number) => (x - FIELD.width / 2) * K;
+const Z = (y: number) => (y - FIELD.height / 2) * K;
+const NAMES: Record<Gift, string> = { wide: '¡Barco grande!', multi: '¡Tres bolas!', hot: '¡Bola de fuego!', cannon: '¡Cañones!', net: '¡Red salvavidas!', fish: '' };
+const TINT: Record<Gift, string> = { wide: '#3fc05a', multi: '#a86aff', hot: '#ff5a2e', cannon: '#33415a', net: '#ffc72c', fish: '#ffffff' };
+const ICE_COLOR: Record<string, string> = { '1': '#eefaff', '2': '#8fdcff', '3': '#4a9fe8' };
 
-interface Brick { x: number; y: number; kind: string; hp: number; hit: number }
-interface Ball { x: number; y: number; vx: number; vy: number; hot: number }
-type Gift = 'wide' | 'multi' | 'hot';
-const GIFTS: readonly Gift[] = ['wide', 'multi', 'hot'];
-
-/** El barco es la pala; la bola, un proyectil que rompe el hielo. */
+/** El barco es la pala; la bola abre paso por el hielo. */
 export class RompehielosScene extends BaseScene {
-  private readonly level;
-  private bricks: Brick[];
-  private balls: Ball[] = [];
-  private gifts: { x: number; y: number; kind: Gift }[] = [];
-  private x = FIELD.width / 2;
-  private goal: number | null = null;
-  private lives = LIVES;
-  private wide = 0;
-  private combo = 0;
+  readonly ice: Ice;
+  readonly world: Arctic;
+  private readonly sea: number;
+  private readonly ship: Ship;
+  private readonly sparks;
+  private readonly show: boolean;
   private tilt = 0;
+  private push = 0;
+  private cheer = 0;
+  private readonly tail: { x: number; y: number; t: number; hot: boolean }[] = [];
 
-  constructor(api: SceneApi) {
+  constructor(api: SceneApi, show = false) {
     super(api);
-    this.level = LEVELS.find((item) => item.id === api.level) ?? LEVELS[0];
-    this.bricks = this.level.map.flatMap((row, r) => [...row].flatMap((kind, c) => (kind === '.' ? [] : [{ x: c * BRICK.w, y: TOP + r * BRICK.h, kind, hp: kind === '2' ? 2 : kind === '3' ? 3 : 1, hit: 0 }])));
-    this.dock();
+    this.show = show;
+    const at = Math.max(0, LEVELS.findIndex((item) => item.id === api.level));
+    this.sea = Math.floor(at / 4);
+    this.ice = new Ice(api.level, api.seed, Object.fromEntries(['hull', 'spare', 'gifts', 'power', 'magnet'].map((id) => [id, api.upgrade(id)])));
+    this.world = new Arctic(this.sea);
+    this.sparks = new Sparks(this.world.scene, { max: 260 });
+    this.ship = new Ship(api.skin);
+    this.world.scene.add(this.ship.group);
   }
 
-  private dock() {
-    this.balls = [{ x: this.x, y: PADDLE_Y - 24, vx: 0, vy: 0, hot: 0 }];
-  }
-
-  private fit() {
-    const { width, height, top, bottom } = this.api.view;
-    const scale = Math.min((width - 12) / FIELD.width, (height - top - bottom - 6) / FIELD.height);
-    return { scale, left: (width - FIELD.width * scale) / 2, top: top + (height - top - bottom - FIELD.height * scale) / 2 };
-  }
-
-  private half() {
-    return this.wide > 0 ? 82 : 54;
-  }
-
-  protected pointer({ type, x, touch }: PointerInput) {
-    const { scale, left } = this.fit();
-    if (type !== 'cancel') this.goal = (x - left) / scale;
-    if (touch ? type === 'up' : type === 'down') this.launch();
+  protected pointer({ type, x, y, touch }: PointerInput) {
+    if (type !== 'cancel') this.ice.goal = (this.world.floorAt(this.api.view, x, Math.max(y, this.api.view.height * 0.5), 0)?.x ?? 0) / K + FIELD.width / 2;
+    if (touch ? type === 'up' : type === 'down') this.ice.launch();
   }
 
   protected action(action: string, down: boolean) {
     if (!down) return;
-    if (action === 'left' || action === 'right') this.goal = null;
-    else this.launch();
-  }
-
-  private launch() {
-    const ball = this.balls[0];
-    if (!ball || ball.vy !== 0) return;
-    const angle = (this.rng() - 0.5) * 0.7;
-    ball.vx = Math.sin(angle) * this.level.speed;
-    ball.vy = -Math.cos(angle) * this.level.speed;
-    this.api.play('boost', 1.2);
+    if (action === 'left' || action === 'right') this.ice.goal = null;
+    else this.ice.launch();
   }
 
   protected step(dt: number) {
-    const before = this.x;
-    const move = Number(this.api.isHeld('right')) - Number(this.api.isHeld('left'));
-    if (move) this.x += move * 620 * dt;
-    else if (this.goal !== null) this.x += clamp(this.goal - this.x, -1500 * dt, 1500 * dt);
-    const half = this.half();
-    this.x = clamp(this.x, half, FIELD.width - half);
-    this.tilt = damp(this.tilt, clamp((this.x - before) / dt / 2600, -0.12, 0.12), 8, dt);
-    this.wide = Math.max(0, this.wide - dt);
-    for (const ball of this.balls) {
-      if (ball.vy === 0) {
-        ball.x = this.x;
-        continue;
-      }
-      ball.hot = Math.max(0, ball.hot - dt);
-      // A trocitos: así nunca atraviesa un bloque.
-      for (let i = 0; i < 3; i++) this.roll(ball, dt / 3);
+    const { ice } = this;
+    const before = ice.x;
+    if (this.show) {
+      // En la portada se juega sola.
+      if (ice.docked) ice.launch();
+      const low = ice.balls.reduce((a, b) => (b.y > a.y ? b : a));
+      ice.goal = low.x + Math.sin(this.time * 1.7) * 30;
     }
-    this.balls = this.balls.filter((ball) => ball.y < FIELD.height + 30);
-    for (const gift of this.gifts) {
-      gift.y += 150 * dt;
-      if (Math.abs(gift.y - PADDLE_Y) < 20 && Math.abs(gift.x - this.x) < half + 14) {
-        gift.y = 9999;
-        this.open(gift.kind);
-      }
-    }
-    this.gifts = this.gifts.filter((gift) => gift.y < FIELD.height + 30);
-    if (!this.bricks.some((brick) => brick.kind !== '#')) this.win();
-    else if (this.balls.length === 0) this.lose();
+    ice.step(dt, Number(this.api.isHeld('right')) - Number(this.api.isHeld('left')));
+    this.tilt = damp(this.tilt, clamp((ice.x - before) / dt / 1500, -0.3, 0.3), 8, dt);
+    this.score = ice.score;
+    for (const event of ice.events.splice(0)) this.react(event);
   }
 
-  private open(kind: Gift) {
-    this.api.play('coin');
-    this.popups.add(this.x, PADDLE_Y - 40, { wide: '¡Barco grande!', multi: '¡Tres bolas!', hot: '¡Bola de fuego!' }[kind], '#fff', 26);
-    if (kind === 'wide') this.wide = 14;
-    else if (kind === 'hot') for (const ball of this.balls) ball.hot = 7;
-    else {
-      const source = this.balls.find((ball) => ball.vy !== 0);
-      if (!source) return;
-      const speed = Math.hypot(source.vx, source.vy);
-      for (const a of [-0.5, 0.5]) this.balls.push({ ...source, vx: Math.sin(a) * speed, vy: -Math.cos(a) * speed });
-    }
+  private react({ type, x, y, gift, combo = 0 }: IceEvent) {
+    const { api, sparks } = this;
+    const [wx, wz] = [X(x), Z(y)];
+    const burst = (count: number, color: string[], speed = 4, up = 3, size = 0.18) => sparks.burst(wx, 0.6, wz, { count, color, speed, size, up });
+    const pop = (message: string, color = '#fff', size = 24) => {
+      const spot = this.world.project(api.view, wx, 1.4, wz);
+      this.popups.add(clamp(spot.x, 90, api.view.width - 90), spot.y, message, color, size);
+    };
+    if (type === 'wall') api.play('tap', 1.4);
+    else if (type === 'paddle') { api.play('bounce'); this.push = 1; burst(5, ['#fff'], 2, 2, 0.12); }
+    else if (type === 'net') { api.play('bounce', 0.8); burst(8, ['#ffc72c', '#fff']); }
+    else if (type === 'rock') api.play('hit', 1.6);
+    else if (type === 'crack') { api.play('catch', 0.7); burst(5, ['#d9f4ff'], 3, 2, 0.13); }
+    else if (type === 'break') {
+      api.play('catch', 0.85 + Math.min(combo, 12) * 0.06);
+      burst(12, ['#d9f4ff', '#8fd6f5', '#fff'], 4, 4, 0.22);
+      if (combo >= 5 && combo % 5 === 0) { pop(`¡Cadena x${combo}!`, '#ffd23f', 28); this.cheer = 1; }
+    } else if (type === 'blast') { this.shake.add(12); api.play('boost', 0.6); burst(30, ['#ff4b4b', '#ffc72c', '#fff'], 7, 6, 0.26); this.cheer = 1; }
+    else if (type === 'gift') { api.play('win', 1.4); pop(NAMES[gift!], '#fff', 28); }
+    else if (type === 'fish') api.play('coin', 1 + (this.ice.counts.fish % 6) * 0.06);
+    else if (type === 'shot') api.play('tap', 0.7);
+    else if (type === 'throw') api.play('jump', 0.6);
+    else if (type === 'frozen') { api.play('hit', 1.2); pop('¡Brrr!', '#bff0ff', 30); burst(16, ['#fff', '#bff0ff']); }
+    else if (type === 'boss') { api.play('hit', 1.3); burst(8, ['#eaf7ff', '#fff'], 4, 4); }
+    else if (type === 'launch') api.play('boost', 1.2);
+    else if (type === 'fall') { api.play('hit', 0.7); this.shake.add(10); burst(20, ['#fff', '#8fd6f5'], 3, 7); }
+    else this.finale(type === 'won');
   }
 
-  private roll(ball: Ball, dt: number) {
-    ball.x += ball.vx * dt;
-    ball.y += ball.vy * dt;
-    if (ball.x < R || ball.x > FIELD.width - R) {
-      ball.x = clamp(ball.x, R, FIELD.width - R);
-      ball.vx *= -1;
-      this.api.play('tap', 1.4);
-    }
-    if (ball.y < R) {
-      ball.y = R;
-      ball.vy = Math.abs(ball.vy);
-      this.api.play('tap', 1.4);
-    }
-    const half = this.half();
-    if (ball.vy > 0 && ball.y > PADDLE_Y - 20 && ball.y < PADDLE_Y + 6 && Math.abs(ball.x - this.x) < half + R) {
-      // El rebote depende de dónde pega: el jugador apunta.
-      const speed = Math.min(this.level.speed * 1.45, Math.hypot(ball.vx, ball.vy) * 1.012);
-      const angle = clamp((ball.x - this.x) / half, -1, 1) * 1.05;
-      ball.vx = Math.sin(angle) * speed;
-      ball.vy = -Math.cos(angle) * speed;
-      ball.y = PADDLE_Y - 21;
-      this.combo = 0;
-      this.api.play('bounce');
-    }
-    for (const brick of this.bricks) {
-      const [px, py] = [clamp(ball.x, brick.x + 2, brick.x + BRICK.w - 2), clamp(ball.y, brick.y + 2, brick.y + BRICK.h - 2)];
-      const [dx, dy] = [ball.x - px, ball.y - py];
-      if (dx * dx + dy * dy > R * R) continue;
-      const solid = brick.kind === '#' || ball.hot <= 0;
-      if (solid) {
-        if (Math.abs(dx) > Math.abs(dy)) {
-          ball.vx = Math.abs(ball.vx) * Math.sign(dx);
-          ball.x = px + Math.sign(dx) * R;
-        } else {
-          ball.vy = Math.abs(ball.vy) * (Math.sign(dy) || -Math.sign(ball.vy));
-          ball.y = py + (Math.sign(dy) || 1) * R;
-        }
-        // Nunca horizontal del todo: evitaría que volviera a bajar.
-        if (Math.abs(ball.vy) < 70) ball.vy = 70 * (Math.sign(ball.vy) || 1);
-      }
-      this.strike(brick, ball.hot > 0 ? 3 : 1);
-      if (solid) break;
-    }
-  }
-
-  private strike(brick: Brick, power: number) {
-    brick.hit = 1;
-    if (brick.kind === '#') {
-      this.api.play('hit', 1.6);
-      return;
-    }
-    if (brick.hp <= 0) return;
-    brick.hp -= power;
-    this.api.play('catch', 0.8 + Math.min(this.combo, 10) * 0.06);
-    if (brick.hp > 0) return;
-    this.combo += 1;
-    const [x, y] = [brick.x + BRICK.w / 2, brick.y + BRICK.h / 2];
-    this.score += 10 * Math.min(this.combo, 8);
-    this.bricks = this.bricks.filter((item) => item !== brick);
-    this.particles.burst(x, y, { count: 12, color: [ICE, '#8fd6f5', '#fff'], speed: 220, size: 8 });
-    if (brick.kind === 'o') {
-      this.gifts.push({ x, y, kind: GIFTS[Math.floor(this.rng() * GIFTS.length)]! });
-    } else if (brick.kind === '*') {
-      this.shake.add(12);
-      this.api.play('boost', 0.6);
-      this.particles.burst(x, y, { count: 24, color: [RED, YELLOW, '#fff'], speed: 320, size: 9 });
-      for (const other of this.bricks) if (Math.abs(other.x - brick.x) <= BRICK.w * 1.1 && Math.abs(other.y - brick.y) <= BRICK.h * 1.1) this.strike(other, 3);
-    }
-  }
-
-  private lose() {
-    this.lives -= 1;
-    this.combo = 0;
-    this.wide = 0;
-    this.api.play('hit', 0.7);
-    this.shake.add(10);
-    if (this.lives > 0) {
-      this.dock();
-      return;
-    }
-    const left = this.bricks.filter((brick) => brick.kind !== '#').length;
-    this.end('El hielo gana… por ahora', { outcome: 'lost', stars: 0, detail: left < 8 ? `¡Solo quedaban ${left} bloques!` : 'Pégale con la punta del barco para dar más ángulo.' });
-  }
-
-  private win() {
-    this.end('¡Paso abierto!', { delay: 1.2, outcome: 'won', stars: this.lives, stats: [{ label: 'Puntos', value: String(this.score) }, { label: 'Bolas de sobra', value: String(this.lives - 1) }] });
+  private finale(won: boolean) {
+    const { ice } = this;
+    const lost = ice.start - ice.lives;
+    const stars = won ? Math.max(1, 3 - lost) : 0;
+    const left = ice.bricks.filter((brick) => brick.kind !== '#').length;
+    this.cheer = won ? 6 : 0;
+    this.end(won ? (ice.level.boss ? '¡Yeti a dormir!' : '¡Paso abierto!') : 'El hielo gana… por ahora', {
+      delay: 1.2, outcome: won ? 'won' : 'lost', stars, coins: ice.counts.fish * 2 + Math.floor(ice.counts.bricks / 4) + (won ? 15 + stars * 5 : 0),
+      counts: { ...ice.counts, wins: Number(won), clean: Number(won && lost === 0) },
+      detail: won ? undefined : left < 8 && !ice.boss ? `¡Solo quedaban ${left} bloques!` : 'Pégale con la punta del barco para dar más ángulo.',
+      stats: [{ label: 'Puntos', value: String(ice.score) }, { label: 'Mejor cadena', value: String(ice.counts.combo) }, { label: 'Sardinas', value: String(ice.counts.fish) }],
+    });
   }
 
   override update(dt: number) {
     super.update(dt);
-    for (const brick of this.bricks) brick.hit = damp(brick.hit, 0, 10, dt);
+    this.sparks.update(dt);
+    this.push = damp(this.push, 0, 8, dt);
+    this.cheer = Math.max(0, this.cheer - dt);
+    for (const item of this.tail) item.t -= dt * 4;
+    while (this.tail[0] && this.tail[0].t <= 0) this.tail.shift();
+    for (const ball of this.ice.balls) if (ball.vy !== 0 && this.tail.length < 88) this.tail.push({ x: ball.x, y: ball.y, t: 1, hot: ball.hot > 0 });
   }
 
   override hud() {
-    return [...this.scoreHud(), { label: 'Bolas', value: '●'.repeat(this.lives) || '–', hot: this.lives === 1 }];
+    return [...this.scoreHud(), { label: 'Bolas', value: '●'.repeat(this.ice.lives) || '–', hot: this.ice.lives === 1 }];
   }
 
-  protected draw(ctx: CanvasRenderingContext2D, { width, height }: View) {
-    ctx.fillStyle = NAVY;
-    ctx.fillRect(0, 0, width, height);
-    // Aurora boreal en franjas planas
-    for (const [i, color] of ['#12456b', '#17667a', '#1f8a86'].entries()) {
-      ctx.beginPath();
-      ctx.moveTo(-10, 0);
-      for (let x = -10; x <= width + 40; x += 40) ctx.lineTo(x, height * (0.34 - i * 0.1) + Math.sin(x / 130 + i * 1.7 + this.time * 0.3) * 30);
-      ctx.lineTo(width + 40, -10);
-      ctx.lineTo(-10, -10);
-      ctx.fillStyle = color;
-      ctx.fill();
+  private scenery(time: number) {
+    const { bits } = this.world;
+    const { water, deep, aurora } = SEAS[this.sea]!;
+    bits.water.put(0, 0, 0, { color: deep });
+    bits.lane.put(0, 0, 0, { color: water });
+    for (let i = 0; i < 60; i++) {
+      const z = -20 + ((i * 3.7 + time * 0.7) % 36);
+      bits.ripple.put(-19 + ((i * 7.3) % 38) + Math.sin(time + i) * 0.2, -0.56, z, { s: 0.6 + (i % 4) * 0.3, color: '#ffffff' });
     }
-    for (let i = 0; i < 40; i++) circle(ctx, (((i * 173) % 599) / 599) * width, (((i * 97 + this.time * (14 + (i % 4) * 7)) % 700) / 700) * height, 1.6 + (i % 3), 'rgba(255,255,255,.55)');
-    const { scale, left, top } = this.fit();
-    ctx.save();
-    ctx.translate(left, top);
-    ctx.scale(scale, scale);
-    this.shake.apply(ctx);
-    // Icebergs que hacen de paredes
-    for (const s of [0, 1]) at(ctx, s ? FIELD.width : 0, 0, () => {
-      poly(ctx, [[2, -200], [-34, -160], [-22, 120], [-48, 230], [-26, 420], [-56, 700], [2, 700]], ICE);
-      poly(ctx, [[-22, 120], [-48, 230], [-26, 420], [-14, 250]], '#a9dff5');
-      line(ctx, [[1, -200], [1, 700]], '#8fd6f5', 4);
-    }, 0, s ? -1 : 1, 1);
-    for (const brick of this.bricks) this.brick(ctx, brick);
-    // Mar
-    for (const [y, color, k] of [[596, '#1c6fa5', 1], [612, '#155a8a', -1]] as const) {
-      ctx.beginPath();
-      ctx.moveTo(-60, 700);
-      for (let x = -60; x <= FIELD.width + 60; x += 20) ctx.lineTo(x, y + Math.sin(x / 34 + this.time * 2 * k) * 5);
-      ctx.lineTo(FIELD.width + 60, 700);
-      if (k === -1) this.ship(ctx);
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.moveTo(-60, 900);
-      for (let x = -60; x <= FIELD.width + 60; x += 20) ctx.lineTo(x, y + Math.sin(x / 34 + this.time * 2 * k) * 5);
-      ctx.lineTo(FIELD.width + 60, 900);
-      ctx.fill();
+    // Paredes de hielo a los lados y al fondo.
+    for (const k of [-1, 1]) for (let i = 0; i < 12; i++) bits.wall.put(k * (7.75 + (i % 2) * 0.25), -0.3, -8 + i * 1.45, { ry: i * k, s: 0.85 + (i % 3) * 0.12, color: i % 2 ? '#f4fcff' : '#cdeefc' });
+    for (let i = 0; i < 11; i++) bits.wall.put(-7.5 + i * 1.5, -0.1, -9.3, { ry: i, s: 0.95 + (i % 3) * 0.2, color: i % 2 ? '#f4fcff' : '#cdeefc' });
+    for (let i = 0; i < 22; i++) {
+      const k = i % 2 ? 1 : -1;
+      const back = i < 8;
+      bits.berg.put(back ? -21 + i * 6 : k * (13.5 + (i % 3) * 3.4), -0.7, back ? -19 - (i % 3) * 3 : -12 + ((i - 8) >> 1) * 4.1, { ry: i * 1.7, s: back ? 1.7 + (i % 3) * 0.6 : 0.6 + (i % 4) * 0.22 });
     }
-    for (const gift of this.gifts) at(ctx, gift.x, gift.y, () => {
-      ctx.beginPath();
-      ctx.roundRect(-17, -14, 34, 28, 6);
-      paint(ctx, { wide: YELLOW, multi: '#7be08a', hot: RED }[gift.kind], NAVY, 4);
-      if (gift.kind === 'wide') line(ctx, [[-9, 0], [9, 0]], NAVY, 5);
-      else if (gift.kind === 'multi') for (const x of [-8, 0, 8]) circle(ctx, x, 0, 3.4, NAVY);
-      else poly(ctx, [[0, -9], [7, 4], [0, 9], [-7, 4]], NAVY);
-    }, Math.sin(this.time * 5) * 0.2);
-    for (const ball of this.balls) {
-      if (ball.hot > 0) for (let i = 1; i < 5; i++) circle(ctx, ball.x - (ball.vx / 60) * i, ball.y - (ball.vy / 60) * i, R - i * 1.6, i % 2 ? YELLOW : RED);
-      circle(ctx, ball.x, ball.y, R + 2, NAVY);
-      circle(ctx, ball.x, ball.y, R, ball.hot > 0 ? YELLOW : RED);
-      circle(ctx, ball.x - 3, ball.y - 3, 3, '#fff');
+    for (let i = 0; i < 12; i++) {
+      const k = i % 2 ? 1 : -1;
+      const [x, z] = [k * (10 + (i % 3) * 0.7), -5.6 + (i >> 1) * 2.5];
+      const bob = Math.sin(time * 1.3 + i) * 0.08;
+      bits.floe.put(x, -0.5 + bob, z, { ry: i, color: '#f0fbff' });
+      const jump = this.cheer > 0 ? Math.abs(Math.sin(time * 9 + i)) * 0.7 : 0;
+      if (i === 4) bits.bear.put(x, -0.3 + bob + jump * 0.3, z, { ry: -k * 0.9, s: 0.9 });
+      else if (i === 9) bits.igloo.put(x + 1, -0.4 + bob, z, { ry: -k * 0.7, s: 0.8 });
+      else bits.penguin.put(x, -0.3 + bob + jump, z, { ry: -k * 1.1 + Math.sin(time + i) * 0.3, rz: Math.sin(time * 2.4 + i) * 0.06, s: 0.9 + (i % 3) * 0.12 });
     }
-    this.particles.render(ctx);
-    this.popups.render(ctx);
-    ctx.restore();
+    // Cortinas de aurora detrás de los icebergs.
+    for (let i = 0; i < 40; i++) bits.glow.put(-30 + i * 1.54, 9 + Math.sin(i * 0.4 + time * 0.4) * 2, -30 + Math.sin(i * 0.33) * 2, { sx: 1.55, sy: 6 + Math.sin(i * 0.9 + time * 0.8) * 3, color: aurora[i % 5 < 3 ? 0 : 1]! });
   }
 
-  private brick(ctx: CanvasRenderingContext2D, { x, y, kind, hp, hit }: Brick) {
-    const [w, h] = [BRICK.w - 4, BRICK.h - 4];
-    at(ctx, x + BRICK.w / 2, y + BRICK.h / 2 + hit * 3, () => {
-      const rock = kind === '#';
-      const fill = rock ? '#5b6b80' : kind === '*' ? RED : kind === 'o' ? '#8fe3d0' : hp === 1 ? '#fff' : hp === 2 ? '#9fdcf7' : '#4fa9e0';
-      roundRect(ctx, -w / 2, -h / 2 + 4, w, h, 7, rock ? '#38465a' : kind === '*' ? '#a82633' : '#3f86b8');
-      roundRect(ctx, -w / 2, -h / 2, w, h - 1, 7, hit > 0.6 ? '#fff' : fill);
-      roundRect(ctx, -w / 2 + 6, -h / 2 + 5, w * 0.36, 4, 2, 'rgba(255,255,255,.75)');
-      if (kind === 'o') {
-        ellipse(ctx, 3, 1, 11, 6, YELLOW, NAVY, 2.5);
-        poly(ctx, [[-6, 1], [-15, -5], [-15, 7]], YELLOW, NAVY, 2.5);
-        circle(ctx, 8, 0, 1.8, NAVY);
-      } else if (kind === '*') poly(ctx, Array.from({ length: 12 }, (_, i) => [Math.cos((i * Math.PI) / 6) * (i % 2 ? 5 : 12), Math.sin((i * Math.PI) / 6) * (i % 2 ? 5 : 12)] as const), YELLOW, NAVY, 2);
-      else if (rock) for (const [dx, dy] of [[-14, 3], [6, -4], [16, 6]] as const) circle(ctx, dx, dy, 3, '#38465a');
-      const full = kind === '2' ? 2 : kind === '3' ? 3 : 1;
-      if (hp < full) line(ctx, [[-10, -h / 2 + 2], [-2, -2], [-8, 4], [2, h / 2 - 4]], '#2f6c98', 3);
-      if (full - hp > 1) line(ctx, [[14, -h / 2 + 2], [8, 0], [16, h / 2 - 4]], '#2f6c98', 3);
-    });
-  }
-
-  private ship(ctx: CanvasRenderingContext2D) {
-    const half = this.half();
-    at(ctx, this.x, PADDLE_Y + Math.sin(this.time * 2) * 2, () => {
-      for (let i = 0; i < 3; i++) {
-        const k = (this.time * 0.7 + i / 3) % 1;
-        circle(ctx, 4 - this.tilt * 200 * k, -46 - k * 34, 5 + k * 9, `rgba(255,255,255,${0.5 * (1 - k)})`);
+  private things(time: number) {
+    const { bits } = this.world;
+    const { ice } = this;
+    for (const brick of ice.bricks) {
+      const [x, z] = [X(brick.x + BRICK.w / 2), Z(brick.y + BRICK.h / 2)];
+      const y = -0.42 + Math.sin(time * 1.6 + brick.x * 0.02 + brick.y * 0.03) * 0.05 - brick.hit * 0.14;
+      const s = 1 + brick.hit * 0.07;
+      if (brick.kind === '#') bits.stone.put(x, y, z, { ry: brick.x, s });
+      else if (brick.kind === 's') bits.man.put(x, y, z, { s, ry: clamp((ice.x - brick.x) / 400, -0.7, 0.7), rz: brick.hit * 0.3 });
+      else if (brick.kind === '*') bits.bomb.put(x, y, z, { s: s * (1 + Math.max(0, Math.sin(time * 6)) * 0.04), color: '#ff4b4b' });
+      else if (brick.kind === 'o') bits.fishy.put(x, y, z, { s, color: '#b8f0ff' });
+      else {
+        const full = Number(brick.kind);
+        (brick.kind === '1' ? bits.snow : bits.ice).put(x, y, z, { s, sy: s * (1 + (full - 1) * 0.16), color: ICE_COLOR[Math.max(1, Math.ceil(brick.hp)) as 1 | 2 | 3] ?? ICE_COLOR[brick.kind]! });
+        if (brick.hp < full) bits.crack.put(x, y, z, { s: s * 1.01, sy: s * (1 + (full - 1) * 0.16), color: '#ffffff' });
       }
-      ctx.beginPath();
-      ctx.rect(-3, -44, 14, 20);
-      paint(ctx, YELLOW, NAVY, 3.5);
-      ctx.fillStyle = NAVY;
-      ctx.fillRect(-3, -44, 14, 6);
-      ctx.beginPath();
-      ctx.roundRect(-26, -30, 52, 20, 3);
-      paint(ctx, '#fff', NAVY, 3.5);
-      for (const x of [-16, -4, 8]) circle(ctx, x + 3, -20, 3.6, NAVY);
-      poly(ctx, [[-half - 6, -13], [half + 6, -13], [half - 12, 26], [-half + 12, 26]], RED, NAVY, 4);
-      line(ctx, [[-half + 1, -4], [half - 1, -4]], '#fff', 4);
-    }, this.tilt);
+    }
+    const { boss } = ice;
+    if (boss) bits.yeti.put(X(boss.x), -0.4 + Math.abs(Math.sin(time * 5)) * 0.15, Z(boss.y), { s: (ice.level.id === '16' ? 1.12 : 1) * (1 - boss.hit * 0.08), ry: Math.sin(time) * 0.2, rz: Math.sin(time * 5) * 0.06 + boss.hit * 0.15, color: boss.hit > 0.3 ? '#ffc0c0' : '#ffffff' });
+    for (const item of this.tail) bits.trail.put(X(item.x), 0.12, Z(item.y), { s: item.t * 0.95, color: item.hot ? '#ff9a2e' : '#ffffff' });
+    for (const ball of ice.balls) {
+      bits.ball.put(X(ball.x), 0.2, Z(ball.y), { rx: time * 9, rz: time * 5, color: '#ffffff' });
+      if (ball.hot > 0) bits.flame.put(X(ball.x), 0.25, Z(ball.y), { s: 1 + Math.sin(time * 30) * 0.14, ry: time * 12 });
+    }
+    for (const shot of ice.shots) bits.shot.put(X(shot.x), 0.5, Z(shot.y));
+    for (const flake of ice.snow) bits.flake.put(X(flake.x), 0.35, Z(flake.y), { rx: time * 6 });
+    for (const gift of ice.gifts) {
+      const [x, z] = [X(gift.x), Z(gift.y)];
+      if (gift.kind === 'fish') bits.fish.put(x, 0.35, z, { ry: time * 3, s: 1.15 });
+      else {
+        bits.crate.put(x, 0.4, z, { ry: time * 1.6, rz: 0.1, color: TINT[gift.kind], s: 1.05 });
+        bits.trail.put(x, 0.3, z, { s: 3 + Math.sin(time * 6) * 0.3, color: '#ffffff' });
+      }
+    }
+    if (ice.net > 0) bits.net.put(0, -0.2 + Math.sin(time * 3) * 0.05, Z(PADDLE_Y + 34));
+    const { group } = this.ship;
+    const x = X(ice.x);
+    const z = Z(PADDLE_Y) + 0.1 + this.push * 0.12;
+    const wide = (ice.half * K) / 1.35;
+    group.position.set(x, -0.5 + Math.sin(time * 2.2) * 0.05 - this.push * 0.1, z);
+    group.rotation.set(0, 0, -this.tilt * 0.6);
+    group.scale.set(wide, 1.05, 1.05);
+    for (const k of [-1, 1]) {
+      bits.foam.put(x + k * ice.half * K * 0.9, -0.48, z + 0.15, { s: 0.9 + Math.sin(time * 7 + k) * 0.12, color: '#ffffff' });
+      if (ice.cannon > 0) bits.gun.put(x + k * ice.half * K * 0.7, 0, z);
+    }
+    if (ice.frozen > 0) bits.trail.put(x, 0.2, z, { sx: wide * 6.5, sy: 5, sz: 4, color: '#8fe8ff' });
+  }
+
+  protected draw(ctx: CanvasRenderingContext2D, view: View) {
+    const { world, ice, time } = this;
+    world.begin();
+    this.scenery(time);
+    this.things(time);
+    world.flush();
+    this.sparks.render();
+    const jolt = this.shake.offset();
+    const [jx, jz] = [jolt.x * 0.025, jolt.y * 0.025];
+    world.light(0, 0, 0);
+    const tall = view.height > view.width;
+    if (this.show) {
+      if (tall) world.aim(view, 44, [2, 9, 15], [0, 0.4, -1.4]);
+      else world.aim(view, 40, [-3 + Math.sin(time * 0.2), 7.4, 13.4], [-2.2, 0.6, 0]);
+      return;
+    }
+    if (tall) world.aim(view, 43, [jx, 21.5, 11 + jz], [jx, 0, -0.9]);
+    else world.aim(view, 43, [jx, 17.4, 12.8 + jz], [jx, 0, 0.1]);
+    let row = view.top + 10;
+    const long = 1 + this.api.upgrade('power') * 0.2;
+    for (const [left, full, name, color] of [[ice.wide, 14 * long, 'Barco grande', '#5ad87a'], [ice.cannon, 7 * long, 'Cañones', '#ff9a5a'], [ice.net, 11 * long, 'Red', '#ffc72c']] as const) {
+      if (left <= 0) continue;
+      roundRect(ctx, 14, row, 132, 24, 8, 'rgba(12,45,79,.85)');
+      roundRect(ctx, 17, row + 3, Math.max(14, 126 * clamp(left / full, 0, 1)), 18, 6, color);
+      text(ctx, name, 80, row + 12.5, 12, '#0c2d4f');
+      row += 30;
+    }
+    if (ice.boss) {
+      const [w, y] = [Math.min(320, view.width - 60), view.top + 12 + (this.api.party ? 34 : 0)];
+      roundRect(ctx, view.width / 2 - w / 2, y, w, 26, 9, '#0c2d4f');
+      roundRect(ctx, view.width / 2 - w / 2 + 4, y + 4, Math.max(12, (w - 8) * clamp(ice.boss.hp / ice.boss.full, 0, 1)), 18, 6, '#ff4b4b');
+      text(ctx, ice.level.name, view.width / 2, y + 13.5, 14, '#fff');
+    }
+    if (ice.docked && !this.over) text(ctx, 'Mueve el barco y suelta la bola', view.width / 2, view.height - 34, tall ? 20 : 24, '#fff');
+    this.popups.render(ctx);
   }
 }

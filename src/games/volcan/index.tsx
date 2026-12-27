@@ -1,4 +1,6 @@
 import { createCanvasGame } from '@/game-kit';
+import { createStage } from '@/game-kit/three';
+import { BAG } from './bag';
 import { VolcanScene } from './scene';
 import './theme.css';
 
@@ -15,5 +17,8 @@ export default createCanvasGame({
     drum: 'x..xx.x.x..xx.xx',
   },
   keys: { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'launch' },
+  bag: BAG,
+  stage: createStage,
+  showcase: (api) => new VolcanScene(api, true),
   create: (api) => new VolcanScene(api),
 });

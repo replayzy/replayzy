@@ -1,4 +1,6 @@
 import { createCanvasGame } from '@/game-kit';
+import { createStage } from '@/game-kit/three';
+import { BAG } from './bag';
 import { LEVELS } from './levels';
 import { RompehielosScene } from './scene';
 import './theme.css';
@@ -18,5 +20,8 @@ export default createCanvasGame({
   },
   keys: { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'launch', ArrowUp: 'launch' },
   levels: { noun: 'Mar', unlock: 'sequential', scoring: 'stars', items: LEVELS.map(({ id, name }) => ({ id, name })) },
+  bag: BAG,
+  stage: createStage,
+  showcase: (api) => new RompehielosScene(api, true),
   create: (api) => new RompehielosScene(api),
 });
