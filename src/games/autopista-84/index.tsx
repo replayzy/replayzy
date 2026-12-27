@@ -1,13 +1,14 @@
 import { createCanvasGame } from '@/game-kit';
-import { createStage } from '@/game-kit/three';
+import { createStudioStage } from '@/game-kit/studio';
 import { BAG } from './bag';
 import { Autopista84Scene, GarageShowcase } from './scene';
 import './theme.css';
 
 export default createCanvasGame({
   view: { landscape: { width: 820, height: 560 }, portrait: { width: 460, height: 740 } },
-  background: '#17131c',
-  font: '\'Audiowide\'',
+  background: '#14161a',
+  look: 'studio',
+  font: '\'Barlow Condensed\'',
   gesture: 'steer',
   voice: { wave: 'sawtooth', pitch: 0.7 },
   music: {
@@ -19,7 +20,7 @@ export default createCanvasGame({
   keys: { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowDown: 'brake', KeyS: 'brake', Space: 'nitro', ArrowUp: 'nitro', KeyW: 'nitro' },
   touchButtons: [{ action: 'nitro', label: 'Nitro', icon: 'up', side: 'right' }],
   bag: BAG,
-  stage: createStage,
+  stage: createStudioStage,
   showcase: (api) => new GarageShowcase(api),
   create: (api) => new Autopista84Scene(api),
 });

@@ -1,183 +1,305 @@
-import { BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, Mesh, MeshLambertMaterial } from 'three';
-import { ball, Batch, box, bright, cone, fuse, rock, tube, World } from '@/game-kit/three';
-import type { Mood, Part } from '@/game-kit/three';
+import { BufferAttribute, BufferGeometry, CircleGeometry, Color, DynamicDrawUsage, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, SpotLight } from 'three';
+import type { Material, Texture } from 'three';
+import { clamp } from '@/game-kit/math';
+import type { Mood } from '@/game-kit/three';
+import { block, dome, fbm, noise, piece, print, Prop, rod, slab, spike, strut, studio, StudioWorld, turned } from '@/game-kit/studio';
+import type { Look, Piece } from '@/game-kit/studio';
+import { TRAFFIC, trafficLayers } from './cars';
 import { HALF, SEG } from './drive';
 import type { CarKind, Drive } from './drive';
+import { asphalt, boulders, butte, cottage, facade, foliage, palmTree, pineTree, rockSkin, saguaro, soil, tuft, waves, wood } from './nature';
+import { Sky } from './sky';
+import type { Air } from './sky';
 
-export const MOODS: readonly Mood[] = [
-  { sky: '#ff9d6e', above: '#ffd9c2', below: '#c47a9a', sun: '#ffd09a', ambient: 1.9, power: 2.4 },
-  { sky: '#f7a55a', above: '#ffe2b8', below: '#d9824e', sun: '#ffe0a0', ambient: 1.8, power: 2.6 },
-  { sky: '#8fc9c4', above: '#eafff4', below: '#6fa08a', sun: '#ffeec4', ambient: 1.9, power: 2.2 },
-  { sky: '#2c1f5c', above: '#a99cff', below: '#6a4a9a', sun: '#ffb0d8', ambient: 1.9, power: 1.3 },
-  { sky: '#d9a8d8', above: '#fff0ff', below: '#a8a0dc', sun: '#ffd8e0', ambient: 2, power: 2.2 },
-  { sky: '#1a0b3a', above: '#b07cff', below: '#5a2a9a', sun: '#ff8af0', ambient: 1.9, power: 1.2 },
-];
-interface Land { a: string; b: string; far: string; edge: string; road: string; road2: string; kerb: string; hill: string }
+interface Land extends Mood {
+  air: Air;
+  look: Look;
+  /** Terreno, manchas, arcén y tinte del asfalto. */
+  a: string; b: string; edge: string; road: string;
+}
+const DAY: Look = { exposure: 0.86, bloom: 0.14, threshold: 1, vignette: 0.3, grain: 0.035, contrast: 1.07, saturation: 0.95 };
+const NIGHT: Look = { exposure: 1.2, bloom: 0.26, threshold: 1, vignette: 0.42, grain: 0.05, contrast: 1.05, saturation: 0.92 };
 const LANDS: readonly Land[] = [
-  { a: '#f2c98c', b: '#ecbf7e', far: '#2f9fb4', edge: '#e0b070', road: '#5a4c62', road2: '#54475c', kerb: '#e8413c', hill: '#a2567a' },
-  { a: '#e08e50', b: '#d78446', far: '#c9723a', edge: '#c67a40', road: '#5e4a52', road2: '#57444c', kerb: '#e8413c', hill: '#b0563a' },
-  { a: '#5da35c', b: '#549a55', far: '#3f7f50', edge: '#8a8a5a', road: '#4c5058', road2: '#464a52', kerb: '#f7ead2', hill: '#4f9088' },
-  { a: '#4a4470', b: '#443e69', far: '#332c58', edge: '#6a6296', road: '#37324e', road2: '#322d48', kerb: '#f9c632', hill: '#43337c' },
-  { a: '#f6f2ff', b: '#e9e6fa', far: '#d6d8f6', edge: '#cfcde8', road: '#5c5a74', road2: '#56546e', kerb: '#e8413c', hill: '#b795d2' },
-  { a: '#2a1258', b: '#24104d', far: '#1c0b40', edge: '#5a2a9a', road: '#1d1236', road2: '#190f30', kerb: '#ff4fd8', hill: '#4a1f8f' },
+  { sky: '#e3b98d', above: '#c9d6e4', below: '#8a6f50', sun: '#ffcf96', ambient: 0.75, power: 3.6, air: { top: '#2f5f8f', middle: '#86a9bd', horizon: '#ecc093', sun: '#ffc98a', ridge: '#6d6a78', tall: 0.32, clouds: 0.62, night: 0, city: 0, high: 0.1 }, look: DAY, a: '#b39a70', b: '#8d8250', edge: '#a08c6c', road: '#8e8a86' },
+  { sky: '#dfbe9c', above: '#c2d4e6', below: '#a0603a', sun: '#ffe2b8', ambient: 0.7, power: 4.1, air: { top: '#2a67a4', middle: '#7fb0d0', horizon: '#e6c7a4', sun: '#ffe6bd', ridge: '#8c5a44', tall: 0.5, clouds: 0.34, night: 0, city: 0, high: 0.4 }, look: DAY, a: '#a5653e', b: '#b9855a', edge: '#a87a56', road: '#97908a' },
+  { sky: '#c4cfcf', above: '#d2dfe6', below: '#4c5638', sun: '#fff0d2', ambient: 0.95, power: 2.7, air: { top: '#5f87a3', middle: '#9fb8c4', horizon: '#cdd6d4', sun: '#fff0d0', ridge: '#3f5450', tall: 0.72, clouds: 0.85, night: 0, city: 0, high: 0.3 }, look: DAY, a: '#5c6636', b: '#7d7844', edge: '#857d68', road: '#7f8182' },
+  { sky: '#2a2a38', above: '#5a6c94', below: '#3a3028', sun: '#9fb4e0', ambient: 1.5, power: 1.1, air: { top: '#060b18', middle: '#131c32', horizon: '#4a3f46', sun: '#cfd8ea', ridge: '#12141c', tall: 0.12, clouds: 0.4, night: 1, city: 1, high: 0.3 }, look: NIGHT, a: '#4c4c4a', b: '#565450', edge: '#5e5c58', road: '#6a6a6c' },
+  { sky: '#d5dde4', above: '#e2ecf6', below: '#a9b4c0', sun: '#fff2e0', ambient: 1.05, power: 2.5, air: { top: '#5c86b0', middle: '#a3bfd4', horizon: '#dde4ea', sun: '#fff2dc', ridge: '#8b9fb4', tall: 0.95, clouds: 0.6, night: 0, city: 0, high: 0.25 }, look: { ...DAY, exposure: 0.76 }, a: '#e4e9ee', b: '#cdd6de', edge: '#a9acae', road: '#77797c' },
+  { sky: '#1c222c', above: '#4a5a78', below: '#30261e', sun: '#8ea6d6', ambient: 1.5, power: 1, air: { top: '#04070e', middle: '#0c1422', horizon: '#3a3230', sun: '#cfd8ea', ridge: '#0c0f16', tall: 0.2, clouds: 0.25, night: 1, city: 0.7, high: 0.5 }, look: NIGHT, a: '#4a423a', b: '#554a40', edge: '#5a544c', road: '#4c4d50' },
 ];
-const BLACK = '#1c1722';
-const STRIPES = ['#e8413c', '#f58a2c', '#f9c632', '#3fa66b', '#2c7fb8'] as const;
-const GLASS = '#8fd3e4';
+export const MOODS: readonly Mood[] = LANDS;
 
-const wheels = (w: number, front: number, back: number, r = 0.36): Part[] => [front, back].flatMap((z) => [-1, 1].flatMap((s) => [tube(r, r, 0.3, BLACK, [s * w, r, z], [0, 0, Math.PI / 2], 12), tube(r * 0.5, r * 0.5, 0.32, '#d8dde6', [s * w, r, z], [0, 0, Math.PI / 2], 8)]));
-const tail = (w: number, y: number, z: number, color = '#ff3b3b'): Part[] => [-1, 1].map((s) => box([0.42, 0.18, 0.06], color, [s * w, y, z]));
-
-/** Coches de quien juega. El morro mira hacia -z. */
-const CARS: Record<string, () => Part[]> = {
-  rayas: () => [
-    box([1.86, 0.5, 4.3], '#f7ead2', [0, 0.6, 0]), box([1.7, 0.16, 1.5], '#f7ead2', [0, 0.88, -1.3], [0.05, 0, 0]), box([1.5, 0.5, 1.9], BLACK, [0, 1.08, 0.35]), box([1.38, 0.08, 1.4], '#f7ead2', [0, 1.36, 0.4]),
-    box([1.3, 0.36, 0.05], GLASS, [0, 1.1, 1.31], [-0.25, 0, 0]), ...STRIPES.map((color, i) => box([0.16, 0.03, 4.34], color, [-0.32 + i * 0.16, 0.985, 0])), ...STRIPES.map((color, i) => box([0.16, 0.03, 1.44], color, [-0.32 + i * 0.16, 1.41, 0.4])),
-    ...STRIPES.map((color, i) => box([0.16, 0.3, 0.03], color, [-0.32 + i * 0.16, 0.7, 2.17])), ...tail(0.68, 0.72, 2.17), box([1.7, 0.07, 0.4], BLACK, [0, 1.22, 2.0]), ...[-0.7, 0.7].map((x) => box([0.07, 0.3, 0.2], BLACK, [x, 1.05, 2.0])), box([1.9, 0.12, 4.2], BLACK, [0, 0.36, 0]), ...wheels(0.84, -1.35, 1.35),
-  ],
-  furgo: () => [
-    box([1.95, 0.8, 4.3], '#3fb6b0', [0, 0.8, 0]), box([1.95, 0.75, 4.1], '#f7ead2', [0, 1.55, 0.05]), box([1.99, 0.42, 3.4], BLACK, [0, 1.62, 0.1]), box([1.5, 0.42, 0.06], GLASS, [0, 1.6, 2.1]), box([1.6, 0.05, 4], '#f7ead2', [0, 1.95, 0]),
-    box([0.62, 0.09, 3.7], '#f9c632', [0.25, 2.12, 0]), box([0.1, 0.1, 3.72], '#e8413c', [0.25, 2.125, 0]), cone(0.31, 0.7, '#f9c632', [0.25, 2.12, -2.15], [-Math.PI / 2, 0, 0], 4), ...tail(0.8, 0.8, 2.16), box([0.6, 0.26, 0.05], '#ffffff', [0, 0.62, 2.17]), box([1.98, 0.12, 4.36], '#ffffff', [0, 0.46, 0]), ...wheels(0.86, -1.35, 1.35),
-  ],
-  huevo: () => [
-    ball([0.95, 0.62, 1.75], '#ffb3c7', [0, 0.8, 0]), ball([0.76, 0.62, 1.05], BLACK, [0, 1.12, 0.05]), ball([0.68, 0.52, 0.9], '#ffb3c7', [0, 1.3, 0.05]), ball([0.5, 0.26, 0.2], GLASS, [0, 1.22, 0.92]),
-    ...[-1, 1].flatMap((s) => [ball([0.3, 0.36, 0.6], '#ff97b2', [s * 0.76, 0.56, 1.05]), ball([0.3, 0.36, 0.6], '#ff97b2', [s * 0.76, 0.56, -1.05]), ball(0.13, '#ff3b3b', [s * 0.64, 0.78, 1.52])]), box([1.3, 0.12, 0.16], '#ffffff', [0, 0.46, 1.7]), ...wheels(0.8, -1.05, 1.05, 0.33),
-  ],
-  musculo: () => [
-    box([1.98, 0.5, 4.6], '#262a35', [0, 0.62, 0]), box([1.7, 0.42, 1.5], '#15171e', [0, 1.06, 0.55]), box([1.56, 0.08, 1.2], '#262a35', [0, 1.3, 0.6]), box([1.3, 0.3, 0.05], GLASS, [0, 1.08, 1.31], [-0.3, 0, 0]),
-    box([0.8, 0.26, 0.8], '#d8dde6', [0, 1.0, -1.15]), box([0.62, 0.12, 0.6], '#f58a2c', [0, 1.18, -1.15]), ...[-0.26, 0.26].map((x) => box([0.24, 0.03, 4.64], '#f58a2c', [x, 0.89, 0])), box([1.7, 0.06, 0.05], '#ff3b3b', [0, 0.76, 2.32]), box([1.9, 0.08, 0.5], '#262a35', [0, 1.04, 2.1], [0.2, 0, 0]),
-    ...[-0.6, 0.6].map((x) => tube(0.09, 0.09, 0.3, '#d8dde6', [x, 0.38, 2.35], [Math.PI / 2, 0, 0])), ...wheels(0.9, -1.45, 1.4, 0.4),
-  ],
-  helados: () => [
-    box([2, 0.6, 4.4], '#ff8fc4', [0, 0.7, 0]), box([2, 1.2, 3], '#ffffff', [0, 1.6, 0.65]), box([1.8, 0.7, 0.9], '#ffffff', [0, 1.35, -1.25]), box([1.7, 0.45, 0.06], GLASS, [0, 1.5, -1.72]), box([1.4, 0.5, 0.05], GLASS, [0, 1.75, 2.17]),
-    ...[0, 1, 2, 3, 4].map((i) => box([0.41, 0.1, 0.5], i % 2 ? '#ffffff' : '#ff5c8a', [-0.82 + i * 0.41, 2.1, 2.3], [0.4, 0, 0])), cone(0.34, 0.9, '#d99a4c', [0, 2.65, 0.6], [Math.PI, 0, 0], 10), ball(0.42, '#ffd1e6', [0, 3.2, 0.6]), ball(0.32, '#b8f0dc', [0, 3.6, 0.6]), ball(0.1, '#e8413c', [0, 3.95, 0.6]), ...tail(0.8, 0.8, 2.22), ...wheels(0.9, -1.35, 1.35),
-  ],
-  cuna: () => [
-    box([1.96, 0.34, 4.4], '#b9c2d0', [0, 0.52, 0]), box([1.8, 0.3, 2.2], '#c9d1dd', [0, 0.76, 0.9]), box([1.76, 0.1, 2.2], '#c9d1dd', [0, 0.78, -1.05], [0.13, 0, 0]), box([1.5, 0.36, 1.5], BLACK, [0, 1.02, 0.25]), box([1.36, 0.06, 1], '#c9d1dd', [0, 1.22, 0.35]),
-    ...[0, 1, 2, 3].map((i) => box([1.4, 0.05, 0.16], '#3a4050', [0, 1.14 - i * 0.05, 1.05 + i * 0.24])), box([1.8, 0.07, 0.05], '#28d7ff', [0, 0.62, 2.22]), ...[-0.55, 0.55].flatMap((x) => [tube(0.17, 0.2, 0.46, '#6a7488', [x, 0.92, 2.0], [Math.PI / 2, 0, 0]), tube(0.12, 0.12, 0.48, '#28d7ff', [x, 0.92, 2.0], [Math.PI / 2, 0, 0])]), ...tail(0.72, 0.5, 2.21), ...wheels(0.88, -1.4, 1.35),
-  ],
-  formula: () => [
-    box([0.8, 0.42, 4], '#e8413c', [0, 0.52, 0.1]), cone(0.34, 1.4, '#e8413c', [0, 0.46, -2.3], [-Math.PI / 2, 0, 0], 4), box([1.7, 0.36, 1.7], '#ffffff', [0, 0.48, 0.55]), box([2, 0.08, 0.5], '#ffffff', [0, 0.32, -2.55]), box([1.9, 0.1, 0.55], '#e8413c', [0, 1.22, 2.1]), ...[-0.8, 0.8].map((x) => box([0.07, 0.6, 0.5], '#ffffff', [x, 0.98, 2.1])),
-    ball(0.3, '#f9c632', [0, 0.98, 0.1]), box([0.4, 0.12, 0.1], BLACK, [0, 1, -0.17]), box([0.34, 0.6, 0.8], '#e8413c', [0, 0.95, 0.75]), box([0.4, 0.14, 0.06], '#ff3b3b', [0, 0.56, 2.12]), ...wheels(1.02, -1.55, 1.5, 0.44), ...[-1.02, 1.02].map((x) => tube(0.45, 0.45, 0.42, BLACK, [x, 0.45, 1.5], [0, 0, Math.PI / 2], 12)),
-  ],
-  neon: () => [
-    box([1.96, 0.42, 4.5], '#3a1470', [0, 0.6, 0]), box([1.76, 0.12, 1.7], '#4a1c8c', [0, 0.84, -1.2], [0.07, 0, 0]), ball([0.78, 0.44, 1.25], '#12081f', [0, 0.92, 0.3]), box([1.2, 0.05, 0.9], '#3a1470', [0, 1.34, 0.4]), box([1.99, 0.07, 4.54], '#ff4fd8', [0, 0.46, 0]), box([1.8, 0.09, 0.05], '#28f0ff', [0, 0.72, 2.27]), box([1.86, 0.08, 0.5], '#ff4fd8', [0, 1.18, 2.1]), ...[-0.7, 0.7].map((x) => box([0.07, 0.36, 0.3], '#3a1470', [x, 0.98, 2.1])), ...wheels(0.88, -1.4, 1.4),
-  ],
+const smooth = (from: number, to: number, x: number) => {
+  const t = clamp((x - from) / (to - from), 0, 1);
+  return t * t * (3 - 2 * t);
 };
-export const playerCar = (skin: string) => fuse((CARS[skin] ?? CARS.rayas!)());
-
-/** Tráfico: lo blanco se tiñe. */
-const TRAFFIC: Record<CarKind, () => Part[]> = {
-  sedan: () => [box([1.84, 0.52, 4.3], '#ffffff', [0, 0.62, 0]), box([1.56, 0.5, 2], BLACK, [0, 1.1, 0.2]), box([1.44, 0.08, 1.6], '#ffffff', [0, 1.38, 0.2]), box([1.3, 0.34, 0.05], GLASS, [0, 1.12, 1.21]), ...tail(0.66, 0.72, 2.17), box([0.5, 0.2, 0.04], '#f7ead2', [0, 0.56, 2.17]), box([1.88, 0.12, 4.34], BLACK, [0, 0.38, 0]), ...wheels(0.84, -1.3, 1.3)],
-  taxi: () => [box([1.86, 0.54, 4.3], '#f9c632', [0, 0.63, 0]), box([1.58, 0.52, 2.1], BLACK, [0, 1.12, 0.2]), box([1.46, 0.08, 1.7], '#f9c632', [0, 1.41, 0.2]), box([1.3, 0.34, 0.05], GLASS, [0, 1.14, 1.26]), box([0.7, 0.24, 0.3], '#ffffff', [0, 1.57, 0.2]), ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => box([0.03, 0.16, 0.26], i % 2 ? BLACK : '#ffffff', [0.94, 0.7, -1 + i * 0.27])), ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => box([0.03, 0.16, 0.26], i % 2 ? BLACK : '#ffffff', [-0.94, 0.7, -1 + i * 0.27])), ...tail(0.66, 0.72, 2.17), ...wheels(0.84, -1.3, 1.3)],
-  van: () => [box([1.96, 1.5, 3.4], '#ffffff', [0, 1.28, 0.7]), box([1.9, 0.75, 1.3], '#ffffff', [0, 0.85, -1.55]), box([1.7, 0.6, 0.9], BLACK, [0, 1.45, -1.2]), box([0.8, 0.46, 0.05], GLASS, [-0.45, 1.6, 2.41]), box([0.8, 0.46, 0.05], GLASS, [0.45, 1.6, 2.41]), box([0.04, 1.3, 0.05], BLACK, [0, 1.3, 2.42]), ...tail(0.82, 0.76, 2.41), ...wheels(0.88, -1.5, 1.5)],
-  truck: () => [box([2.4, 2.7, 8], '#f7ead2', [0, 2.15, 1.3]), ...STRIPES.map((color, i) => box([2.44, 0.2, 8.04], color, [0, 1.5 + i * 0.2, 1.3])), box([2.3, 1.9, 2], '#ffffff', [0, 1.55, -4]), box([2, 0.7, 0.05], GLASS, [0, 2, -5.02]), ...tail(0.95, 0.72, 5.32), box([2.3, 0.2, 10.5], BLACK, [0, 0.6, 0.1]), ...wheels(1.05, -3.8, 3.8, 0.48), ...wheels(1.05, 1, 2.7, 0.48)],
-  ramp: () => [box([2.4, 0.2, 6.4], '#f9c632', [0, 1.1, 1.4], [0.2, 0, 0]), ...[0, 1, 2].flatMap((i) => [-1, 1].map((s) => box([0.8, 0.05, 0.3], '#e8413c', [s * 0.38, 1.02 + i * 0.36 - 0.2, 2.9 - i * 1.7], [0.2, s * 0.7, 0]))), box([2.3, 1.7, 2], '#ffffff', [0, 1.45, -3.3]), box([2, 0.6, 0.05], GLASS, [0, 1.9, -4.32]), box([2.1, 0.2, 7.6], BLACK, [0, 0.55, 0]), ...tail(0.95, 0.5, 4.3), ...wheels(1.05, -3.1, 1.6, 0.42)],
-  police: () => [box([1.88, 0.54, 4.4], '#ffffff', [0, 0.63, 0]), box([1.9, 0.4, 1.7], BLACK, [0, 0.66, 0.1]), box([1.58, 0.52, 2.1], BLACK, [0, 1.12, 0.2]), box([1.46, 0.08, 1.7], '#ffffff', [0, 1.41, 0.2]), box([1.3, 0.34, 0.05], GLASS, [0, 1.14, 1.26]), box([0.5, 0.2, 0.26], '#ff3030', [-0.32, 1.55, 0.2]), box([0.5, 0.2, 0.26], '#3a7bff', [0.32, 1.55, 0.2]), ...tail(0.66, 0.72, 2.22), ...wheels(0.86, -1.3, 1.3)],
-};
-
-function palm() {
-  return fuse([
-    ...[0, 1, 2, 3, 4, 5, 6].map((i) => tube(0.2 - i * 0.012, 0.23 - i * 0.012, 1.15, i % 2 ? '#8a5a42' : '#794c38', [i * i * 0.035, 0.55 + i * 1.08, 0], [0, 0, -0.05 * i], 7)),
-    ...[0, 1, 2, 3, 4, 5, 6].flatMap((i) => {
-      const a = i * 0.9;
-      return [box([1.7, 0.08, 0.55], '#2f7f5a', [1.35 + Math.cos(a) * 0.9, 7.75, Math.sin(a) * 0.9], [0, -a, 0.12]), box([1.5, 0.08, 0.45], '#3f9a6a', [1.35 + Math.cos(a) * 2.3, 7.35, Math.sin(a) * 2.3], [0, -a, -0.5])];
-    }),
-  ]);
+/** Metros más allá del asfalto en los que el terreno tiene un vértice. */
+const OUT = [0.5, 2.6, 5, 8.5, 13, 19, 27, 38, 54, 78, 112] as const;
+/** Altura del terreno sobre la carretera. */
+function relief(place: number, id: number, side: number, d: number) {
+  const rough = fbm(id * 0.17 + 300 + place * 40, d * 0.06 + side * 9 + 50, 4) - 0.5;
+  const base = -0.22 * smooth(0.5, 4, d) + (noise(id * 0.9 + 90, d + side * 30) - 0.5) * 0.16 * smooth(3, 8, d);
+  if (place === 0) return side < 0 ? base - smooth(10, 34, d) * 7.5 + rough * smooth(5, 20, d) * 1.4 : base + rough * 7 * smooth(6, 40, d) + smooth(40, 112, d) * 11;
+  if (place === 1) return base + rough * 9 * smooth(6, 45, d) + smooth(50, 112, d) * 7;
+  if (place === 2) return base + rough * 11 * smooth(6, 45, d) + smooth(16, 112, d) * 17;
+  if (place === 4) return side > 0 ? base + smooth(5, 75, d) * 34 + rough * 14 * smooth(6, 40, d) : base - smooth(8, 70, d) * 20 + rough * 9 * smooth(6, 40, d);
+  return base * 0.3;
 }
-const cactus = () => fuse([tube(0.42, 0.46, 4, '#3f7f58', [0, 2, 0], [0, 0, 0], 9), ball(0.42, '#3f7f58', [0, 4, 0], [0, 0, 0], 9), ...[-1, 1].flatMap((s) => [tube(0.27, 0.27, 1.1, '#4a8f64', [s * 0.75, 1.9 + s * 0.4, 0], [0, 0, Math.PI / 2], 8), tube(0.27, 0.27, 1.4, '#4a8f64', [s * 1.25, 2.5 + s * 0.4, 0], [0, 0, 0], 8), ball(0.27, '#4a8f64', [s * 1.25, 3.2 + s * 0.4, 0], [0, 0, 0], 8)]), ball(0.2, '#ff8fb5', [0.1, 4.45, 0], [0, 0, 0], 6)]);
-const pine = (snow: boolean) => fuse([tube(0.3, 0.36, 1.4, '#6a4a3a', [0, 0.6, 0], [0, 0, 0], 6), ...[0, 1, 2].flatMap((i) => [cone(2 - i * 0.5, 2.6, i % 2 ? '#2f7360' : '#286452', [0, 2.2 + i * 1.5, 0], [0, i * 0.5, 0], 7), ...(snow ? [cone(1.55 - i * 0.4, 1.8, '#ffffff', [0, 2.7 + i * 1.5, 0], [0, i * 0.5, 0], 7)] : [])])]);
-function tower(seed: number) {
-  const h = [14, 21, 9][seed]!;
-  const parts = [box([7, h, 7], '#ffffff', [0, h / 2, 0]), box([5, 1, 5], '#d9d4f0', [0, h + 0.4, 0]), tube(0.1, 0.1, 4, '#d9d4f0', [1, h + 2.6, 1], [0, 0, 0], 5)];
-  return fuse(parts);
-}
-/** Ventanas encendidas de cada edificio, aparte para que brillen de noche. */
-function glow(seed: number) {
-  const h = [14, 21, 9][seed]!;
-  const parts: Part[] = [ball(0.25, '#ff4f6a', [1, h + 4.7, 1], [0, 0, 0], 6)];
-  for (let y = 1.6; y < h - 1; y += 2.1) for (let k = -1; k <= 1; k++) {
-    if (Math.sin(y * 12.3 + k * 7.1 + seed * 5) > -0.35) parts.push(box([1.2, 1.05, 0.06], '#ffe08a', [k * 2.1, y, 3.52]));
-    for (const s of [-1, 1]) if (Math.sin(y * 9.7 + k * 5.3 + s + seed) > -0.35) parts.push(box([0.06, 1.05, 1.2], Math.sin(y * 3 + k) > 0.5 ? '#7ff0ff' : '#ffc46a', [s * 3.52, y, k * 2.1]));
+
+/** Cinta de triángulos que se rehace en cada fotograma. */
+class Ribbon {
+  readonly mesh: Mesh;
+  readonly spots: Float32Array;
+  readonly tints: Float32Array;
+  readonly uv: Float32Array;
+  private readonly normals: Float32Array;
+  constructor(readonly rows: number, readonly cols: number, material: Material) {
+    const count = rows * cols;
+    [this.spots, this.tints, this.normals, this.uv] = [new Float32Array(count * 3), new Float32Array(count * 3), new Float32Array(count * 3), new Float32Array(count * 2)];
+    const geometry = new BufferGeometry();
+    for (const [name, array, size] of [['position', this.spots, 3], ['color', this.tints, 3], ['normal', this.normals, 3], ['uv', this.uv, 2]] as const) geometry.setAttribute(name, new BufferAttribute(array, size).setUsage(DynamicDrawUsage));
+    const index: number[] = [];
+    for (let r = 0; r < rows - 1; r++) for (let c = 0; c < cols - 1; c++) {
+      const i = r * cols + c;
+      index.push(i, i + 1, i + cols, i + 1, i + cols + 1, i + cols);
+    }
+    geometry.setIndex(index);
+    this.mesh = new Mesh(geometry, material);
+    this.mesh.receiveShadow = true;
+    this.mesh.frustumCulled = false;
   }
-  return fuse(parts);
+  set(row: number, col: number, x: number, y: number, z: number, u: number, v: number, tint: Color) {
+    const i = row * this.cols + col;
+    this.spots.set([x, y, z], i * 3);
+    this.uv.set([u, v], i * 2);
+    this.tints.set([tint.r, tint.g, tint.b], i * 3);
+  }
+  done() {
+    const { spots, normals, rows, cols } = this;
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const at = (i: number, j: number) => (Math.max(0, Math.min(rows - 1, i)) * cols + Math.max(0, Math.min(cols - 1, j))) * 3;
+      const [l, k, f, b] = [at(r, c - 1), at(r, c + 1), at(r + 1, c), at(r - 1, c)];
+      const [ax, ay, az] = [spots[k]! - spots[l]!, spots[k + 1]! - spots[l + 1]!, spots[k + 2]! - spots[l + 2]!];
+      const [bx, by, bz] = [spots[f]! - spots[b]!, spots[f + 1]! - spots[b + 1]!, spots[f + 2]! - spots[b + 2]!];
+      const [nx, ny, nz] = [ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx];
+      const size = Math.hypot(nx, ny, nz) || 1;
+      normals.set([nx / size, ny / size, nz / size], at(r, c));
+    }
+    for (const name of ['position', 'color', 'normal', 'uv']) this.mesh.geometry.getAttribute(name).needsUpdate = true;
+  }
 }
-const arch = (color: string) => fuse([-1, 1].flatMap((s) => [box([0.35, 9, 0.35], color, [s * 11, 4.5, 0]), box([12.4, 0.35, 0.35], color, [s * 5.6, 10.6, 0], [0, 0, -s * 0.28])]));
 
-/** Lo del horizonte no se pierde en la niebla. */
-const far = (opacity = 1) => {
-  const material = bright(opacity);
-  material.fog = false;
-  return material;
-};
-const LAT = [-120, -46, -22, 0, 0.9, 1, 1, 0.9, 0, 22, 46, 120] as const;
-const COLS = LAT.length - 1;
 const ROWS = 84;
 const BACK = 4;
+const LINE = 0.13;
+const steel = (color: string, roughness = 0.5) => new MeshStandardMaterial({ color, metalness: 0.85, roughness, vertexColors: true });
+const matte = (color: string, roughness = 0.85) => new MeshStandardMaterial({ color, roughness, vertexColors: true });
+const glow = (power: number, opacity = 1) => new MeshBasicMaterial({ color: new Color(power, power, power), vertexColors: true, transparent: opacity < 1, opacity, depthWrite: opacity >= 1 });
+const sheet = (w: number, h: number, at: [number, number, number] = [0, 0, 0], turn: [number, number, number] = [0, 0, 0]) => piece(new PlaneGeometry(w, h), { at, turn }, true);
+const lying = (radius: number) => piece(new CircleGeometry(radius, 32), { turn: [-Math.PI / 2, 0, 0] }, true);
+const FACE = "'Barlow Condensed'";
 
-type Bit = 'palm' | 'cactus' | 'pine' | 'snowpine' | 'mesa' | 'boulder' | 'lamp' | 'bulb' | 'billboard' | 'umbrella' | 'arch' | 'arch2' | 'dash' | 'rail' | 'tape' | 'can' | 'booth' | 'gate' | 'sun' | 'hill' | 'star' | 'shadow' | 'flame' | 'line' | 'cabin' | 'pyramid' | 'flag';
+const softDisc = (name: string, power: number) => print(name, 128, 128, (ctx) => {
+  const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 64);
+  for (let i = 0; i <= 8; i++) g.addColorStop(i / 8, `rgb(255 255 255 / ${(1 - smooth(0, 1, i / 8)) * power})`);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+});
+/** Vallas publicitarias de carretera. */
+const POSTERS = [
+  { id: 'radio', back: '#8f2a20', ink: '#f0e4cc', title: 'RADIO 84', line: '98.4 FM' },
+  { id: 'motel', back: '#1f3f4a', ink: '#ecdcb8', title: 'MOTEL', line: '2 KM' },
+] as const;
+const poster = ({ id, back, ink, title, line }: (typeof POSTERS)[number]) => print(`valla-${id}`, 512, 256, (ctx) => {
+  ctx.fillStyle = back;
+  ctx.fillRect(0, 0, 512, 256);
+  ctx.fillStyle = ink;
+  ctx.fillRect(0, 196, 512, 5);
+  ctx.textBaseline = 'middle';
+  ctx.font = `700 146px ${FACE}, Arial Narrow, sans-serif`;
+  ctx.fillText(title, 26, 108);
+  ctx.font = `600 44px ${FACE}, Arial Narrow, sans-serif`;
+  ctx.fillText(line, 28, 228);
+  ctx.globalAlpha = 0.12;
+  for (let i = 0; i < 400; i++) ctx.fillRect((i * 97) % 512, (i * 61) % 256, 2, 8 + (i % 30));
+}, `700 146px ${FACE}`);
+/** Rótulos de neón del bulevar. */
+const NEONS = [['HOTEL', '#ff5a3c', '#ffd9a0'], ['BAR', '#ffb03a', '#ff6a4a'], ['CINE', '#4ad0d8', '#f4f0e0'], ['24 H', '#f4e6c8', '#ff5a3c']] as const;
+const neon = ([word, ink, frame]: (typeof NEONS)[number]) => print(`neon-${word}`, 128, 512, (ctx) => {
+  ctx.fillStyle = '#0c0d10';
+  ctx.fillRect(0, 0, 128, 512);
+  ctx.strokeStyle = frame;
+  ctx.lineWidth = 6;
+  ctx.strokeRect(10, 10, 108, 492);
+  ctx.fillStyle = ink;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const letters = [...word].filter((c) => c !== ' ');
+  ctx.font = `700 ${Math.min(130, 450 / letters.length)}px ${FACE}, Arial Narrow, sans-serif`;
+  letters.forEach((c, i) => ctx.fillText(c, 64, 256 + (i - (letters.length - 1) / 2) * (460 / letters.length)));
+}, `700 130px ${FACE}`);
+const cassette = () => print('cinta', 256, 160, (ctx) => {
+  ctx.fillStyle = '#1d1e20';
+  ctx.fillRect(0, 0, 256, 160);
+  ctx.fillStyle = '#e6dcc4';
+  ctx.fillRect(18, 14, 220, 98);
+  ctx.fillStyle = '#c4512c';
+  ctx.fillRect(18, 34, 220, 9);
+  ctx.fillStyle = '#d9a03a';
+  ctx.fillRect(18, 45, 220, 5);
+  ctx.fillStyle = '#17181a';
+  ctx.fillRect(62, 58, 132, 38);
+  ctx.fillStyle = '#ece6da';
+  for (const x of [82, 174]) { ctx.beginPath(); ctx.arc(x, 77, 13, 0, Math.PI * 2); ctx.fill(); }
+  ctx.fillStyle = '#17181a';
+  for (const x of [82, 174]) { ctx.beginPath(); ctx.arc(x, 77, 6, 0, Math.PI * 2); ctx.fill(); }
+  ctx.font = `600 18px ${FACE}, Arial, sans-serif`;
+  ctx.fillText('A   84', 28, 30);
+}, `600 18px ${FACE}`);
 
 /** Carretera, paisaje y tráfico alrededor de quien conduce, que está siempre en el origen. */
-export class Highway extends World {
-  readonly bits: Record<Bit, Batch>;
-  readonly cars = {} as Record<CarKind, Batch>;
-  readonly towers: Batch[];
-  readonly windows: Batch[];
-  private readonly all: Batch[];
-  private readonly land: Mesh;
-  private readonly spots = new Float32Array(COLS * ROWS * 18);
-  private readonly tints = new Float32Array(COLS * ROWS * 18);
+export class Highway extends StudioWorld {
+  readonly bits;
+  readonly cars = {} as Record<CarKind, Prop>;
+  readonly towers: Prop[];
+  readonly signs: Prop[];
+  readonly boards: Prop[];
+  /** De 0 (día) a 1 (noche). */
+  night = 0;
+  private readonly all: Prop[];
+  private readonly heaven = new Sky(395);
+  private readonly road: Ribbon;
+  private readonly marks: Ribbon[];
+  private readonly land: Ribbon;
+  private readonly sea: Ribbon;
+  private readonly lit: { material: MeshStandardMaterial; day: number; night: number }[] = [];
+  private readonly beams: SpotLight[];
+  private readonly cache = new Map<number, Float32Array>();
   private frames: { x: number; z: number; a: number; y: number; w: number }[] = [];
   private base = 0;
   private part = 0;
   private floor = 0;
+  private stage = { from: 0, to: 0, mix: 1 };
+  private mirrored = -1;
 
   constructor() {
-    super({ mood: MOODS[0]!, near: 120, far: 380, sun: [-14, 22, -10], shadow: 26 });
+    super({ mood: LANDS[0]!, near: 90, far: 385, sun: [-13, 17, -14], shadow: 30, detail: 2048 });
     const s = this.scene;
-    const geometry = new BufferGeometry();
-    geometry.setAttribute('position', new BufferAttribute(this.spots, 3).setUsage(DynamicDrawUsage));
-    geometry.setAttribute('color', new BufferAttribute(this.tints, 3).setUsage(DynamicDrawUsage));
-    geometry.setAttribute('normal', new BufferAttribute(new Float32Array(this.spots.length), 3));
-    this.land = new Mesh(geometry, new MeshLambertMaterial({ vertexColors: true, flatShading: true }));
-    this.land.receiveShadow = true;
-    this.land.frustumCulled = false;
-    s.add(this.land);
-    for (const kind of Object.keys(TRAFFIC) as CarKind[]) this.cars[kind] = new Batch(s, fuse(TRAFFIC[kind]()), 26);
-    this.towers = [0, 1, 2].map((i) => new Batch(s, tower(i), 60));
-    this.windows = [0, 1, 2].map((i) => new Batch(s, glow(i), 60, { material: bright(), shadow: false }));
-    const shine = { material: bright(), shadow: false } as const;
-    this.bits = {
-      palm: new Batch(s, palm(), 90), cactus: new Batch(s, cactus(), 60), pine: new Batch(s, pine(false), 150), snowpine: new Batch(s, pine(true), 150),
-      mesa: new Batch(s, fuse([tube(9, 13, 9, '#c4683e', [0, 4.5, 0], [0, 0, 0], 8), tube(9.2, 9.4, 2, '#e08e58', [0, 7, 0], [0, 0, 0], 8), tube(7, 9, 5, '#b85a36', [0, 11, 0], [0, 0.3, 0], 7)]), 20),
-      boulder: new Batch(s, fuse([rock([1.8, 1.4, 1.6], '#b0705a', [0, 0.8, 0]), rock([1, 0.8, 0.9], '#c98a6a', [1.6, 0.5, 0.6])]), 40),
-      lamp: new Batch(s, fuse([tube(0.09, 0.13, 7, '#3a3548', [0, 3.5, 0], [0, 0, 0], 6), box([2.4, 0.14, 0.2], '#3a3548', [1.1, 7, 0])]), 60),
-      bulb: new Batch(s, fuse([box([0.9, 0.14, 0.4], '#ffe6a8')]), 60, shine),
-      billboard: new Batch(s, fuse([...[-2.4, 2.4].map((x) => box([0.3, 5, 0.3], BLACK, [x, 2.5, 0])), box([8, 4.4, 0.3], BLACK, [0, 6.4, 0]), ...STRIPES.map((color, i) => box([7.5, 0.5, 0.34], color, [0, 7.9 - i * 0.5, 0])), box([2.2, 1.2, 0.36], '#f7ead2', [-1.6, 5.1, 0]), ball([0.6, 0.6, 0.2], '#f9c632', [2.4, 5.1, 0.1])]), 20),
-      umbrella: new Batch(s, fuse([tube(0.07, 0.07, 3, '#ffffff', [0, 1.5, 0]), cone(1.9, 0.9, '#e8413c', [0, 3, 0], [0, 0, 0], 8), box([1, 0.1, 2.4], '#2c7fb8', [2, 0.1, 0])]), 40),
-      arch: new Batch(s, arch('#ff4fd8'), 14, shine), arch2: new Batch(s, arch('#28f0ff'), 14, shine),
-      pyramid: new Batch(s, fuse([cone(1, 1.3, '#3a1a7a', [0, 0.65, 0], [0, Math.PI / 4, 0], 4), ...[0, 1, 2, 3].map((i) => box([1.45 - i * 0.36, 0.03, 0.03], '#ff4fd8', [0, 0.1 + i * 0.32, 0.74 - i * 0.18]))]), 50, shine),
-      dash: new Batch(s, fuse([box([0.2, 0.03, 3], '#f7ead2')]), 90, { shadow: false }),
-      rail: new Batch(s, fuse([box([0.12, 0.34, 5.1], '#e6e0ee', [0, 0.72, 0]), box([0.16, 0.8, 0.2], '#8a8498', [0.06, 0.4, 0])]), 170),
-      tape: new Batch(s, fuse([box([1.3, 0.84, 0.2], '#f9c632'), box([1.1, 0.4, 0.22], '#f7ead2', [0, 0.08, 0]), ...[-0.28, 0.28].map((x) => tube(0.14, 0.14, 0.24, BLACK, [x, 0.08, 0], [Math.PI / 2, 0, 0], 8)), box([0.7, 0.14, 0.22], '#e8413c', [0, -0.3, 0])]), 90, shine),
-      can: new Batch(s, fuse([tube(0.36, 0.36, 1.1, '#28a8ff', [0, 0, 0]), ball([0.36, 0.2, 0.36], '#7fd0ff', [0, 0.55, 0]), tube(0.1, 0.1, 0.26, '#f7ead2', [0, 0.8, 0]), box([0.5, 0.3, 0.74], '#ffffff', [0, 0, 0])]), 12, shine),
-      booth: new Batch(s, fuse([box([1.5, 3.2, 4], '#f7ead2', [0, 1.6, 0]), box([1.54, 1, 2.6], GLASS, [0, 2.1, 0]), box([1.9, 0.4, 7], '#8a8498', [0, 0.2, 0]), ...[0, 1, 2, 3].map((i) => box([1.92, 0.42, 0.5], i % 2 ? '#e8413c' : '#ffffff', [0, 0.2, 3.3 - i * 0.5]))]), 9),
-      gate: new Batch(s, fuse([box([11.6, 1.7, 1.2], '#ffffff', [0, 6.4, 0]), box([11.6, 0.3, 1.3], '#f7ead2', [0, 5.45, 0]), ...[-5.6, 5.6].map((x) => box([0.5, 6, 0.6], BLACK, [x, 3, 0]))]), 6),
-      sun: new Batch(s, fuse(Array.from({ length: 30 }, (_, i) => {
-        const y = -0.967 + i / 15;
-        // Por abajo, rayas cada vez más finas.
-        const h = i < 14 && i % 3 === 0 ? 0.012 : i < 14 && i % 3 === 1 ? 0.045 : 0.068;
-        return box([2 * Math.sqrt(1 - y * y), h, 0.02], `#${new Color('#ff4f7a').lerp(new Color('#ffe67a'), i / 29).getHexString()}`, [0, y, 0]);
-      })), 1, { material: far(), shadow: false }),
-      hill: new Batch(s, fuse([cone(1, 1, '#ffffff', [0, 0.5, 0], [0, 0.4, 0], 5)]), 40, { material: far(), shadow: false }),
-      star: new Batch(s, fuse([ball(1, '#ffffff', [0, 0, 0], [0, 0, 0], 5)]), 70, { material: far(), shadow: false }),
-      shadow: new Batch(s, fuse([box([2, 0.02, 4.4], '#120c1a')]), 30, { material: bright(0.35), shadow: false }),
-      flame: new Batch(s, fuse([cone(0.2, 1.5, '#5fd8ff', [0, 0, 0.6], [Math.PI / 2, 0, 0], 7), cone(0.11, 0.9, '#ffffff', [0, 0, 0.35], [Math.PI / 2, 0, 0], 7)]), 4, shine),
-      line: new Batch(s, fuse([box([0.05, 0.05, 7], '#ffffff')]), 40, { material: bright(0.45), shadow: false }),
-      cabin: new Batch(s, fuse([box([6, 3.4, 5], '#9a5f3c', [0, 1.7, 0]), ...[-1, 1].map((k) => box([4.5, 0.4, 6.4], '#ffffff', [k * 1.75, 4.5, 0], [0, 0, -k * 0.65])), box([1, 1.1, 0.1], '#ffe08a', [-1.4, 1.9, 2.55]), box([1, 1.1, 0.1], '#ffe08a', [1.4, 1.9, 2.55])]), 20),
-      flag: new Batch(s, fuse(Array.from({ length: 32 }, (_, i) => box([1.4, 0.7, 0.2], (i + Math.floor(i / 16)) % 2 ? BLACK : '#ffffff', [(i % 16) * 1.4 - 10.5, 7.8 - Math.floor(i / 16) * 0.7, 0]))), 2),
+    s.add(this.heaven.mesh);
+    const [tar, dirt, foam, cliff] = [asphalt(), soil(), waves(), rockSkin()];
+    this.road = new Ribbon(ROWS + 1, 5, new MeshStandardMaterial({ map: tar.map, normalMap: tar.normalMap, roughnessMap: tar.roughnessMap, vertexColors: true, side: 2 }));
+    this.land = new Ribbon(ROWS + 1, OUT.length * 2, new MeshStandardMaterial({ map: dirt.map, normalMap: dirt.normalMap, roughness: 1, vertexColors: true, side: 2 }));
+    const white = () => new MeshStandardMaterial({ roughness: 0.7, vertexColors: true, side: 2, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    this.marks = [new Ribbon(ROWS + 1, 2, white()), new Ribbon(ROWS + 1, 2, white())];
+    this.sea = new Ribbon(ROWS + 1, 6, new MeshPhysicalMaterial({ normalMap: foam.normalMap, roughness: 0.12, metalness: 0, envMapIntensity: 1.3, vertexColors: true, side: 2 }));
+    for (const ribbon of [this.road, this.land, this.sea, ...this.marks]) s.add(ribbon.mesh);
+    this.beams = [-1, 1].map((side) => {
+      const beam = new SpotLight('#ffe9c4', 0, 95, 0.36, 0.75, 1.1);
+      beam.position.set(side * 0.6, 0.85, -2);
+      beam.target.position.set(side * 1.6, -0.6, -26);
+      s.add(beam, beam.target);
+      return beam;
+    });
+
+    for (const kind of Object.keys(TRAFFIC) as CarKind[]) {
+      const { layers, lights } = trafficLayers(kind);
+      this.cars[kind] = new Prop(s, layers, kind === 'police' ? 3 : 14);
+      this.lit.push({ material: lights[0], day: 0.35, night: 2.4 }, { material: lights[1], day: 0.3, night: 1.6 });
+    }
+    const building = (name: string, wall: string, glass: string, band: boolean) => {
+      const skin = facade(name, wall, glass, band);
+      for (const map of Object.values(skin) as Texture[]) map.repeat.set(1 / 26, 1 / 27);
+      const material = new MeshStandardMaterial({ map: skin.map, emissiveMap: skin.lights, emissive: '#ffffff', emissiveIntensity: 0, roughnessMap: skin.shine, roughness: 1, vertexColors: true });
+      this.lit.push({ material, day: 0, night: 0.6 });
+      return material;
     };
-    this.all = [...Object.values(this.bits), ...Object.values(this.cars), ...this.towers, ...this.windows];
+    const roof = matte('#55534f');
+    const top = (w: number, h: number, d: number): Piece[] => [slab(w + 0.5, 0.7, d + 0.5, 0.05, { at: [0, h, 0] }), slab(2.6, 1.9, 2.2, 0.05, { at: [w * 0.16, h + 1.1, 0] }), rod(0.04, 0.06, 5, { at: [-w * 0.3, h + 2.5, 0] }, 6), rod(0.8, 0.8, 1.5, { at: [-w * 0.2, h + 1.3, d * 0.2] }, 14)];
+    this.towers = [
+      new Prop(s, [{ pieces: [block(13, 28, 12, { at: [0, 14, 0] })], material: building('ladrillo', '#8a5a44', '#1a2226', false), tint: true }, { pieces: top(13, 28, 12), material: roof }], 44),
+      new Prop(s, [{ pieces: [block(14, 44, 13, { at: [0, 22, 0] }), block(17, 9, 16, { at: [0, 4.5, 0] })], material: building('oficinas', '#8c8a84', '#1c2a34', true), tint: true }, { pieces: top(14, 44, 13), material: roof }], 44),
+      new Prop(s, [{ pieces: [block(18, 15, 12, { at: [0, 7.5, 0] })], material: building('bloque', '#cfc4ae', '#26343a', false), tint: true }, { pieces: [...top(18, 15, 12), ...[1, 2, 3, 4].map((i) => slab(18.6, 0.18, 1.5, 0.04, { at: [0, i * 3.38 - 0.2, 6.6] }))], material: matte('#c8bfae') }], 44),
+    ];
+    this.signs = NEONS.map((kind) => new Prop(s, [
+      { pieces: [sheet(1.9, 7.6, [0, 7.4, 0.27]), sheet(1.9, 7.6, [0, 7.4, -0.27], [0, Math.PI, 0])], material: new MeshBasicMaterial({ map: neon(kind), color: new Color(1.7, 1.7, 1.7) }), shadow: false },
+      { pieces: [slab(2.1, 7.8, 0.5, 0.05, { at: [0, 7.4, 0] }), rod(0.14, 0.18, 4, { at: [0, 1.8, 0] })], material: steel('#2b2d31') },
+    ], 14));
+    this.boards = POSTERS.map((art) => {
+      const print0 = new MeshStandardMaterial({ map: poster(art), roughness: 0.8, emissiveMap: poster(art), emissive: '#ffffff', emissiveIntensity: 0 });
+      this.lit.push({ material: print0, day: 0, night: 0.5 });
+      return new Prop(s, [
+        { pieces: [sheet(8.4, 4.2, [0, 6.2, 0.16])], material: print0, shadow: false },
+        { pieces: [slab(8.7, 4.5, 0.2, 0.03, { at: [0, 6.2, 0] }), ...[-2.6, 2.6].map((x) => rod(0.13, 0.15, 6.4, { at: [x, 2.6, -0.12] })), ...[-2.6, 0, 2.6].map((x) => strut([x, 3.9, 0.1], [x, 3.75, 1], 0.03)), slab(8.6, 0.05, 0.6, 0.01, { at: [0, 3.86, 0.4] })], material: steel('#5a5d60', 0.7) },
+      ], 6);
+    });
+    const [palm, pine, white0] = [palmTree(), pineTree(false), pineTree(true)];
+    const [needles, frost] = [foliage('pine'), foliage('frost')];
+    const [blades, twigs] = [foliage('grass'), foliage('bush')];
+    const cut = cottage();
+    const arid = new MeshStandardMaterial({ map: cliff.map, normalMap: cliff.normalMap, roughness: 1, vertexColors: true });
+    const lampGlow = glow(3.4);
+    const pool = (name: string, power: number, color: string) => new MeshBasicMaterial({ map: softDisc(name, power), color, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, vertexColors: true });
+    const tapeArt = new MeshStandardMaterial({ map: cassette(), roughness: 0.4, emissiveMap: cassette(), emissive: '#ffffff', emissiveIntensity: 0.12 });
+    const cabinLight = new MeshStandardMaterial({ color: '#1d2327', roughness: 0.1, emissive: '#ffb765', emissiveIntensity: 0.9, vertexColors: true });
+    this.bits = {
+      palm: new Prop(s, [{ pieces: palm.trunk, material: wood() }, { pieces: palm.leaves, material: foliage('palm'), tint: true }], 60),
+      pine: new Prop(s, [{ pieces: pine.trunk, material: wood() }, { pieces: pine.leaves, material: needles, tint: true }], 190),
+      snowpine: new Prop(s, [{ pieces: white0.trunk, material: wood() }, { pieces: white0.leaves, material: frost, tint: true }], 190),
+      grass: new Prop(s, [{ pieces: tuft('grass'), material: blades, tint: true }], 620),
+      bush: new Prop(s, [{ pieces: tuft('bush'), material: twigs, tint: true }], 160),
+      cactus: new Prop(s, [{ pieces: saguaro(), material: matte('#56683c'), tint: true }], 40),
+      mesa: new Prop(s, [{ pieces: butte(), material: arid, tint: true }], 14),
+      boulder: new Prop(s, [{ pieces: boulders(), material: arid, tint: true }], 60),
+      lamp: new Prop(s, [{ pieces: [rod(0.07, 0.12, 8.4, { at: [0, 4.2, 0] }, 10), strut([0, 8.35, 0], [2.3, 8.75, 0], 0.045), slab(0.85, 0.12, 0.3, 0.05, { at: [2.5, 8.75, 0] })], material: steel('#6c7074', 0.55) }, { pieces: [slab(0.62, 0.05, 0.22, 0.02, { at: [2.5, 8.68, 0], color: '#ffc27a' })], material: lampGlow, shadow: false }], 44),
+      pool: new Prop(s, [{ pieces: [lying(6.5)], material: pool('charco-luz', 0.3, '#ffb066'), shadow: false }], 44),
+      shade: new Prop(s, [{ pieces: [piece(new PlaneGeometry(1, 1), { turn: [-Math.PI / 2, 0, 0] }, true)], material: pool('sombra', 0.75, '#000000'), shadow: false }], 60),
+      dash: new Prop(s, [{ pieces: [block(0.13, 0.012, 3.2)], material: white(), shadow: false }], 90),
+      rail: new Prop(s, [{ pieces: [block(0.03, 0.1, 5.02, { at: [0, 0.76, 0] }), block(0.05, 0.1, 5.02, { at: [0.03, 0.66, 0] }), block(0.03, 0.1, 5.02, { at: [0, 0.56, 0] }), block(0.09, 0.95, 0.12, { at: [0.09, 0.3, 0] })], material: steel('#b4b8bb', 0.48) }], 170),
+      post: new Prop(s, [{ pieces: [slab(0.12, 1.05, 0.05, 0.02, { at: [0, 0.5, 0] }), block(0.124, 0.22, 0.054, { at: [0, 0.82, 0], color: '#17181a' })], material: matte('#e4e2da') }, { pieces: [block(0.06, 0.14, 0.06, { at: [0, 0.82, 0], color: '#ff7a2a' })], material: glow(1.2), shadow: false }], 40),
+      tape: new Prop(s, [{ pieces: [sheet(1.12, 0.7, [0, 0, 0.071]), sheet(1.12, 0.7, [0, 0, -0.071], [0, Math.PI, 0])], material: tapeArt, shadow: false }, { pieces: [slab(1.16, 0.74, 0.135, 0.03)], material: matte('#1d1e20', 0.35) }], 90),
+      can: new Prop(s, [{ pieces: [turned([[0, -0.62], [0.24, -0.62], [0.27, -0.56], [0.27, 0.36], [0.2, 0.52], [0.09, 0.58], [0.09, 0.7], [0, 0.7]], {}, 32)], material: new MeshPhysicalMaterial({ color: '#1f5f9c', metalness: 0.6, roughness: 0.28, clearcoat: 1, vertexColors: true }) }, { pieces: [rod(0.05, 0.05, 0.16, { at: [0, 0.77, 0] }), rod(0.12, 0.12, 0.04, { at: [0, 0.87, 0] }, 12), rod(0.273, 0.273, 0.05, { at: [0, 0.22, 0] }, 32), rod(0.273, 0.273, 0.05, { at: [0, -0.34, 0] }, 32)], material: steel('#cfd2d4', 0.3) }], 12),
+      booth: new Prop(s, [
+        { pieces: [slab(1.5, 1.15, 2.6, 0.05, { at: [0, 0.85, 0] }), slab(1.7, 0.16, 2.9, 0.04, { at: [0, 2.72, 0] }), ...[-1, 1].flatMap((x) => [-1, 1].map((z) => block(0.08, 1.3, 0.08, { at: [x * 0.7, 2.05, z * 1.25] })))], material: matte('#d9d6cc', 0.6) },
+        { pieces: [block(1.42, 1.25, 2.46, { at: [0, 2.05, 0] })], material: new MeshPhysicalMaterial({ color: '#1b2429', roughness: 0.06, clearcoat: 1, vertexColors: true }) },
+        { pieces: [slab(1.9, 0.3, 9, 0.12, { at: [0, 0.14, 1] }), rod(0.2, 0.2, 6.6, { at: [0, 3.2, -2.2] })], material: matte('#9b988f') },
+        { pieces: [0, 1, 2, 3, 4].map((i) => slab(1.94, 0.31, 0.45, 0.1, { at: [0, 0.145, 5.3 - i * 0.46], color: i % 2 ? '#e6e2d6' : '#a8281e' })), material: matte('#ffffff') },
+      ], 9),
+      gate: new Prop(s, [
+        { pieces: [slab(12.2, 0.9, 6.4, 0.08, { at: [0, 6.7, 0] })], material: matte('#cfccc2', 0.6) },
+        { pieces: [slab(12.24, 0.22, 6.44, 0.03, { at: [0, 6.32, 0] })], material: matte('#ffffff', 0.5), tint: true },
+        { pieces: [-3, 0, 3].flatMap((x) => [block(1.7, 0.05, 0.3, { at: [x, 6.2, 1.6], color: '#fff0d4' }), block(1.7, 0.05, 0.3, { at: [x, 6.2, -1.4], color: '#fff0d4' })]), material: glow(2), shadow: false },
+        { pieces: [slab(0.6, 0.6, 0.14, 0.04, { at: [0, 5.7, 3.1] })], material: glow(1.7), tint: true, shadow: false },
+      ], 6),
+      cabin: new Prop(s, [{ pieces: cut.walls, material: new MeshStandardMaterial({ color: '#7a5a3e', roughness: 0.95, vertexColors: true }) }, { pieces: cut.roof, material: matte('#4c443c'), tint: true }, { pieces: cut.windows, material: cabinLight }], 12),
+      flag: new Prop(s, [
+        { pieces: [...[-1, 1].flatMap((x) => [rod(0.16, 0.18, 8.6, { at: [x * 9.4, 4.3, 0] })]), block(18.8, 0.12, 0.12, { at: [0, 8.4, 0] }), block(18.8, 0.12, 0.12, { at: [0, 7.0, 0] }), ...Array.from({ length: 12 }, (_, i) => strut([-9.4 + i * 1.567, i % 2 ? 8.4 : 7, 0], [-9.4 + (i + 1) * 1.567, i % 2 ? 7 : 8.4, 0], 0.035))], material: steel('#8e9296', 0.5) },
+        { pieces: Array.from({ length: 48 }, (_, i) => block(0.75, 0.42, 0.03, { at: [(i % 16) * 0.75 - 5.6, 8.15 - Math.floor(i / 16) * 0.42, 0.2], color: (i + Math.floor(i / 16)) % 2 ? '#16171a' : '#ece8dd' })), material: matte('#ffffff', 0.7) },
+      ], 2),
+      flame: new Prop(s, [{ pieces: [spike(0.055, 0.75, { at: [0, 0, 0.4], turn: [Math.PI / 2, 0, 0], color: '#4a9cff' }), spike(0.03, 0.4, { at: [0, 0, 0.22], turn: [Math.PI / 2, 0, 0], color: '#eaf4ff' })], material: glow(3, 0.75), shadow: false }], 6),
+      beacon: new Prop(s, [{ pieces: [slab(0.44, 0.1, 0.2, 0.04)], material: glow(3.4), tint: true, shadow: false }], 4),
+    };
+    this.all = [...Object.values(this.bits), ...Object.values(this.cars), ...this.towers, ...this.signs, ...this.boards];
+  }
+
+  /** Ambiente entre dos sitios: cielo, luz, reflejos y revelado. */
+  mood(from: number, to: number, mix: number, turn: number, time: number) {
+    const [a, b] = [LANDS[from]!, LANDS[to]!];
+    this.stage = { from, to, mix };
+    this.blend(a, b, mix);
+    this.heaven.set(a.air, b.air, mix, turn * 0.5, time);
+    this.night = a.air.night * (1 - mix) + b.air.night * mix;
+    this.look = Object.fromEntries((Object.keys(a.look) as (keyof Look)[]).map((key) => [key, a.look[key] * (1 - mix) + b.look[key] * mix])) as unknown as Look;
+    for (const { material, day, night } of this.lit) material.emissiveIntensity = day + (night - day) * this.night;
+    for (const beam of this.beams) beam.intensity = this.night * 26;
+    const now = mix > 0.5 ? to : from;
+    if (this.mirrored === now) return;
+    this.mirrored = now;
+    const { air } = LANDS[now]!;
+    this.surroundings?.traverse((item) => item instanceof Mesh && (item.geometry.dispose(), (item.material as Material).dispose()));
+    this.surroundings = studio(dome(air.top, air.horizon, LANDS[now]!.a, air.night ? 0.55 : 0.75), air.night
+      ? [[[-40, 60, -10], 10, 70, '#ffc080', 3], [[40, 60, -10], 10, 70, '#ffc080', 3], [[0, 20, 90], 120, 8, '#ff9a5a', 0.6]]
+      : [[[-60, 40, -60], 22, 22, air.sun, 9]]);
+    this.reflection += 1;
   }
 
   /** Punto de la carretera a `ahead` metros y `lateral` del centro, visto desde el coche. */
@@ -189,9 +311,33 @@ export class Highway extends World {
     const a = p.a + (q.a - p.a) * t;
     return { x: p.x + (q.x - p.x) * t + Math.cos(a) * lateral, y: p.y + (q.y - p.y) * t, z: p.z + (q.z - p.z) * t + Math.sin(a) * lateral, ry: -a };
   }
+  /** Alturas del terreno en un tramo, a los dos lados. */
+  private heights(place: number, id: number) {
+    const key = place * 1e6 + id + 10;
+    let row = this.cache.get(key);
+    if (!row) {
+      if (this.cache.size > 700) this.cache.clear();
+      row = Float32Array.from([-1, 1].flatMap((side) => OUT.map((d) => relief(place, id, side, d))));
+      this.cache.set(key, row);
+    }
+    return row;
+  }
+  private lift(id: number, side: number, i: number) {
+    const { from, to, mix } = this.stage;
+    const k = (side < 0 ? 0 : OUT.length) + i;
+    const b = this.heights(to, id)[k]!;
+    return mix >= 1 ? b : this.heights(from, id)[k]! * (1 - mix) + b * mix;
+  }
+  /** Punto del terreno a `d` metros del borde del asfalto, en el tramo `n`. */
+  ground(n: number, ahead: number, half: number, side: number, d: number) {
+    const p = this.at(ahead, side * (half + d));
+    const i = Math.max(0, Math.min(OUT.length - 2, OUT.findIndex((o) => o > d) - 1));
+    const t = clamp((d - OUT[i]!) / (OUT[i + 1]! - OUT[i]!), 0, 1);
+    return { ...p, y: p.y + this.lift(n, side, i) * (1 - t) + this.lift(n, side, i + 1) * t };
+  }
 
-  /** Rehace la cinta de asfalto. `mix` funde el paisaje anterior con el nuevo. */
-  shape(drive: Drive, from: number, to: number, mix: number) {
+  /** Rehace la cinta de asfalto y el terreno. */
+  shape(drive: Drive, from: number, to: number, mix: number, time: number) {
     this.base = Math.floor(drive.z / SEG);
     this.part = drive.z / SEG - this.base;
     this.floor = drive.height(drive.z);
@@ -213,61 +359,64 @@ export class Highway extends World {
       const back = first.a - (n < 0 ? 0 : drive.segment(n).curve * SEG);
       this.frames.unshift({ x: first.x - Math.sin(back) * SEG, z: first.z + Math.cos(back) * SEG, a: back, y: (n < 0 ? drive.segment(0).y : drive.segment(n).y) - this.floor, w: drive.width(n * SEG) });
     }
-    const color = (key: keyof Land) => new Color(LANDS[from]![key]).lerp(new Color(LANDS[to]![key]), mix);
-    const tone = { a: color('a'), b: color('b'), far: color('far'), edge: color('edge'), road: color('road'), road2: color('road2'), kerb: color('kerb'), cream: new Color('#f7ead2') };
+    const color = (key: 'a' | 'b' | 'edge' | 'road') => new Color(LANDS[from]![key]).lerp(new Color(LANDS[to]![key]), mix);
+    const [near, far, edge, road, chalk, tint] = [color('a'), color('b'), color('edge'), color('road'), new Color('#d9d6cc'), new Color()];
     const wet = to === 0 ? mix : from === 0 ? 1 - mix : 0;
-    let n = 0;
-    const vertex = (i: number, col: number, tint: Color) => {
-      const f = this.frames[i]!;
-      const raw = LAT[col]!;
-      const side = col < COLS / 2 ? -1 : 1;
-      const edge = Math.abs(raw);
-      const lateral = edge > 1 ? raw : edge === 1 ? side * f.w : edge === 0.9 ? side * (f.w + 0.6) : side * (f.w + 3.2);
-      // Fuera de la carretera el terreno ondula; en la costa, a la izquierda está el mar.
-      const id = this.base + i;
-      const rough = edge > 1 ? Math.sin(id * 0.9 + raw) * (edge > 60 ? 5 : edge > 30 ? 1.6 : 0.5) + (edge > 60 ? 4 : 0) : edge === 0 ? -0.05 : 0;
-      const sea = wet > 0 && raw < -30 ? wet : 0;
-      this.spots[n] = f.x + Math.cos(f.a) * lateral;
-      this.spots[n + 1] = f.y + rough * (1 - sea) - sea * 3;
-      this.spots[n + 2] = f.z + Math.sin(f.a) * lateral;
-      this.tints[n] = tint.r;
-      this.tints[n + 1] = tint.g;
-      this.tints[n + 2] = tint.b;
-      n += 3;
-    };
-    for (let i = 0; i < ROWS; i++) {
-      const alt = (Math.floor((this.base + i) / 2) % 2 + 2) % 2 === 0;
-      for (let c = 0; c < COLS; c++) {
-        const mid = Math.abs(c - (COLS - 1) / 2);
-        const tint = mid === 0 ? (alt ? tone.road : tone.road2) : mid === 1 ? (alt ? tone.kerb : tone.cream) : mid === 2 ? tone.edge : mid === 5 ? tone.far : mid === 4 && c < 5 && wet > 0.5 ? tone.far : alt ? tone.a : tone.b;
-        vertex(i, c, tint); vertex(i, c + 1, tint); vertex(i + 1, c, tint);
-        vertex(i, c + 1, tint); vertex(i + 1, c + 1, tint); vertex(i + 1, c, tint);
+    this.sea.mesh.visible = wet > 0.02;
+    const [deep, shallow] = [new Color('#0f3a48'), new Color('#2f7074')];
+    (this.sea.mesh.material as MeshPhysicalMaterial).normalMap!.offset.set(time * 0.012, time * 0.02);
+    this.frames.forEach((f, r) => {
+      const id = this.base - BACK + r;
+      const v = (((id % 40) + 40) % 40) * SEG;
+      const line = (((this.base - BACK) % 40) + 40) % 40 * SEG + r * SEG;
+      const [cos, sin] = [Math.cos(f.a), Math.sin(f.a)];
+      for (let c = 0; c < 5; c++) {
+        const lateral = (c / 2 - 1) * (f.w + 0.55);
+        this.road.set(r, c, f.x + cos * lateral, f.y, f.z + sin * lateral, lateral / 3.74 + 0.5, line / 8, tint.copy(road).multiplyScalar(0.94 + noise(id * 0.2 + 40, 3) * 0.12));
       }
-    }
-    this.land.geometry.getAttribute('position').needsUpdate = true;
-    this.land.geometry.getAttribute('color').needsUpdate = true;
+      this.marks.forEach((mark, k) => {
+        for (let c = 0; c < 2; c++) {
+          const lateral = (k ? 1 : -1) * (f.w - 0.18) + (c - 0.5) * LINE;
+          mark.set(r, c, f.x + cos * lateral, f.y + 0.008, f.z + sin * lateral, c, v, tint.copy(chalk).multiplyScalar(0.8 + noise(id * 0.7 + 9, k + 4) * 0.25));
+        }
+      });
+      for (let c = 0; c < OUT.length * 2; c++) {
+        const side = c < OUT.length ? -1 : 1;
+        const i = side < 0 ? OUT.length - 1 - c : c - OUT.length;
+        const d = OUT[i]!;
+        const lateral = side * (f.w + d);
+        const high = this.lift(id, side, i);
+        tint.copy(near).lerp(far, clamp(fbm(id * 0.23 + 60, d * 0.09 + side * 20 + 40, 2) * 2.4 - 0.7, 0, 1)).lerp(edge, 1 - smooth(1.5, 6, d));
+        if (wet > 0 && side < 0) tint.multiplyScalar(1 - wet * 0.35 * smooth(17, 24, d));
+        this.land.set(r, c, f.x + cos * lateral, f.y + (i ? high : -0.03), f.z + sin * lateral, lateral / 6, line / 5, tint);
+      }
+      if (wet > 0.02) for (let c = 0; c < 6; c++) {
+        const lateral = -(f.w + [330, 170, 90, 48, 28, 17][c]!);
+        this.sea.set(r, c, f.x + cos * lateral, f.y - 3.4 - (1 - wet) * 9, f.z + sin * lateral, lateral / 22, line / 20, tint.copy(deep).lerp(shallow, c / 5));
+      }
+    });
+    for (const ribbon of [this.road, this.land, this.sea, ...this.marks]) ribbon.done();
   }
 
-  /** Sol, estrellas y montes. `turn` es cuánto ha girado la carretera desde la salida. */
-  horizon(turn: number, from: number, to: number, mix: number, time: number) {
-    const { bits } = this;
-    const night = (place: number) => Number(place === 3 || place === 5);
-    const dark = night(from) * (1 - mix) + night(to) * mix;
-    const swing = Math.sin(turn * 0.5) * 130;
-    bits.sun.put(-swing, 34 - dark * 6, -372, { s: 52 });
-    if (dark > 0.4) for (let i = 0; i < 60; i++) bits.star.put(((i * 97) % 640) - 320 - swing * 0.6, 60 + ((i * 53) % 150), -376, { s: 0.5 + Math.abs(Math.sin(time * 1.5 + i)) * 0.7 });
-    const color = `#${new Color(LANDS[from]!.hill).lerp(new Color(LANDS[to]!.hill), mix).getHexString()}`;
-    for (let i = 0; i < 26; i++) bits.hill.put(((i * 43 - swing * 1.4) % 900 + 900) % 900 - 450, -14, -366 + (i % 3) * 4, { sx: 52, sz: 6, sy: 34 + ((i * 7) % 5) * 9, color });
+  /** Luces de verdad delante del coche propio. */
+  headlights(x: number, y: number, turn: number) {
+    this.beams.forEach((beam, i) => {
+      const side = i ? 1 : -1;
+      beam.position.set(x + side * 0.6, y + 0.85, -2);
+      beam.target.position.set(x + side * 1.8 + Math.sin(turn) * 20, y - 0.9, -22);
+    });
   }
 
   begin() {
-    for (const batch of this.all) batch.begin();
+    for (const prop of this.all) prop.begin();
   }
   flush() {
-    for (const batch of this.all) batch.flush();
+    this.heaven.mesh.position.copy(this.camera.position).setY(this.camera.position.y * 0.2);
+    for (const prop of this.all) prop.flush();
   }
 }
 
+const GREENS = ['#ffffff', '#e4e8d2', '#cfd8bc', '#f0e6cc'] as const;
 /** Lo que hay a los lados en cada sitio. `grow` hace que asome al llegar. */
 export function roadside(world: Highway, place: number, n: number, ahead: number, half: number, grow: number) {
   const { bits } = world;
@@ -275,65 +424,78 @@ export function roadside(world: Highway, place: number, n: number, ahead: number
     const v = Math.sin(n * 12.9898 + k * 78.233 + place * 3.7) * 43758.5453;
     return v - Math.floor(v);
   };
+  const plaza = half > HALF + 1.5;
   for (const side of [-1, 1]) {
     const r = rand(side);
-    const out = half + 5 + rand(side + 4) * 15;
-    const spot = (lateral: number) => world.at(ahead, side * lateral);
-    const p = spot(out);
-    const s = grow * (0.85 + rand(side + 8) * 0.4);
+    const spot = (d: number) => world.ground(n, ahead, half, side, d);
+    const wide = 7 + rand(side + 4) * 26;
+    const s = grow * (0.8 + rand(side + 8) * 0.45);
     const turn = r * 6;
+    const green = GREENS[Math.floor(rand(side + 12) * 4)]!;
+    if (place !== 3 && place !== 5) for (let i = 0; i < (ahead < 130 ? 5 : 2); i++) {
+      const d = 2.4 + rand(side * 5 + i * 3 + 20) ** 1.6 * 15;
+      if (place === 0 && side < 0 && d > 11) continue;
+      const p = spot(d);
+      bits.grass.put(p.x + rand(i + 31) * 2, p.y, p.z + rand(i + 41) * 3, { s: grow * (0.6 + rand(i + 51) * 0.7), ry: i + turn, color: ['#cfc08e', '#c9a070', '#77824c', '', '#a8a48e'][place]! });
+    }
     if (place === 0) {
-      if (n % 3 === 0) {
-        const near = spot(half + 6.8);
-        bits.palm.put(near.x, near.y, near.z, { s, ry: side > 0 ? turn : turn * 2 });
-      } else if (side < 0 && r < 0.35) bits.umbrella.put(p.x, p.y, p.z, { s, ry: turn });
-      else if (side > 0 && r < 0.13) {
-        const deep = spot(34);
-        world.towers[2]!.put(deep.x, deep.y, deep.z, { s, ry: deep.ry, color: ['#ffd9b0', '#ff9a8a', '#fff0d0'][n % 3]! });
-        world.windows[2]!.put(deep.x, deep.y, deep.z, { s, ry: deep.ry });
+      if (n % 5 === 0) {
+        const p = spot(4.6 + rand(side + 3));
+        bits.palm.put(p.x, p.y, p.z, { s: s * 1.05, ry: turn, color: green });
+      } else if (r < 0.34 && (side > 0 || wide < 12)) {
+        const p = spot(wide);
+        bits.bush.put(p.x, p.y, p.z, { s, ry: turn, color: '#c2c89a' });
+      }
+      if (side > 0 && n % 9 === 4 && r < 0.6) {
+        const p = spot(42);
+        world.towers[2]!.put(p.x, p.y - 2, p.z, { s: grow, ry: p.ry - Math.PI / 2 + 0.3, color: ['#ffffff', '#f0dcc4', '#e6e8e6'][n % 3]! });
       }
     } else if (place === 1) {
-      if (r < 0.34) bits.cactus.put(p.x, p.y, p.z, { s, ry: turn });
-      else if (r < 0.5) bits.boulder.put(p.x, p.y, p.z, { s, ry: turn });
-      else if (r > 0.93) {
-        const deep = spot(62);
-        bits.mesa.put(deep.x, deep.y, deep.z, { s: s * 1.5, ry: turn });
-      }
+      if (r < 0.24) { const p = spot(wide); bits.cactus.put(p.x, p.y, p.z, { s: s * 1.1, ry: turn, color: green }); }
+      else if (r < 0.52) { const p = spot(wide * 0.8); bits.bush.put(p.x, p.y, p.z, { s: s * 0.6, ry: turn, color: '#cdb98a' }); }
+      else if (r < 0.66) { const p = spot(wide); bits.boulder.put(p.x, p.y, p.z, { s, ry: turn, color: '#d9a27c' }); }
+      else if (r > 0.955) { const p = spot(100); bits.mesa.put(p.x, p.y - 2, p.z, { s: s * 1.5, sy: 1.1, ry: turn, color: '#c98a64' }); }
     } else if (place === 2 || place === 4) {
-      if (r < 0.82) bits[place === 2 ? 'pine' : 'snowpine'].put(p.x, p.y, p.z, { s, ry: turn });
-      if (r > 0.95) {
-        const deep = spot(26);
-        bits.cabin.put(deep.x, deep.y, deep.z, { s, ry: deep.ry - side * 0.9 });
+      const tree = bits[place === 2 ? 'pine' : 'snowpine'];
+      for (let i = 0; i < 2; i++) if (rand(side + i * 7 + 60) < 0.62) {
+        const p = spot(7 + rand(side + i * 5 + 70) * 34);
+        tree.put(p.x, p.y, p.z + rand(i + 80) * 3, { s: s * (1 + i * 0.25), ry: turn + i, color: place === 2 ? green : '#f4f8ff' });
       }
-    } else if (place === 3) {
-      if (n % 4 === 0) {
-        const near = spot(half + 2.4);
-        bits.lamp.put(near.x, near.y, near.z, { s: grow, ry: near.ry + (side > 0 ? Math.PI : 0) });
-        const tip = spot(half + 0.4);
-        bits.bulb.put(tip.x, tip.y + 6.9 * grow, tip.z, { ry: tip.ry });
+      if (r < 0.12) { const p = spot(5 + r * 30); bits.boulder.put(p.x, p.y, p.z, { s: s * 0.8, ry: turn, color: place === 2 ? '#8f8c84' : '#ffffff' }); }
+      if (r > 0.965) { const p = spot(24); bits.cabin.put(p.x, p.y, p.z, { s: grow, ry: p.ry - side * 0.9, color: place === 2 ? '#ffffff' : '#e8eef4' }); }
+    } else {
+      if (n % 8 === (side > 0 ? 0 : 4)) {
+        const p = spot(2);
+        bits.lamp.put(p.x, p.y, p.z, { s: grow, ry: p.ry + (side > 0 ? Math.PI : 0) });
+        const q = world.at(ahead, side * (half - 0.8));
+        bits.pool.put(q.x, q.y + 0.02, q.z, { s: grow });
       }
-      if (n % 2 === (side > 0 ? 0 : 1)) {
-        const deep = spot(half + 11 + rand(side + 4) * 5);
-        const kind = Math.floor(rand(side + 2) * 3);
-        world.towers[kind]!.put(deep.x, deep.y - 0.5, deep.z, { s: grow, ry: deep.ry, color: ['#5a4f9a', '#7a4a96', '#3f5a9e', '#8a4f7a'][Math.floor(r * 4)]! });
-        world.windows[kind]!.put(deep.x, deep.y - 0.5, deep.z, { s: grow, ry: deep.ry });
+      const every = place === 3 ? 4 : 6;
+      if (n % every === (side > 0 ? 0 : 2)) {
+        const p = spot(place === 3 ? 12 + rand(side + 4) * 6 : 24 + rand(side + 4) * 12);
+        const kind = place === 5 ? 2 : Math.floor(rand(side + 2) * 3);
+        world.towers[kind]!.put(p.x, p.y - 0.5, p.z, { s: grow, sy: 0.75 + rand(side + 6) * 0.6, ry: p.ry - (side * Math.PI) / 2, color: ['#ffffff', '#d8d2c8', '#c4ccd2', '#e0cdb8'][Math.floor(r * 4)]! });
       }
-    } else if (r < 0.45) bits.pyramid.put(p.x, p.y, p.z, { s: s * 4.4, ry: p.ry });
-    if (place !== 3 && (n + side * 11) % 46 === 0) {
-      const near = spot(half + 13);
-      bits.billboard.put(near.x, near.y, near.z, { s: grow, ry: near.ry - side * 0.35 });
+      if (place === 5 && n % 5 === (side > 0 ? 1 : 3)) {
+        const p = spot(5 + rand(side + 9) * 5);
+        world.signs[Math.floor(r * 4)]!.put(p.x, p.y, p.z, { s: s * 1.1, ry: p.ry - side * 0.2 });
+      }
+      if (place === 5 && n % 7 === 3) { const p = spot(3.6); bits.palm.put(p.x, p.y, p.z, { s, ry: turn, color: '#c8c8b0' }); }
     }
-    if (place === 4 || (place === 0 && side < 0)) {
-      const edge = spot(half + 5);
-      bits.rail.put(edge.x, edge.y, edge.z, { ry: edge.ry });
+    if ((n + side * 11) % 46 === 0) {
+      const p = spot(9);
+      world.boards[side > 0 ? 0 : 1]!.put(p.x, p.y, p.z, { s: grow, ry: p.ry - side * 0.32 });
+    }
+    if (!plaza && (place === 4 || place === 3 || (place === 0 && side < 0) || Math.floor(n / 26) % 3 === 0)) {
+      const p = world.at(ahead, side * (half + 1.3));
+      bits.rail.put(p.x, p.y, p.z, { ry: p.ry + (side < 0 ? Math.PI : 0) });
+    } else if (n % 6 === 0) {
+      const p = spot(1.4);
+      bits.post.put(p.x, p.y, p.z, { ry: p.ry });
     }
   }
-  if (place === 5 && n % 9 === 0) {
-    const p = world.at(ahead, 0);
-    bits[n % 18 ? 'arch' : 'arch2'].put(p.x, p.y, p.z, { ry: p.ry, sy: grow });
-  }
-  if (half < HALF + 1 && n % 3 === 0) for (const lane of [-1.87, 1.87]) {
+  if (half < HALF + 1 && n % 2 === 0) for (const lane of [-1.87, 1.87]) {
     const p = world.at(ahead, lane);
-    bits.dash.put(p.x, p.y + 0.02, p.z, { ry: p.ry });
+    bits.dash.put(p.x, p.y + 0.004, p.z, { ry: p.ry });
   }
 }

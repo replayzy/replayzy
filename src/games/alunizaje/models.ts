@@ -99,7 +99,7 @@ const plume = (color: string, power: number) => new ShaderMaterial({
   transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide,
   uniforms: { ink: { value: new Color(color).multiplyScalar(power) } },
   vertexShader: 'varying float along; varying float edge; void main() { along = uv.y; vec4 p = modelViewMatrix * vec4(position, 1.); edge = abs(dot(normalize(normalMatrix * normal), normalize(-p.xyz))); gl_Position = projectionMatrix * p; }',
-  fragmentShader: 'uniform vec3 ink; varying float along; varying float edge; void main() { gl_FragColor = vec4(ink, pow(along, 1.8) * pow(edge, 1.6) * .8);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n }',
+  fragmentShader: 'uniform vec3 ink; varying float along; varying float edge; void main() { gl_FragColor = vec4(ink, pow(max(along, 0.), 1.8) * pow(max(edge, 0.), 1.6) * .8);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n }',
 });
 
 export class Lander {

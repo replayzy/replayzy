@@ -116,7 +116,7 @@ function litho(name: string, base: string, ink: string, design: number) {
       ctx.rotate(-0.6);
       for (const y of [-74, -14, 46]) ctx.fillRect(-160, y, 320, 28);
     } else {
-      ctx.font = "400 190px 'Bevan', Georgia, serif";
+      ctx.font = "400 190px 'Bevan', sans-serif";
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(name[0]!, 256, 266);
@@ -126,7 +126,7 @@ function litho(name: string, base: string, ink: string, design: number) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const arc = (words: string, size: number, side: 1 | -1) => {
-      ctx.font = `400 ${size}px 'Bevan', Georgia, serif`;
+      ctx.font = `400 ${size}px 'Bevan', sans-serif`;
       const wide = [...words].map((letter) => ctx.measureText(letter).width + size * 0.06);
       const total = wide.reduce((sum, w) => sum + w, 0);
       let at = -total / 2;

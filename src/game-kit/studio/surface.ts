@@ -70,15 +70,21 @@ const drawn = new Map<string, Texture>();
 export function print(name: string, width: number, height: number, draw: (ctx: CanvasRenderingContext2D) => void, font?: string): Texture {
   const known = drawn.get(name);
   if (known) return known;
+  // Sin página (en las pruebas) basta con un punto blanco.
+  if (typeof document === 'undefined') return data(new Uint8Array(4).fill(255), 1, 1, true);
   const canvas = document.createElement('canvas');
   Object.assign(canvas, { width, height });
   const ctx = canvas.getContext('2d');
   const texture = finish(new CanvasTexture(canvas), true);
   if (ctx) {
+    ctx.save();
     draw(ctx);
+    ctx.restore();
     if (font) void document.fonts.load(font).then(() => {
       ctx.clearRect(0, 0, width, height);
+      ctx.save();
       draw(ctx);
+      ctx.restore();
       texture.needsUpdate = true;
     });
   }

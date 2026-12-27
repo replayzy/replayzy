@@ -1,15 +1,22 @@
-import { BaseScene, clamp, damp, poly, rivalFace, roundRect, text } from '@/game-kit';
+import { BaseScene, clamp, damp, poly, rivalFace } from '@/game-kit';
 import type { PointerInput, SceneApi, View } from '@/game-kit';
-import { model, Sparks } from '@/game-kit/three';
+import { Dust, label, meter, Notes } from '@/game-kit/studio';
+import { Ride } from './cars';
 import { Drive, PLACES, SEG, STAGE, STAGES } from './drive';
 import type { DriveEvent } from './drive';
-import { Highway, MOODS, playerCar, roadside } from './models';
+import { Highway, roadside } from './models';
 
-const BLACK = '#17131c';
-const CREAM = '#f7ead2';
-const YELLOW = '#f9c632';
-const PAINTS = ['#e8413c', '#2c7fb8', '#3fa66b', '#f7ead2', '#f58a2c', '#8a5fd0'] as const;
-const STRIPES = ['#e8413c', '#f58a2c', '#f9c632', '#3fa66b', '#2c7fb8'] as const;
+const BONE = '#f0ece2';
+const YELLOW = '#f0b429';
+const RED = '#e8543c';
+const TYPE = { family: "'Barlow Condensed'", weight: 600 };
+const BOLD = { family: "'Barlow Condensed'", weight: 700 };
+/** Pinturas de catálogo de la época. */
+const PAINTS = ['#8c1f1a', '#2b4a6b', '#3f4f3c', '#d6cfbf', '#8a8d8f', '#6b4a30'] as const;
+const VANS = ['#d9d4c8', '#7a8a92', '#a8783c'] as const;
+const LORRIES = ['#e2ded4', '#c9b48c', '#5f7486'] as const;
+/** Sombra de contacto de cada coche: ancho y largo. */
+const SHADES = { sedan: [2.5, 5.4], taxi: [2.5, 5.4], police: [2.5, 5.4], van: [2.7, 5.9], truck: [3.4, 12.4], ramp: [3.2, 10.4] } as const;
 
 /** Paisaje, tráfico y peajes que se ven desde el coche. */
 function paintRoad(world: Highway, drive: Drive, time: number, turn: number, since: number) {
@@ -18,9 +25,8 @@ function paintRoad(world: Highway, drive: Drive, time: number, turn: number, sin
   const to = route.at(-1)!;
   const from = route.at(-2) ?? to;
   const mix = stage === 1 ? 1 : clamp(since / 1.6, 0, 1);
-  world.blend(MOODS[from]!, MOODS[to]!, mix);
-  world.shape(drive, from, to, mix);
-  world.horizon(turn, from, to, mix, time);
+  world.mood(from, to, mix, turn, time);
+  world.shape(drive, from, to, mix, time);
   const base = Math.floor(drive.z / SEG);
   for (let n = Math.max(0, base - 3); n < base + 76; n++) {
     const z = n * SEG;
@@ -38,19 +44,15 @@ function paintRoad(world: Highway, drive: Drive, time: number, turn: number, sin
     if (k === STAGES) {
       const p = world.at(ahead, 0);
       bits.flag.put(p.x, p.y, p.z, { ry: p.ry });
-      for (const side of [-1, 1]) {
-        const post = world.at(ahead, side * 11);
-        bits.lamp.put(post.x, post.y, post.z, { sx: 0.01, s: 1.2 });
-      }
       continue;
     }
-    for (const x of [-11.4, 0, 11.4]) {
+    for (const x of [-12.2, 0, 12.2]) {
       const p = world.at(ahead, x);
       bits.booth.put(p.x, p.y, p.z, { ry: p.ry });
     }
     for (const side of [-1, 1]) {
-      const p = world.at(ahead, side * 5.7);
-      bits.gate.put(p.x, p.y, p.z, { ry: p.ry, color: side < 0 ? '#3fa66b' : '#e8413c' });
+      const p = world.at(ahead, side * 6.1);
+      bits.gate.put(p.x, p.y, p.z, { ry: p.ry, color: side < 0 ? '#2f7a4a' : '#b3372a' });
     }
   }
   for (const car of drive.cars) {
@@ -58,14 +60,20 @@ function paintRoad(world: Highway, drive: Drive, time: number, turn: number, sin
     if (ahead < -17 || ahead > 370) continue;
     const p = world.at(ahead, car.x);
     const lean = clamp((car.to - car.x) * 0.06, -0.15, 0.15);
-    world.cars[car.kind].put(p.x, p.y + Math.abs(Math.sin(time * 11 + car.z * 0.1)) * 0.02, p.z, { ry: p.ry - lean, color: car.kind === 'police' || car.kind === 'taxi' || car.kind === 'ramp' ? '#ffffff' : car.kind === 'truck' ? ['#ffffff', '#ffe3c0', '#d8ecff'][car.color % 3]! : PAINTS[car.color]! });
-    if (car.kind === 'police') bits.bulb.put(p.x + (Math.sin(time * 16) > 0 ? -0.32 : 0.32), p.y + 1.72, p.z + 0.2, { s: 0.75, color: Math.sin(time * 16) > 0 ? '#ff2020' : '#2060ff' });
+    const color = car.kind === 'police' ? '#dfe1e0' : car.kind === 'taxi' ? '#d9a21c' : car.kind === 'truck' ? LORRIES[car.color % 3]! : car.kind === 'van' ? VANS[car.color % 3]! : PAINTS[car.color]!;
+    world.cars[car.kind].put(p.x, p.y, p.z, { ry: p.ry - lean, color });
+    const [sx, sz] = SHADES[car.kind];
+    bits.shade.put(p.x, p.y + 0.015, p.z, { sx, sz, ry: p.ry - lean });
+    if (car.kind === 'police') {
+      const left = Math.sin(time * 14) > 0;
+      bits.beacon.put(p.x + (left ? -0.3 : 0.3), p.y + 1.53, p.z + 0.3, { ry: p.ry, color: left ? '#3f7cff' : '#ff3a2a' });
+    }
   }
   for (const item of drive.loot) {
     const ahead = item.z - drive.z;
     if (ahead < -8 || ahead > 230) continue;
     const p = world.at(ahead, item.x);
-    bits[item.kind === 'tape' ? 'tape' : 'can'].put(p.x, p.y + 1 + Math.sin(time * 4 + item.z) * 0.08, p.z, { ry: p.ry + Math.sin(time * 2.6 + item.z * 0.1) * 0.6, s: item.kind === 'tape' ? 0.9 : 1.2 });
+    bits[item.kind === 'tape' ? 'tape' : 'can'].put(p.x, p.y + 0.85, p.z, { ry: p.ry + (item.kind === 'tape' ? Math.sin(time * 1.4 + item.z * 0.06) * 0.35 : time * 1.2) });
   }
 }
 
@@ -74,7 +82,9 @@ export class Autopista84Scene extends BaseScene {
   readonly world = new Highway();
   private readonly drive: Drive;
   private readonly car;
-  private readonly sparks: Sparks;
+  private readonly dust: Dust;
+  private readonly embers: Dust;
+  private readonly notes = new Notes();
   private aim: number | null = null;
   private turn = 0;
   private since = 9;
@@ -86,9 +96,10 @@ export class Autopista84Scene extends BaseScene {
   constructor(api: SceneApi) {
     super(api);
     this.drive = new Drive(this.rng, { engine: api.upgrade('engine'), grip: api.upgrade('grip'), nitro: api.upgrade('nitro'), time: api.upgrade('time'), tapes: api.upgrade('tapes') });
-    this.car = model(playerCar(api.skin));
-    this.sparks = new Sparks(this.world.scene, { max: 240 });
-    this.world.scene.add(this.car);
+    this.car = new Ride(api.skin);
+    this.dust = new Dust(this.world.scene, 320, -0.4, 1.6);
+    this.embers = new Dust(this.world.scene, 160, 9, 0.6, true);
+    this.world.scene.add(this.car.group);
     this.card = { text: PLACES[0].name, sub: 'Etapa 1 de 5', time: 3 };
   }
 
@@ -111,17 +122,19 @@ export class Autopista84Scene extends BaseScene {
     for (const event of drive.events) this.react(event);
     drive.events = [];
     const off = Math.abs(drive.x) > drive.width(drive.z) + 0.4 && drive.y === 0;
-    if (off && drive.speed > 12 && Math.floor(this.time * 20) !== Math.floor((this.time - dt) * 20)) {
-      this.shake.add(1.4);
-      this.puff(2, ['#e0b070', '#f2d9a8'], 2.5, 0.28);
-    }
+    const tick = Math.floor(this.time * 40) !== Math.floor((this.time - dt) * 40);
+    if (off && drive.speed > 12) {
+      if (tick) this.puff(2, drive.place === 4 ? '#e8eef4' : '#a68c68', 0.42);
+      if (Math.floor(this.time * 20) !== Math.floor((this.time - dt) * 20)) this.shake.add(1.1);
+    } else if (tick && drive.y === 0 && drive.speed > 30 && (drive.brake || Math.abs(drive.slide) > 0.93)) this.puff(1, '#c9c9c8', 0.2);
   }
 
-  private puff(count: number, color: readonly string[], speed: number, size: number) {
-    this.sparks.burst(this.drive.x, this.drive.y + 0.3, 1.9, { count, color, speed, size, life: 0.5, up: speed * 0.6 });
+  /** Polvo o humo de las ruedas de atrás, que se queda en la carretera. */
+  private puff(count: number, color: string, alpha: number) {
+    for (const side of [-0.75, 0.75]) this.dust.burst(this.drive.x + side, this.drive.y + 0.2, 1.7, { count, color, speed: 1, size: 0.7, grow: 2.6, life: 0.7, up: 1, alpha, spread: 0.3, drift: [0, 0, this.drive.speed * 0.35] });
   }
-  private say(message: string, color: string, size: number, at = 0.32) {
-    this.popups.add(this.api.view.width / 2, this.api.view.height * at, message, color, size);
+  private sparkle(count: number, x: number, z: number) {
+    this.embers.burst(x, this.drive.y + 0.5, z, { count, color: ['#ffd08a', '#ff8a3c'], speed: 6, size: 0.11, grow: 0, life: 0.5, up: 3, alpha: 1, drift: [0, 0, 6] });
   }
 
   private react(event: DriveEvent) {
@@ -129,12 +142,13 @@ export class Autopista84Scene extends BaseScene {
     switch (event.type) {
       case 'pass':
         this.api.play('catch', event.close ? 1.1 + Math.min(6, drive.combo) * 0.07 : 0.8);
-        if (event.close) this.say(drive.combo > 1 ? `¡Rozando ×${Math.min(6, drive.combo + 1)}! +${event.points}` : `¡Rozando! +${event.points}`, drive.combo > 2 ? YELLOW : CREAM, 26, 0.4);
+        if (event.close) this.notes.say(drive.combo > 1 ? `Rozando ×${Math.min(6, drive.combo + 1)}   +${event.points}` : `Rozando   +${event.points}`, drive.combo > 2 ? YELLOW : BONE);
         break;
       case 'bump':
         this.api.play('hit', event.hard ? 0.8 : 1.3);
-        this.shake.add(event.hard ? 18 : 8);
-        this.puff(event.hard ? 30 : 12, [YELLOW, '#ffffff', '#f58a2c'], 7, 0.2);
+        this.shake.add(event.hard ? 13 : 6);
+        this.sparkle(event.hard ? 46 : 20, drive.x, event.hard ? -2.1 : 0);
+        this.puff(event.hard ? 7 : 2, '#bdbbb8', 0.4);
         if (event.hard) this.spin = 1;
         break;
       case 'tape':
@@ -142,32 +156,32 @@ export class Autopista84Scene extends BaseScene {
         break;
       case 'can':
         this.api.play('boost', 1.2);
-        this.say('¡Media bombona!', '#5fd8ff', 28);
+        this.notes.say('Media bombona', BONE);
         break;
       case 'nitro':
         this.api.play('boost', 0.7);
-        this.shake.add(7);
-        this.puff(24, ['#5fd8ff', '#ffffff'], 6, 0.2);
+        this.shake.add(4);
+        this.puff(5, '#d5d8da', 0.35);
         break;
       case 'jump':
         this.api.play('jump', 0.8);
-        this.say('¡A volar!', YELLOW, 38);
+        this.notes.say('Salto', BONE);
         break;
       case 'land':
         this.api.play('lap', 0.7);
-        this.shake.add(9);
-        this.puff(18, ['#ffffff', YELLOW], 5, 0.2);
-        this.say(`¡Salto! +${event.points}`, YELLOW, 32);
+        this.shake.add(8);
+        this.puff(6, '#c4c2be', 0.42);
+        this.sparkle(16, drive.x, 1.6);
+        this.notes.say(`Buen aterrizaje   +${event.points}`, YELLOW);
         break;
       case 'police':
         this.api.play('win', 1.6);
-        this.say('¡La policía! No la dejes pararte', '#8fb6ff', 26);
+        this.notes.say('Policía detrás: no dejes que te cierre', RED, 2.4);
         break;
       case 'toll':
         this.since = 0;
         this.api.play('lap');
         this.card = { text: PLACES[event.place]!.name, sub: `Etapa ${drive.stage} de ${STAGES}   +${Math.round(event.extra)} s`, time: 3 };
-        this.sparks.burst(drive.x, 1.5, -4, { count: 40, color: STRIPES, speed: 9, size: 0.26, life: 0.9, up: 7 });
         break;
       case 'goal':
       case 'late':
@@ -180,8 +194,7 @@ export class Autopista84Scene extends BaseScene {
     const { counts, route, stage } = drive;
     const goal = drive.over === 'goal';
     this.api.play(goal ? 'win' : 'hit', goal ? 1 : 0.6);
-    if (goal) for (let i = 0; i < 5; i++) this.sparks.burst(drive.x + (i - 2) * 3, 3, -8 - i * 2, { count: 34, color: STRIPES, speed: 9, size: 0.34, life: 1.6, up: 9 });
-    this.end(goal ? `¡Has llegado a ${PLACES[route.at(-1)!]!.end}!` : 'Se acabó la cinta', {
+    this.end(goal ? `Has llegado a ${PLACES[route.at(-1)!]!.end}` : 'Se acabó el tiempo', {
       delay: goal ? 2.2 : 1.6, outcome: goal ? 'won' : 'finished', score: drive.score, coins: drive.tapes + (stage - 1) * 5 + (goal ? 40 : 0),
       counts: { ...counts, tapes: drive.tapes, goals: Number(goal), neon: Number(route.includes(5)), clean: Number(goal && counts.bumps <= 3) },
       detail: goal ? `Te sobraron segundos: +${bonus} puntos. Hay más caminos por probar.` : stage === 1 ? 'Métete en las curvas por dentro y guarda el nitro para las rectas.' : 'Pasar rozando a los coches llena el nitro.',
@@ -192,7 +205,9 @@ export class Autopista84Scene extends BaseScene {
   override update(dt: number) {
     super.update(dt);
     const { drive } = this;
-    this.sparks.update(dt);
+    this.dust.update(dt);
+    this.embers.update(dt);
+    this.notes.update(dt);
     this.since += dt;
     this.card.time -= dt;
     this.spin = Math.max(0, this.spin - dt * 1.5);
@@ -225,24 +240,21 @@ export class Autopista84Scene extends BaseScene {
     world.begin();
     paintRoad(world, drive, time, this.turn, this.since);
     const own = world.at(0, drive.x);
-    const shiver = Math.sin(time * 47) * 0.012 * Math.min(1, drive.speed / 30);
-    this.car.position.set(own.x, own.y + drive.y + shiver, own.z);
-    this.car.rotation.set(drive.y > 0 ? clamp(drive.vy * 0.03, -0.2, 0.25) : drive.boost > 0 ? 0.035 : this.brakeHeld ? -0.04 : 0, own.ry - drive.slide * 0.17 + Math.sin(this.spin * 9) * this.spin * 0.5, -drive.slide * 0.05, 'YXZ');
-    if (drive.y > 0) world.bits.shadow.put(own.x, own.y + 0.05, own.z);
-    if (drive.boost > 0) {
-      for (const side of [-0.5, 0.5]) world.bits.flame.put(own.x + side, own.y + drive.y + 0.42, own.z + 2.2, { s: 1 + Math.sin(time * 60 + side) * 0.25, ry: own.ry });
-      for (let i = 0; i < 26; i++) {
-        const z = -((i * 17.3 - time * 160) % 90 + 90) % 90 + 4;
-        world.bits.line.put(((i * 7.7) % 34) - 17, 0.6 + ((i * 3.1) % 9), z);
-      }
-    }
-    world.flush();
-    this.sparks.render();
+    const { group } = this.car;
+    group.position.set(own.x, own.y + drive.y + Math.sin(time * 47) * 0.004 * Math.min(1, drive.speed / 30), own.z);
+    group.rotation.set(drive.y > 0 ? clamp(drive.vy * 0.03, -0.2, 0.25) : drive.boost > 0 ? 0.022 : this.brakeHeld ? -0.022 : 0, own.ry - drive.slide * 0.13 + Math.sin(this.spin * 9) * this.spin * 0.4, drive.slide * 0.028, 'YXZ');
+    this.car.pose(drive.z, drive.slide, this.brakeHeld || this.over, world.night);
+    world.headlights(own.x, own.y, -own.ry);
+    world.bits.shade.put(own.x, own.y + 0.016, own.z, { sx: 2.6, sz: 5.4, ry: group.rotation.y });
+    if (drive.boost > 0) for (const side of [-0.5, 0.5]) world.bits.flame.put(own.x + side, own.y + drive.y + 0.28, own.z + 2.25, { s: 1, sz: 0.8 + Math.sin(time * 70 + side) * 0.3, ry: own.ry });
+    this.dust.render();
+    this.embers.render();
     const jolt = this.shake.offset();
     const tall = view.height > view.width;
     world.light(own.x, 0, -8);
     const look = world.at(tall ? 17 : 20, this.eye.x * 0.75);
-    world.aim(view, (tall ? 46 : 50) + this.eye.fast * 13, [this.eye.x + jolt.x * 0.03, (tall ? 5.1 : 4.1) + this.eye.y * 0.7 + jolt.y * 0.03, tall ? 11 : 9.2], [look.x * 0.75 + this.eye.x * 0.25, look.y * 0.8 + 1.5 + this.eye.y * 0.4, look.z]);
+    world.aim(view, (tall ? 46 : 50) + this.eye.fast * 11, [this.eye.x + jolt.x * 0.03, (tall ? 4 : 2.75) + this.eye.y * 0.7 + jolt.y * 0.03, tall ? 10 : 7.6], [look.x * 0.75 + this.eye.x * 0.25, look.y * 0.8 + 1.15 + this.eye.y * 0.4, look.z]);
+    world.flush();
     for (const rival of this.api.rivals()) {
       const ahead = (rival.pos[0] ?? 0) - drive.z;
       if (ahead < -8 || ahead > 300) continue;
@@ -251,62 +263,75 @@ export class Autopista84Scene extends BaseScene {
       if (spot.ahead) rivalFace(ctx, rival, spot.x, spot.y, 17);
     }
     this.overlay(ctx, view);
-    this.popups.render(ctx);
   }
 
   private overlay(ctx: CanvasRenderingContext2D, view: View) {
-    const { drive, time } = this;
+    const { drive } = this;
     const { width, height } = view;
     const tall = height > width;
-    // Mapa del viaje: en qué etapa vas.
-    const w = Math.min(230, width * 0.42);
-    const [mx, my] = [width / 2 - w / 2, view.top + (tall ? 16 : 6) + (this.api.party ? 34 : 0)];
-    roundRect(ctx, mx - 8, my - 7, w + 16, 16, 8, 'rgba(23,19,28,.75)');
-    for (let i = 0; i < STAGES; i++) {
-      const done = clamp(drive.z / STAGE - i, 0, 1);
-      roundRect(ctx, mx + (i * w) / STAGES + 1.5, my - 3, w / STAGES - 3, 8, 3, '#5a5068');
-      if (done > 0) roundRect(ctx, mx + (i * w) / STAGES + 1.5, my - 3, Math.max(4, (w / STAGES - 3) * done), 8, 3, STRIPES[i]!);
-    }
+    const middle = width / 2;
+    ctx.save();
+    ctx.shadowColor = 'rgb(0 0 0 / .6)';
+    ctx.shadowBlur = 8;
+    // Viaje: cinco tramos y por dónde vas.
+    const w = Math.min(220, width * 0.4);
+    const y0 = view.top + (tall ? 14 : 4) + (this.api.party ? 34 : 0);
+    for (let i = 0; i < STAGES; i++) meter(ctx, middle - w / 2 + (i * w) / STAGES, y0, w / STAGES - 4, 3, drive.z / STAGE - i, BONE, 'rgb(255 255 255 / .3)');
     // Nitro
-    const [nw, ny] = [Math.min(210, width * 0.5), height - Math.max(26, view.bottom * 0.35)];
-    const nx = tall ? 18 : width / 2 - nw / 2;
+    const nw = Math.min(230, width * 0.5);
+    const [nx, ny] = [tall ? 18 : middle - nw / 2, height - Math.max(22, view.bottom * 0.35)];
     const ready = drive.nitro >= 0.33;
-    roundRect(ctx, nx - 5, ny - 14, nw + 10, 26, 7, ready && Math.sin(time * 9) > 0 ? '#5fd8ff' : BLACK);
-    roundRect(ctx, nx, ny - 9, nw, 16, 3, '#3a3348');
-    const fill = drive.boost > 0 ? drive.boost / 4 : drive.nitro;
-    if (fill > 0.02) roundRect(ctx, nx, ny - 9, nw * clamp(fill, 0, 1), 16, 3, drive.boost > 0 ? '#ff8a3c' : '#28a8ff');
-    text(ctx, ready ? '¡NITRO!' : 'NITRO', nx + nw / 2, ny, 13, CREAM);
-    // Carteles del peaje
+    const hot = drive.boost > 0;
+    label(ctx, 'Nitro', nx, ny - 13, 16, hot || ready ? YELLOW : BONE, TYPE, 'left');
+    if (hot || ready) label(ctx, hot ? 'En marcha' : 'Listo', nx + nw, ny - 13, 16, YELLOW, TYPE, 'right');
+    meter(ctx, nx, ny, nw, 4, hot ? drive.boost / 4 : drive.nitro, hot || ready ? YELLOW : BONE, 'rgb(255 255 255 / .24)', hot ? undefined : 0.33);
+    ctx.restore();
+    this.fork(ctx, view);
+    this.notes.render(ctx, middle, height * 0.36, 27, TYPE);
+    if (this.card.time <= 0) return;
+    ctx.save();
+    ctx.globalAlpha = clamp(Math.min(this.card.time, 3 - this.card.time) * 4, 0, 1);
+    ctx.shadowColor = 'rgb(0 0 0 / .7)';
+    ctx.shadowBlur = 18;
+    const size = Math.min(66, width / 7);
+    const y = height * (tall ? 0.2 : 0.21);
+    label(ctx, this.card.text, middle, y, size, BONE, BOLD);
+    label(ctx, this.card.sub, middle, y + size * 0.72, 20, YELLOW, TYPE);
+    ctx.restore();
+  }
+
+  /** Los dos carteles azules antes del peaje. */
+  private fork(ctx: CanvasRenderingContext2D, view: View) {
+    const { drive } = this;
     const left = drive.stage * STAGE - drive.z;
-    if (left < 330 && left > 12 && drive.stage < STAGES && !this.over) {
-      const slide = clamp((330 - left) / 40, 0, 1);
-      const cw = Math.min(210, width / 2 - 14);
-      const y = height * 0.2 - (1 - slide) * 60;
-      ctx.globalAlpha = slide;
-      drive.choices.forEach((place, i) => {
-        const chosen = drive.x > 0 === (i === 1);
-        const cx = width / 2 + (i ? 1 : -1) * (cw / 2 + 5);
-        roundRect(ctx, cx - cw / 2, y - 30, cw, 62, 8, chosen ? CREAM : BLACK);
-        roundRect(ctx, cx - cw / 2 + 4, y - 26, cw - 8, 54, 5, i ? '#c9302c' : '#2f8a58');
-        const dir = i ? 1 : -1;
-        const ax = cx + dir * (cw / 2 - 22);
-        poly(ctx, [[ax + dir * 11, y + 1], [ax - dir * 6, y - 13], [ax - dir * 6, y + 15]], CREAM);
-        text(ctx, PLACES[place]!.name, cx - dir * 14, y - 5, Math.min(18, cw * 0.1), CREAM);
-        text(ctx, i ? 'Difícil +600' : 'Tranquilo +300', cx - dir * 14, y + 16, 12, CREAM);
-      });
-      ctx.globalAlpha = 1;
-    }
-    if (this.card.time > 0) {
-      const slide = clamp(Math.min(this.card.time, 3 - this.card.time) * 4, 0, 1);
-      ctx.globalAlpha = slide;
-      const y = height * 0.27;
-      const size = Math.min(44, width / 11);
-      STRIPES.forEach((color, i) => roundRect(ctx, width / 2 - (width * 0.32) * slide, y + size * 0.72 + i * 5, width * 0.64 * slide, 5, 0, color));
-      text(ctx, this.card.text, width / 2 + 3, y + 3, size, BLACK);
-      text(ctx, this.card.text, width / 2, y, size, CREAM);
-      text(ctx, this.card.sub, width / 2, y - size * 0.95, 17, YELLOW);
-      ctx.globalAlpha = 1;
-    }
+    if (left > 330 || left < 12 || drive.stage >= STAGES || this.over) return;
+    const w = Math.min(220, view.width / 2 - 12);
+    const h = 78;
+    const y = view.height * 0.15;
+    ctx.save();
+    ctx.globalAlpha = clamp((330 - left) / 40, 0, 1);
+    drive.choices.forEach((place, i) => {
+      const chosen = drive.x > 0 === (i === 1);
+      const x = view.width / 2 + (i ? 4 : -4 - w);
+      ctx.fillStyle = chosen ? '#1d4f91' : '#23384f';
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, 5);
+      ctx.fill();
+      ctx.strokeStyle = chosen ? '#ffffff' : 'rgb(255 255 255 / .45)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(x + 4, y + 4, w - 8, h - 8, 3);
+      ctx.stroke();
+      const ink = chosen ? '#ffffff' : 'rgb(255 255 255 / .6)';
+      const dir = i ? 1 : -1;
+      const ax = i ? x + w - 26 : x + 26;
+      poly(ctx, [[ax + dir * 9, y + h / 2], [ax - dir * 3, y + h / 2 - 11], [ax - dir * 3, y + h / 2 + 11]], ink);
+      const tx = i ? x + 16 : x + w - 16;
+      const align = i ? 'left' : 'right';
+      label(ctx, PLACES[place]!.name, tx, y + 29, Math.min(27, w * 0.135), ink, BOLD, align);
+      label(ctx, i ? 'Difícil   +600' : 'Tranquilo   +300', tx, y + 54, 17, ink, TYPE, align);
+    });
+    ctx.restore();
   }
 }
 
@@ -319,8 +344,8 @@ export class GarageShowcase extends BaseScene {
   constructor(api: SceneApi) {
     super(api);
     this.drive = new Drive(this.rng);
-    this.car = model(playerCar(api.skin));
-    this.world.scene.add(this.car);
+    this.car = new Ride(api.skin);
+    this.world.scene.add(this.car.group);
   }
 
   protected step(dt: number) {
@@ -334,12 +359,15 @@ export class GarageShowcase extends BaseScene {
     world.begin();
     paintRoad(world, drive, time, 0, 9);
     const own = world.at(0, 0);
-    this.car.position.set(own.x, own.y + Math.sin(time * 30) * 0.01, own.z);
-    this.car.rotation.set(0, own.ry, 0);
-    world.flush();
+    this.car.group.position.set(own.x, own.y, own.z);
+    this.car.group.rotation.set(0, own.ry, 0);
+    this.car.pose(drive.z, 0, false, world.night);
+    world.headlights(own.x, own.y, -own.ry);
+    world.bits.shade.put(own.x, own.y + 0.016, own.z, { sx: 2.6, sz: 5.4, ry: own.ry });
     world.light(0, 0, 0);
     // Se ve de tres cuartos, desde atrás.
-    if (view.width > view.height) world.aim(view, 38, [-4.6, 2.1, 6.4], [-2.6, 1.15, 0]);
+    if (view.width > view.height) world.aim(view, 36, [-5.4, 1.45, 7.2], [-1.75, 0.95, 0]);
     else world.aim(view, 38, [-4.2, 2.6, 6.8], [0, -0.35, 0]);
+    world.flush();
   }
 }
