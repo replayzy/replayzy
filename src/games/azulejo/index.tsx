@@ -1,4 +1,6 @@
 import { createCanvasGame } from '@/game-kit';
+import { createStage } from '@/game-kit/three';
+import { BAG } from './bag';
 import { AzulejoScene } from './scene';
 import './theme.css';
 
@@ -14,5 +16,8 @@ export default createCanvasGame({
     bass: '0...4...3...4...0...4...5...4...',
     lead: '7.......6.5.4...5.......4.3.2...3...4...5...3...2...............',
   },
+  bag: BAG,
+  stage: createStage,
+  showcase: (api) => new AzulejoScene(api, true),
   create: (api) => new AzulejoScene(api),
 });

@@ -6,13 +6,14 @@ export default defineGame({
   title: 'Botarín',
   tagline: 'Dibuja camas elásticas y sube sin parar.',
   description:
-    'Botarín no sabe volar, pero tú sabes dibujar. Traza camas elásticas en el aire para lanzarlo cada vez más alto, esquiva los erizos y escapa de la tinta que sube sin parar.',
+    'Botarín no sabe volar, pero tú sabes dibujar. Traza camas elásticas en un cuaderno en relieve para lanzarlo cada vez más alto, esquiva los erizos, coge cohetes y gomas de borrar y pasa página antes de que te alcance la tinta.',
   category: 'fisica',
-  tags: ['dibujar', 'rebotes', 'infinito', 'altura', 'física'],
+  tags: ['dibujar', 'rebotes', 'infinito', 'altura', '3d'],
   publishedAt: '2026-12-25',
-  popularity: 88,
+  popularity: 93,
   accent: '#ff7ac6',
   world: { paper: '#fdf9ec', ink: '#27336b', primary: '#27336b', onPrimary: '#ffffff' },
+  flagship: true,
   status: 'published',
   fullscreen: true,
   mobile: { supported: true, orientation: 'any' },
@@ -27,7 +28,7 @@ export default defineGame({
   },
   score: { label: 'Altura', order: 'desc', format: 'meters' },
   awards: {
-    score: [[100, 'Primer brinco'], [300, 'Fuera del margen'], [800, 'Se acabó el cuaderno']],
+    score: [[150, 'Primer brinco'], [600, 'Fuera del margen'], [1500, 'Se acabó el cuaderno']],
     party: 'Matrícula de honor', daily: 'Deberes al día',
   },
 });

@@ -17,6 +17,8 @@ export interface Line {
 }
 export interface Star { x: number; y: number; taken: boolean }
 export interface Urchin { x: number; y: number; baseX: number; r: number; sway: number; speed: number; phase: number }
+export type GiftKind = 'rocket' | 'magnet' | 'eraser';
+export interface Gift { x: number; y: number; kind: GiftKind }
 export interface Cloud { x: number; y: number; width: number; squash: number }
 
 export type BotarinEvent =
@@ -24,6 +26,9 @@ export type BotarinEvent =
   | { type: 'wall'; x: number; y: number }
   | { type: 'star'; x: number; y: number }
   | { type: 'bubble' }
+  | { type: 'gift'; x: number; y: number; kind: GiftKind }
+  | { type: 'patch'; x: number; y: number }
+  | { type: 'page'; page: number }
   | { type: 'pop'; x: number; y: number }
   | { type: 'dead'; by: 'ink' | 'urchin' };
 
@@ -33,6 +38,13 @@ export interface BotarinState {
   stars: Star[];
   urchins: Urchin[];
   clouds: Cloud[];
+  gifts: Gift[];
+  /** Segundos de cohete, de imán y de tirita recién puesta. */
+  rocket: number;
+  magnet: number;
+  safe: number;
+  patches: number;
+  page: number;
   /** Altura máxima (la y crece hacia abajo). */
   peak: number;
   ink: number;
@@ -43,6 +55,9 @@ export interface BotarinState {
   time: number;
 }
 
+/** Alturas, en metros, donde empieza cada cuaderno; después se repiten cada 500. */
+export const PAGES = [0, 250, 600, 1000] as const;
+export const pageAt = (meters: number) => (meters >= 1500 ? 4 + Math.floor((meters - 1500) / 500) : PAGES.findLastIndex((from) => meters >= from));
 export const metersOf = (state: BotarinState) => Math.max(0, Math.floor(-state.peak / 10));
 
 /** Cuanto más corta la línea, más fuerte el rebote: arriesgar tiene premio. */
@@ -55,10 +70,14 @@ export class BotarinSim {
   private readonly rng: Rng;
   private generated = -260;
 
-  constructor(seed: number) {
+  readonly counts = { bubbles: 0, gifts: 0, pops: 0 };
+  private readonly up: { pen: number; bubble: number; gift: number };
+
+  constructor(seed: number, { pen = 0, bubble = 0, gift = 0, patch = 0, start = 0 } = {}) {
+    this.up = { pen, bubble, gift };
     this.rng = createRng(seed);
     this.state = {
-      x: WORLD_WIDTH / 2, y: -40, vx: 60, vy: -820, lines: [], stars: [], urchins: [], clouds: [],
+      x: WORLD_WIDTH / 2, y: -40, vx: 60, vy: -820, lines: [], stars: [], urchins: [], clouds: [], gifts: [], rocket: start * 0.9, magnet: 0, safe: 0, patches: patch, page: 0,
       peak: 0, ink: 320, starCount: 0, bubble: 0, bounces: 0, dead: false, time: 0,
     };
     this.generate();
@@ -85,12 +104,17 @@ export class BotarinSim {
       if (rng() < 0.45 - hard * 0.25) {
         s.clouds.push({ x: between(rng, 40, WORLD_WIDTH - 140), y: y - 50, width: between(rng, 80, 110), squash: 0 });
       }
+      // Un objeto cada pocas filas, siempre lejos de los erizos.
+      if (y < -500 && rng() < 0.1 + this.up.gift * 0.025) {
+        s.gifts.push({ x: between(rng, 60, WORLD_WIDTH - 60), y: y - 65, kind: (['rocket', 'magnet', 'eraser'] as const)[Math.floor(rng() * 3)]! });
+      }
       this.generated -= between(rng, 170, 230);
     }
     const floor = s.ink + 200;
     s.stars = s.stars.filter((item) => !item.taken && item.y < floor);
     s.urchins = s.urchins.filter((item) => item.y < floor);
     s.clouds = s.clouds.filter((item) => item.y < floor);
+    s.gifts = s.gifts.filter((item) => item.y < floor);
   }
 
   /** Coloca una línea; la recorta al máximo e ignora las demasiado cortas. */
@@ -110,7 +134,13 @@ export class BotarinSim {
     for (const cloud of s.clouds) cloud.squash = Math.max(0, cloud.squash - dt * 4);
     if (s.dead) return;
 
-    if (s.bubble > 0) {
+    s.magnet = Math.max(0, s.magnet - dt);
+    s.safe = Math.max(0, s.safe - dt);
+    if (s.rocket > 0) {
+      s.rocket -= dt;
+      s.vy = -1350;
+      s.vx = (WORLD_WIDTH / 2 + Math.sin(s.time * 3) * 130 - s.x) * 3;
+    } else if (s.bubble > 0) {
       s.bubble -= dt;
       s.vy = -780;
       s.vx *= 1 - 2 * dt;
@@ -120,7 +150,7 @@ export class BotarinSim {
     s.x += s.vx * dt;
     s.y += s.vy * dt;
     this.hitWalls();
-    if (s.bubble <= 0) {
+    if (s.bubble <= 0 && s.rocket <= 0) {
       this.hitLines();
       this.hitClouds();
     }
@@ -129,6 +159,11 @@ export class BotarinSim {
     this.collect();
 
     s.peak = Math.min(s.peak, s.y);
+    const page = pageAt(metersOf(s));
+    if (page > s.page) {
+      s.page = page;
+      this.events.push({ type: 'page', page });
+    }
     const speed = clamp(24 + metersOf(s) * 0.075, 24, 105);
     s.ink = Math.min(s.ink - speed * dt, s.peak + INK_GAP);
     this.hitDangers();
@@ -163,7 +198,7 @@ export class BotarinSim {
       const px = line.x1 + dx * t;
       const py = line.y1 + dy * t;
       if (Math.hypot(s.x - px, s.y - py) > RADIUS + 4) continue;
-      const power = linePower(length);
+      const power = linePower(length) * (1 + this.up.pen * 0.03);
       const tangent = ((s.vx * dx + s.vy * dy) / length) * 0.7;
       s.vx = clamp((dx / length) * tangent + nx * power, -620, 620);
       s.vy = (dy / length) * tangent + ny * power;
@@ -190,16 +225,37 @@ export class BotarinSim {
 
   private collect() {
     const s = this.state;
+    for (const gift of s.gifts) {
+      if (Math.hypot(gift.x - s.x, gift.y - s.y) > RADIUS + 26) continue;
+      this.counts.gifts += 1;
+      this.events.push({ type: 'gift', ...gift });
+      if (gift.kind === 'rocket') s.rocket = 1.3;
+      else if (gift.kind === 'magnet') s.magnet = 9;
+      else for (const urchin of s.urchins) if (urchin.y > s.y - 900) this.pop(urchin);
+      s.gifts = s.gifts.filter((item) => item !== gift);
+    }
     for (const star of s.stars) {
+      if (s.magnet > 0 && Math.hypot(star.x - s.x, star.y - s.y) < 210) {
+        star.x += (s.x - star.x) * 0.09;
+        star.y += (s.y - star.y) * 0.09;
+      }
       if (star.taken || Math.hypot(star.x - s.x, star.y - s.y) > RADIUS + 20) continue;
       star.taken = true;
       s.starCount += 1;
       this.events.push({ type: 'star', x: star.x, y: star.y });
       if (s.starCount % STARS_FOR_BUBBLE === 0) {
-        s.bubble = 1.3;
+        s.bubble = 1.3 + this.up.bubble * 0.15;
+        this.counts.bubbles += 1;
         this.events.push({ type: 'bubble' });
       }
     }
+  }
+
+  private pop(urchin: Urchin) {
+    const s = this.state;
+    s.urchins = s.urchins.filter((item) => item !== urchin);
+    this.counts.pops += 1;
+    this.events.push({ type: 'pop', x: urchin.x, y: urchin.y });
   }
 
   private hitDangers() {
@@ -210,10 +266,13 @@ export class BotarinSim {
       return;
     }
     const hit = s.urchins.find((item) => Math.hypot(item.x - s.x, item.y - s.y) < item.r + RADIUS - 5);
-    if (!hit) return;
-    if (s.bubble > 0) {
-      s.urchins = s.urchins.filter((item) => item !== hit);
-      this.events.push({ type: 'pop', x: hit.x, y: hit.y });
+    if (!hit || s.safe > 0) return;
+    if (s.bubble > 0 || s.rocket > 0) this.pop(hit);
+    else if (s.patches > 0) {
+      s.patches -= 1;
+      s.safe = 1.5;
+      s.vy = -700;
+      this.events.push({ type: 'patch', x: s.x, y: s.y });
     } else {
       s.dead = true;
       this.events.push({ type: 'dead', by: 'urchin' });

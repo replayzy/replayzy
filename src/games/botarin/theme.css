@@ -11,10 +11,10 @@
   font-size: 1.12rem;
 
   & .kit-hud dl { gap: 18px; }
-  & .kit-hud dl div { border: 0; border-bottom: 4px solid #2f7de1; border-radius: 0; background: none; padding: 0 4px; min-width: 54px; }
+  & .kit-hud dl div { border: 0; border-bottom: 4px solid #2f7de1; border-radius: 6px; background: #fdf9ec; padding: 0 9px; min-width: 54px; }
   & .kit-hud dt { font-size: .95rem; }
   & .kit-hud dd { font-size: 1.6rem; }
-  & .kit-hud [data-hot] { background: linear-gradient(transparent 45%, #ffe27a 0 92%, transparent 0); }
+  & .kit-hud [data-hot] { background: linear-gradient(transparent 45%, #ffe27a 0 92%, transparent 0), #fdf9ec; }
   & .kit-hud__button { border-radius: 50% 44% 52% 46%; }
   & .kit-play { padding-inline: 46px; border-radius: var(--scribble); background: #2f6fd0; border-color: var(--ink); font-size: 2.3rem; transform: rotate(-2deg); }
   & .kit-play--party { background: var(--paper); color: var(--ink); }

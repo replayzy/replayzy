@@ -7,7 +7,7 @@ Cada juego tiene una mecánica, una época gráfica y una letra que no repite ni
 | Goma Quemada | Carreras con derrape y objetos | Rally de juguete en 3D |
 | Última Órbita | Saltar de planeta en planeta | Póster espacial de los 70 |
 | Paso Doble | Plataformas de dos colores | Serigrafía a dos tintas |
-| Botarín | Dibujar camas elásticas | Cuaderno de cuadros |
+| Botarín | Dibujar camas elásticas y subir | Cuaderno en relieve 3D |
 | Prismalia | Espejos y luz | Vidriera art déco |
 | Micelio | Conquista de nodos | Bosque ilustrado |
 | Torre Pastelera | Apilar pisos y servir pedidos | Pastelería gigante en 3D |
@@ -24,7 +24,7 @@ Cada juego tiene una mecánica, una época gráfica y una letra que no repite ni
 | Patio de Vecinos | Apagar todas las luces | Fachada de noche |
 | Constelario | Dibujar de un solo trazo | Carta celeste grabada |
 | Alquimia | Ordenar líquidos | Manuscrito miniado |
-| Azulejo | Encajar piezas y completar líneas | Azulejo portugués |
+| Azulejo | Encajar bloques por encargos | Fachadas de Lisboa en 3D |
 | Panal | Deducir dónde están las avispas | Etiqueta de miel |
 | Canoa Brava | Esquivar, puertas y cascadas | Río en 3D, cuatro tramos |
 | Bajada Blanca | Esquí con piruetas y alud | Montaña en 3D y cartel alpino |
