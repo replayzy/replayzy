@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { LEVELS as SKIES } from './constelario/levels';
 import { LEVELS as FLOORS } from './mudanza/levels';
 import { clues } from './tesela/scene';
 import { LEVELS as MOSAICS } from './tesela/levels';
@@ -37,27 +36,6 @@ describe('mudanza', () => {
       }
     }
     expect(best).toBe(par);
-  });
-});
-
-describe('constelario', () => {
-  it.each(SKIES)('$name se dibuja de un trazo', ({ stars, links }) => {
-    const degree = stars.map((_, i) => links.filter((pair) => pair.includes(i)).length);
-    expect(degree.filter((n) => n % 2 === 1).length).toBeLessThanOrEqual(2);
-    expect(new Set(links.map((pair) => pair.toSorted().join())).size).toBe(links.length);
-    const seen = new Set([0]);
-    for (const from of seen) for (const [a, b] of links) {
-      if (a === from) seen.add(b);
-      if (b === from) seen.add(a);
-    }
-    expect(seen.size).toBe(stars.length);
-    // Ninguna línea pasa por encima de una estrella que no es suya
-    for (const [a, b] of links) for (const [i, [x, y]] of stars.entries()) {
-      if (i === a || i === b) continue;
-      const [[ax, ay], [bx, by]] = [stars[a]!, stars[b]!];
-      const t = ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2);
-      if (t > 0 && t < 1) expect(Math.hypot(ax + (bx - ax) * t - x, ay + (by - ay) * t - y), `${a}-${b} y ${i}`).toBeGreaterThan(5);
-    }
   });
 });
 

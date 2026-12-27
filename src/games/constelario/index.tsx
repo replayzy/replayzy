@@ -1,5 +1,7 @@
 import { createCanvasGame } from '@/game-kit';
 import { LEVELS } from './levels';
+import { createStage } from '@/game-kit/three';
+import { BAG } from './bag';
 import { ConstelarioScene } from './scene';
 import './theme.css';
 
@@ -17,5 +19,8 @@ export default createCanvasGame({
   },
   keys: { ArrowLeft: 'left', ArrowRight: 'right', Space: 'tap', Enter: 'tap', Backspace: 'undo' },
   levels: { noun: 'Lámina', unlock: 'sequential', scoring: 'stars', items: LEVELS.map(({ id, name }) => ({ id, name })) },
+  bag: BAG,
+  stage: createStage,
+  showcase: (api) => new ConstelarioScene(api, true),
   create: (api) => new ConstelarioScene(api),
 });

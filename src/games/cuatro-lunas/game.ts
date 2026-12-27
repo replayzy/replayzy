@@ -6,13 +6,14 @@ export default defineGame({
   title: 'Cuatro Lunas',
   tagline: 'Tus soles contra las lunas del oráculo.',
   description:
-    'Cuatro en línea contra seis signos del zodiaco. Piscis se despista, Leo aprieta y Capricornio ve siete jugadas por delante. Deja caer tus soles y no le regales ninguna diagonal.',
+    'Cuatro en línea en 3D contra doce signos del zodiaco y las cuatro lunas. Suelta tus soles, atrapa las estrellas del tablero y gástalas en cometas que rompen fichas o eclipses que las cambian de bando. Dieciséis rivales, cada uno con su manera de jugar.',
   category: 'estrategia',
-  tags: ['cuatro en línea', 'contra la máquina', 'tablero', 'niveles', 'clásico'],
+  tags: ['cuatro en línea', 'contra la máquina', 'tablero', 'niveles', '3d'],
   publishedAt: '2026-12-26',
-  popularity: 79,
+  popularity: 92,
   accent: '#e9b949',
   world: { paper: '#241a52', ink: '#f6ecd2', primary: '#e9b949', onPrimary: '#170f3a' },
+  flagship: true,
   status: 'published',
   fullscreen: true,
   mobile: { supported: true, orientation: 'any' },
@@ -20,7 +21,7 @@ export default defineGame({
   howToPlay: [
     'Elige una columna y suelta tu sol.',
     'Cuatro seguidos en cualquier dirección ganan.',
-    'Vigila las diagonales del rival.',
+    'Cae en una estrella y podrás lanzar un cometa.',
   ],
   controls: {
     desktop: [{ input: 'Clic', action: 'Soltar en una columna' }, { input: '← → y Espacio', action: 'Elegir y soltar' }],
@@ -28,7 +29,7 @@ export default defineGame({
   },
   score: { label: 'Estrellas', order: 'desc', format: 'points' },
   awards: {
-    stars: [[6, 'Luna nueva'], [11, 'Media luna'], [18, 'Luna llena']],
+    stars: [[6, 'Luna nueva'], [24, 'Media luna'], [44, 'Luna llena']],
     party: 'Eclipse total', daily: 'Horóscopo diario',
   },
 });

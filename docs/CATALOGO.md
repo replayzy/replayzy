@@ -22,7 +22,7 @@ Cada juego tiene una mecánica, una época gráfica y una letra que no repite ni
 | Mudanza | Empujar cajas | Manual de montaje |
 | Tesela | Nonograma | Mosaico romano |
 | Patio de Vecinos | Apagar todas las luces | Fachada de noche |
-| Constelario | Dibujar de un solo trazo | Carta celeste grabada |
+| Constelario | Dibujar de un trazo, 40 láminas | Cielo nocturno de cristal en 3D |
 | Alquimia | Ordenar líquidos en 40 recetas | Botica en 3D |
 | Azulejo | Encajar bloques por encargos | Fachadas de Lisboa en 3D |
 | Panal | Deducir dónde están las avispas | Etiqueta de miel |
@@ -32,7 +32,7 @@ Cada juego tiene una mecánica, una época gráfica y una letra que no repite ni
 | Carrito Loco | Tres pasillos, saltos y lista | Supermercado en 3D |
 | Autopista 84 | Carrera contrarreloj con cruces de camino | Carretera de los 80 en 3D |
 | Castillo de Arena | Defensa de torres | Playa de juguete en 3D |
-| Cuatro Lunas | Cuatro en línea contra la máquina | Astrología |
+| Cuatro Lunas | Cuatro en línea con poderes | Templo del zodiaco en 3D |
 | Gato Blanco, Gato Negro | Voltear fichas contra la máquina | Blanco y negro absoluto |
 | Taquería | Cocina y pedidos por días | Puesto callejero en 3D |
 | Gallina Bala | Cañón, aleteos y mejoras | Circo ambulante en 3D |

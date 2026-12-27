@@ -6,20 +6,21 @@ export default defineGame({
   title: 'Constelario',
   tagline: 'Une las estrellas de un solo trazo.',
   description:
-    'Doce láminas de un viejo atlas del cielo. Recorre todas las líneas de cada constelación sin levantar el dedo ni pasar dos veces por la misma. Siempre se puede; saber por dónde empezar es el secreto.',
+    'Un atlas del cielo con cuarenta constelaciones. Recorre todas las líneas sin levantar el dedo ni repetir ninguna, y cada hueco que cierres se vuelve cristal hasta que la figura cobra vida. Con líneas dobles, líneas de un solo sentido, niebla y cuatro cielos en 3D.',
   category: 'puzzles',
-  tags: ['un trazo', 'estrellas', 'relajante', 'lógica', 'niveles'],
+  tags: ['un trazo', 'estrellas', 'relajante', 'lógica', '3d'],
   publishedAt: '2026-12-26',
-  popularity: 71,
+  popularity: 90,
   accent: '#e6c67a',
   world: { paper: '#0f2438', ink: '#f4ead2', primary: '#e6c67a', onPrimary: '#0f2438' },
+  flagship: true,
   status: 'published',
   fullscreen: true,
   mobile: { supported: true, orientation: 'any' },
   howToPlay: [
     'Empieza en una estrella y arrastra.',
     'Pasa por todas las líneas una sola vez.',
-    'Las estrellas con halo son buen comienzo.',
+    'Las estrellas con aro son buen comienzo.',
   ],
   controls: {
     desktop: [{ input: 'Arrastrar', action: 'Dibujar' }, { input: 'Clic en otra estrella', action: 'Seguir el trazo' }],
@@ -27,7 +28,7 @@ export default defineGame({
   },
   score: { label: 'Estrellas', order: 'desc', format: 'points' },
   awards: {
-    stars: [[6, 'Primera estrella'], [22, 'Astrónomo'], [36, 'El cielo entero']],
+    stars: [[15, 'Primera estrella'], [55, 'Astrónomo'], [110, 'El cielo entero']],
     party: 'Estrella fugaz', daily: 'Tres noches claras',
   },
 });

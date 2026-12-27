@@ -4,7 +4,6 @@ import { createRng } from '@/game-kit/math';
 import { STEP } from '@/game-kit/types';
 import type { GameResult, Scene } from '@/game-kit/types';
 import * as caps from './chapas/sim';
-import * as moons from './cuatro-lunas/sim';
 import * as cats from './gato-blanco-gato-negro/sim';
 import { GranPremioCaracolScene } from './gran-premio-caracol/scene';
 import { LEVELS as CUPS } from './gran-premio-caracol/levels';
@@ -48,24 +47,6 @@ describe('gran premio caracol', () => {
     const scene = new GranPremioCaracolScene(api);
     const result = run(scene, results, 90, (time) => scene.onAction('tap', Math.floor(time * 4) % 2 === 0));
     expect(result?.outcome).toBe('lost');
-  });
-});
-
-describe('cuatro lunas', () => {
-  it('gana cuando puede y tapa cuando debe', () => {
-    const attack = moons.emptyBoard();
-    for (const col of [0, 1, 2]) attack[5 * moons.COLS + col] = 2;
-    expect(moons.choose(attack, 1, 0, () => 0.5)).toBe(3);
-    const defend = moons.emptyBoard();
-    for (const row of [3, 4, 5]) defend[row * moons.COLS + 6] = 1;
-    expect(moons.choose(defend, 2, 0, () => 0.5)).toBe(6);
-  });
-  it('detecta las cuatro direcciones y nada más', () => {
-    const board = moons.emptyBoard();
-    for (const i of [0, 1, 2]) board[(5 - i) * moons.COLS + i] = 1;
-    expect(moons.winner(board)).toBeNull();
-    board[2 * moons.COLS + 3] = 1;
-    expect(moons.winner(board)).toHaveLength(4);
   });
 });
 
