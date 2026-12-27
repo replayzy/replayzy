@@ -14,6 +14,10 @@ export type Cell =
   | { kind: 'wall' }
   | { kind: 'source'; dir: Dir; light: Light }
   | { kind: 'target'; need: Light }
+  /** Vidrio de color: solo deja pasar lo suyo. */
+  | { kind: 'filter'; tint: Light }
+  /** Lo que entra por un portal sale por su pareja en la misma dirección. */
+  | { kind: 'gate'; pair: number }
   /** `flip` false = "/", true = "\". `split` deja pasar parte de la luz. */
   | { kind: 'mirror'; flip: boolean; split: boolean };
 
@@ -35,7 +39,7 @@ export interface Trace {
   beams: Beam[];
   /** Luz que recibe cada casilla de cristal, por índice. */
   received: Map<number, Light>;
-  /** Casillas de espejo tocadas por algún rayo. */
+  /** Piezas tocadas por algún rayo. */
   touched: Set<number>;
 }
 
@@ -53,7 +57,7 @@ export function trace({ size, cells }: Board): Trace {
 
   for (let ray = queue.pop(); ray; ray = queue.pop()) {
     let { x, y, dir } = ray;
-    const { light } = ray;
+    let { light } = ray;
     for (;;) {
       const key = ((y * size + x) * 4 + dir) * 8 + light;
       if (seen.has(key)) break; // los divisores pueden crear bucles
@@ -71,6 +75,17 @@ export function trace({ size, cells }: Board): Trace {
       if (next.kind === 'target') {
         received.set(index, (received.get(index) ?? 0) | light);
         break;
+      }
+      if (next.kind === 'filter') {
+        light &= next.tint;
+        touched.add(index);
+        if (light === 0) break;
+      }
+      if (next.kind === 'gate') {
+        touched.add(index);
+        const twin = cells.findIndex((cell, i) => i !== index && cell.kind === 'gate' && cell.pair === next.pair);
+        x = twin % size;
+        y = Math.floor(twin / size);
       }
       if (next.kind === 'mirror') {
         touched.add(index);
@@ -90,4 +105,35 @@ export function flipMirror(board: Board, index: number): Board {
     ...board,
     cells: board.cells.map((cell, i) => (i === index && cell.kind === 'mirror' ? { ...cell, flip: !cell.flip } : cell)),
   };
+}
+
+/** Casillas de dos letras: `..` vacía, `m0`/`m1` espejo, `d0`/`d1` divisor, `n1 e1 s1 w1` foco, `t5` cristal, `f3` vidrio, `g0` portal, `##` columna. */
+export function parse(rows: readonly string[]): Board {
+  const cells = rows.flatMap((row) => row.split(' ').map((mark): Cell => {
+    const [kind, value] = [mark[0]!, Number(mark[1])];
+    if (kind === 'm' || kind === 'd') return { kind: 'mirror', flip: value === 1, split: kind === 'd' };
+    if (kind === 't') return { kind: 'target', need: value };
+    if (kind === 'f') return { kind: 'filter', tint: value };
+    if (kind === 'g') return { kind: 'gate', pair: value };
+    if (kind === '#') return { kind: 'wall' };
+    return kind === '.' ? { kind: 'empty' } : { kind: 'source', dir: 'nesw'.indexOf(kind) as Dir, light: value };
+  }));
+  return { size: rows.length, cells };
+}
+
+/** Espejos que hay que girar para llegar a la solución más cercana. Null si no la hay. */
+export function solve(board: Board): number[] | null {
+  const mirrors = board.cells.flatMap((cell, i) => (cell.kind === 'mirror' ? [i] : []));
+  const cells = [...board.cells];
+  let best: number[] | null = null;
+  for (let mask = 0; mask < 1 << mirrors.length; mask++) {
+    const turned = mirrors.filter((_, bit) => (mask >> bit) & 1);
+    if (best && turned.length >= best.length) continue;
+    for (const i of mirrors) {
+      const cell = board.cells[i]!;
+      if (cell.kind === 'mirror') cells[i] = turned.includes(i) ? { ...cell, flip: !cell.flip } : cell;
+    }
+    if (isSolved({ size: board.size, cells })) best = turned;
+  }
+  return best;
 }

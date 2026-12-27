@@ -8,7 +8,7 @@ Cada juego tiene una mecánica, una época gráfica y una letra que no repite ni
 | Última Órbita | Saltar de planeta en planeta | Póster espacial de los 70 |
 | Paso Doble | Plataformas de dos colores | Serigrafía a dos tintas |
 | Botarín | Dibujar camas elásticas y subir | Cuaderno en relieve 3D |
-| Prismalia | Espejos y luz | Vidriera art déco |
+| Prismalia | Espejos, mezclas, vidrios y portales | Museo de luz 3D |
 | Micelio | Conquista de nodos | Bosque ilustrado |
 | Torre Pastelera | Apilar pisos y servir pedidos | Pastelería gigante en 3D |
 | Corta Rollo | Cortar al vuelo por comandas | Estampa japonesa en 3D |
@@ -19,7 +19,7 @@ Cada juego tiene una mecánica, una época gráfica y una letra que no repite ni
 | Gotera | Tuberías con agua fría y caliente | Casa inundada 3D |
 | Matrioska | Fusión deslizante con encargos y cajas | Mercado de muñecas 3D |
 | Museo de Noche | Parejas con linterna | Museo a oscuras |
-| Mudanza | Empujar cajas | Manual de montaje |
+| Mudanza | Sokoban con sofás, hielo y puertas | Casas de muñecas 3D |
 | Tesela | Nonogramas, también de colores | Villa romana 3D |
 | Patio de Vecinos | Apagar todas las luces | Fachada de noche |
 | Constelario | Dibujar de un trazo, 40 láminas | Cielo nocturno de cristal en 3D |

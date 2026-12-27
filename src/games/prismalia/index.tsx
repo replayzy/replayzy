@@ -1,10 +1,12 @@
 import { createCanvasGame } from '@/game-kit';
-import { LEVEL_COUNT } from './generator';
+import { LEVELS } from './levels';
+import { createStage } from '@/game-kit/three';
+import { BAG } from './bag';
 import { PrismaliaScene } from './scene';
 import './theme.css';
 
 export default createCanvasGame({
-  view: { landscape: { width: 620, height: 620 }, portrait: { width: 460, height: 560 } },
+  view: { landscape: { width: 820, height: 640 }, portrait: { width: 460, height: 740 } },
   background: '#1c0f33',
   font: "'Limelight'",
   gesture: 'tap',
@@ -17,13 +19,16 @@ export default createCanvasGame({
   calm: false,
   keys: {
     ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up',
-    ArrowDown: 'down', KeyS: 'down', Space: 'flip', Enter: 'flip',
+    ArrowDown: 'down', KeyS: 'down', Space: 'flip', Enter: 'flip', KeyR: 'reset', KeyP: 'hint',
   },
   levels: {
     noun: 'Nivel',
-    items: Array.from({ length: LEVEL_COUNT }, (_, i) => ({ id: String(i + 1), name: String(i + 1) })),
+    items: LEVELS.map(({ id }) => ({ id, name: id })),
     unlock: 'sequential',
     scoring: 'stars',
   },
+  bag: BAG,
+  stage: createStage,
+  showcase: (api) => new PrismaliaScene(api, true),
   create: (api) => new PrismaliaScene(api),
 });

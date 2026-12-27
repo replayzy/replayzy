@@ -6,13 +6,14 @@ export default defineGame({
   title: 'Prismalia',
   tagline: 'Gira espejos, mezcla luz, enciende cristales.',
   description:
-    'Un puzzle de luz con 36 niveles. Gira los espejos para llevar cada rayo a su cristal, mezcla rojo, verde y azul para crear colores nuevos y busca la solución con los giros justos.',
+    'Lumi la luciérnaga cuida un museo de luz en 3D. Gira los espejos para llevar cada rayo a su cristal, mezcla rojo, verde y azul, parte la luz en dos, fíltrala con vidrios de colores y mándala por portales. Cuarenta y ocho vidrieras en seis salas, todas con solución comprobada.',
   category: 'puzzles',
-  tags: ['luz', 'espejos', 'lógica', 'niveles', 'relajante'],
+  tags: ['luz', 'espejos', 'lógica', 'niveles', '3d'],
   publishedAt: '2026-12-21',
-  popularity: 86,
+  popularity: 93,
   accent: '#a06bff',
   world: { paper: '#1c0f33', ink: '#f6e7c4', primary: '#e2b659', onPrimary: '#1c0f33' },
+  flagship: true,
   status: 'published',
   fullscreen: true,
   mobile: { supported: true, orientation: 'any' },
@@ -30,7 +31,7 @@ export default defineGame({
   },
   score: { label: 'Estrellas', order: 'desc', format: 'stars' },
   awards: {
-    stars: [[6, 'Primer rayo'], [65, 'Maestro vidriero'], [108, 'Luz perfecta']],
+    stars: [[6, 'Primer rayo'], [65, 'Maestro vidriero'], [132, 'Luz perfecta']],
     party: 'Foco principal', daily: 'Luz de cada día',
   },
 });

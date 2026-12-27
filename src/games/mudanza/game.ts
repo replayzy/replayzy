@@ -6,13 +6,14 @@ export default defineGame({
   title: 'Mudanza',
   tagline: 'Empujar, sí. Tirar, ni pensarlo.',
   description:
-    'El manual dice que son dos minutos. Empuja cada caja hasta su sitio sin dejarla atascada en una esquina: solo se puede empujar, y una mala decisión se paga. Por suerte, se puede deshacer.',
+    'Berta la elefanta hace mudanzas en 3D. Empuja neveras, lavadoras y sofás de dos plazas hasta su sitio: solo se puede empujar y un mal paso se paga. Treinta y seis pisos con suelos mojados que resbalan y puertas que se abren con peso, y siempre se puede deshacer.',
   category: 'puzzles',
-  tags: ['empujar cajas', 'lógica', 'niveles', 'sin prisa', 'muebles'],
+  tags: ['empujar cajas', 'lógica', 'niveles', 'sin prisa', '3d'],
   publishedAt: '2026-12-26',
-  popularity: 74,
+  popularity: 90,
   accent: '#0057a8',
   world: { paper: '#f7f3ea', ink: '#1b1b1b', primary: '#0057a8', onPrimary: '#ffffff' },
+  flagship: true,
   status: 'published',
   fullscreen: true,
   mobile: { supported: true, orientation: 'any' },
@@ -27,7 +28,7 @@ export default defineGame({
   },
   score: { label: 'Estrellas', order: 'desc', format: 'points' },
   awards: {
-    stars: [[6, 'Primera caja'], [18, 'Espalda de acero'], [30, 'Casa puesta']],
+    stars: [[6, 'Primera caja'], [48, 'Espalda de acero'], [100, 'Casa puesta']],
     party: 'Sofá ganado', daily: 'Furgoneta al día',
   },
 });
