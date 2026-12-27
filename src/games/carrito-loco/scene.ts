@@ -226,7 +226,7 @@ export class CarritoLocoScene extends BaseScene {
     const tall = view.height > view.width;
     if (this.show) {
       if (tall) world.aim(view, 44, [shop.x * 0.4 + 2.6, 3.4, z - 7.4], [shop.x * 0.5, 1.4, z]);
-      else world.aim(view, 42, [shop.x * 0.3 + 1.6, 2.9, z - 7.6], [shop.x * 0.3 + 1.9, 1.5, z]);
+      else world.aim(view, 42, [shop.x * 0.3 + 1.6, 2.9, z - 7.6], [shop.x * 0.3 + 2.7, 1.5, z]);
       return;
     }
     if (tall) world.aim(view, 54 + this.zoom * 9, [x, 6.4 + hop, z + 7.4], [x * 0.9, 1.5 + hop, z - 5]);

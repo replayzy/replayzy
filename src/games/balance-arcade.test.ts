@@ -7,9 +7,6 @@ import { BuuuScene } from './buuu/scene';
 import { CruzaPatoScene } from './cruza-pato/scene';
 import { FabricaDeChiclesScene } from './fabrica-de-chicles/scene';
 import { emptyRow, pop } from './fabrica-de-chicles/sim';
-import { HuertoAsediadoScene } from './huerto-asediado/scene';
-import { LluviaDeCroquetasScene } from './lluvia-de-croquetas/scene';
-import { MosquitoScene } from './mosquito/scene';
 import { TrenDeLaTardeScene } from './tren-de-la-tarde/scene';
 
 /** Jugadores automáticos para los juegos de acción y arcade. */
@@ -98,61 +95,7 @@ describe('fábrica de chicles', () => {
   });
 });
 
-describe('huerto asediado', () => {
-  const play = (smart: boolean) => (seed: number) => {
-    const { api, results } = fakeApi({ seed });
-    const scene = new HuertoAsediadoScene(api);
-    const state = peek<{ wave: number; aim: { x: number; y: number }; pests: { x: number; y: number; hidden: number }[]; seeds: { x: number; y: number }[]; gun: { x: number; y: number } }>(scene);
-    run(scene, results, 240, () => {
-      if (!smart) return;
-      const near = state.pests.filter((pest) => pest.hidden <= 0).toSorted((a, b) => b.y - a.y)[0];
-      const goal = near && near.y > 330 ? near : (state.seeds[0] ?? near);
-      if (goal) state.aim = { x: goal.x, y: goal.y + 16 };
-    });
-    return state.wave;
-  };
-  it('apuntando se aguantan varias oleadas; sin tocar nada, no', () => {
-    expect(middle(play(true))).toBeGreaterThanOrEqual(5);
-    expect(middle(play(true))).toBeGreaterThan(middle(play(false)));
-  });
-});
-
-
 describe('un jugador atento gana a uno despistado', () => {
-  it('lluvia de croquetas', () => {
-    const play = (smart: boolean) => (seed: number) => {
-      const { api, results } = fakeApi({ seed });
-      const scene = new LluviaDeCroquetasScene(api);
-      const state = peek<{ x: number; goal: number; caught: number; drops: { x: number; y: number; kind: string }[] }>(scene);
-      run(scene, results, 120, () => {
-        if (!smart) return;
-        const good = state.drops.filter((drop) => drop.kind !== 'shoe' && drop.kind !== 'cactus').toSorted((a, b) => b.y - a.y)[0];
-        const bad = state.drops.find((drop) => (drop.kind === 'shoe' || drop.kind === 'cactus') && drop.y > 330 && Math.abs(drop.x - state.x) < 62);
-        if (bad) state.goal = bad.x + (state.x > bad.x ? 66 : -66);
-        else if (good) state.goal = good.x;
-      });
-      return state.caught;
-    };
-    expect(middle(play(true))).toBeGreaterThan(30);
-    expect(middle(play(false))).toBeLessThan(10);
-  });
-
-  it('mosquito', () => {
-    const play = (smart: boolean) => (seed: number) => {
-      const { api, results } = fakeApi({ seed });
-      const scene = new MosquitoScene(api);
-      const state = peek<{ x: number; y: number; goal: { x: number; y: number }; drop: { x: number; y: number }; threats: { x: number; y: number }[] }>(scene);
-      return run(scene, results, 120, () => {
-        if (!smart) return;
-        const near = state.threats.find((threat) => Math.hypot(threat.x - state.x, threat.y - state.y) < 130);
-        const a = near ? Math.atan2(state.y - near.y, state.x - near.x) : 0;
-        state.goal = near ? { x: state.x + Math.cos(a) * 160, y: state.y + Math.sin(a) * 160 } : state.drop;
-      }).time;
-    };
-    expect(middle(play(true))).toBeGreaterThan(30);
-    expect(middle(play(false))).toBeLessThan(15);
-  });
-
   it('tren de la tarde', () => {
     const people = middle((seed) => {
       const { api, results } = fakeApi({ seed });

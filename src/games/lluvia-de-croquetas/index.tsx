@@ -1,4 +1,6 @@
 import { createCanvasGame } from '@/game-kit';
+import { createStage } from '@/game-kit/three';
+import { BAG } from './bag';
 import { LluviaDeCroquetasScene } from './scene';
 import './theme.css';
 
@@ -15,5 +17,8 @@ export default createCanvasGame({
     drum: 'x.xxx.x.x.xxx.xx',
   },
   keys: { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' },
+  bag: BAG,
+  stage: createStage,
+  showcase: (api) => new LluviaDeCroquetasScene(api, true),
   create: (api) => new LluviaDeCroquetasScene(api),
 });

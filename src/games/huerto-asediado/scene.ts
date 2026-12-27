@@ -1,404 +1,279 @@
-import { at, BaseScene, between, circle, clamp, damp, ellipse, line, paint, poly, roundRect, TAU, text } from '@/game-kit';
+import { BaseScene, clamp, damp, roundRect, text } from '@/game-kit';
 import type { PointerInput, SceneApi, View } from '@/game-kit';
+import { Sparks } from '@/game-kit/three';
+import { CARDS, FAR, Garden, GUN, HALF, PESTS, PLOTS, plotX } from './garden';
+import type { Card, GardenEvent } from './garden';
+import { Field, LANDS, MOODS, Scarecrow } from './models';
 
 const INK = '#2e2413';
 const CREAM = '#f7ecca';
-const GREEN = '#5f9a3a';
-const RED = '#d9402b';
-const EARTH = '#8a5a34';
-const YELLOW = '#f2bf33';
-const PLOTS = 6;
-
-type Kind = 'snail' | 'crow' | 'mole' | 'beetle';
-const PESTS: Record<Kind, { hp: number; speed: number; points: number; r: number; from: number }> = {
-  snail: { hp: 4, speed: 34, points: 5, r: 26, from: 1 },
-  crow: { hp: 2, speed: 78, points: 8, r: 24, from: 2 },
-  mole: { hp: 7, speed: 46, points: 12, r: 28, from: 3 },
-  beetle: { hp: 16, speed: 26, points: 25, r: 36, from: 5 },
-};
-interface Pest { kind: Kind; x: number; y: number; hp: number; hurt: number; phase: number; plot: number; hidden: number }
-interface Pea { x: number; y: number; vx: number; vy: number; big: boolean }
-interface Seed { x: number; y: number; kind: 'triple' | 'fast' | 'big' | 'water' }
-const GIFT = { triple: 'Ráfaga', fast: 'Rapidez', big: 'Garbanzos', water: 'Riego' } as const;
+const TIMES = ['Mañana', 'Atardecer', 'Noche', 'Primavera'] as const;
+const CARD_COLOR: Record<Card, string> = { triple: '#5f9a3a', fast: '#e8952e', big: '#c89a2e', pierce: '#d9402b', ice: '#3f9fd0', hedgehog: '#8a5a34', fence: '#a8703f', water: '#3f7fd0' };
 
 /** Un espantapájaros con tirachinas defiende seis hortalizas. */
 export class HuertoAsediadoScene extends BaseScene {
-  private readonly wide: number;
-  private readonly tall = 640;
-  private plots = Array.from({ length: PLOTS }, () => ({ alive: true, bite: 0 }));
-  private pests: Pest[] = [];
-  private peas: Pea[] = [];
-  private seeds: Seed[] = [];
-  private angle = -Math.PI / 2;
-  private aim: { x: number; y: number } | null = null;
-  private wait = 0;
-  private wave = 0;
-  private queue: Kind[] = [];
-  private gap = 1.4;
-  private power = { triple: 0, fast: 0, big: 0 };
-  private kick = 0;
-  private card = 0;
-  private downed = 0;
+  readonly garden: Garden;
+  readonly world = new Field();
+  private readonly hero: Scarecrow;
+  private readonly sparks = new Sparks(this.world.scene, { max: 260 });
+  private readonly show: boolean;
+  private pick = 0;
+  private deal = 0;
+  private banner = 0;
+  private tint = 0;
 
-  constructor(api: SceneApi) {
+  constructor(api: SceneApi, show = false) {
     super(api);
-    const { width, height, top, bottom } = api.view;
-    this.wide = clamp((width / (height - top - bottom)) * this.tall, 400, 1000);
+    this.show = show;
+    this.garden = new Garden(api.seed, Object.fromEntries(['power', 'rate', 'fence', 'cards', 'seeds'].map((id) => [id, api.upgrade(id)])));
+    this.hero = new Scarecrow(api.skin);
+    this.world.scene.add(this.hero.group);
   }
 
-  private fit() {
-    const { width, height, top, bottom } = this.api.view;
-    const scale = Math.min(width / this.wide, (height - top - bottom) / this.tall);
-    return { scale, left: (width - this.wide * scale) / 2, top: top + (height - top - bottom - this.tall * scale) };
-  }
-
-  private plot(i: number) {
-    return ((i + 0.5) / PLOTS) * this.wide;
-  }
-
-  private get gun() {
-    return { x: this.wide / 2, y: this.tall - 66 };
+  /** Dónde cae cada carta: en fila si cabe, en columna si no. */
+  private spots() {
+    const { width, height, top } = this.api.view;
+    const many = this.garden.choices?.length ?? 0;
+    const tall = height > width;
+    const [w, h] = tall ? [Math.min(width - 40, 360), 92] : [Math.min(200, (width - 60) / many - 14), 210];
+    return Array.from({ length: many }, (_, i) => tall ? { x: (width - w) / 2, y: Math.max(top + 150, height * 0.27) + i * (h + 12), w, h } : { x: width / 2 + (i - many / 2) * (w + 14) + 7, y: Math.max(top + 120, height * 0.36), w, h });
   }
 
   protected pointer({ type, x, y }: PointerInput) {
-    const { scale, left, top } = this.fit();
-    this.aim = type === 'cancel' ? null : { x: (x - left) / scale, y: (y - top) / scale };
+    const { garden } = this;
+    if (garden.choices) {
+      const over = this.spots().findIndex((spot) => x > spot.x && x < spot.x + spot.w && y > spot.y && y < spot.y + spot.h);
+      if (over >= 0) this.pick = over;
+      // La partida estaba en marcha: medio segundo para no elegir sin querer.
+      if (type === 'down' && over >= 0 && this.deal > 0.5) garden.choose(over);
+      return;
+    }
+    if (type !== 'down' && type !== 'move') return;
+    const spot = this.world.floorAt(this.api.view, x, y, 0.8);
+    if (spot) garden.aimAt(spot.x, spot.z);
+    else garden.aimAt((x / this.api.view.width - 0.5) * 26, FAR);
   }
 
-  private target() {
-    if (this.aim) return this.aim;
-    return null;
+  protected action(action: string, down: boolean) {
+    const { choices } = this.garden;
+    if (!down || !choices) return;
+    if (action === 'left' || action === 'right') this.pick = (this.pick + (action === 'left' ? choices.length - 1 : 1)) % choices.length;
+    else if (this.deal > 0.5) this.garden.choose(this.pick);
+  }
+
+  private autopilot() {
+    const { garden } = this;
+    if (garden.choices) garden.choose(0);
+    const near = garden.pests.filter((pest) => !pest.hidden).toSorted((a, b) => b.z - a.z)[0];
+    if (near) garden.angle = damp(garden.angle, Math.atan2(near.x - GUN.x, GUN.z - near.z), 9, 1 / 60);
   }
 
   protected step(dt: number) {
-    const turn = Number(this.api.isHeld('right')) - Number(this.api.isHeld('left'));
-    if (turn) {
-      this.aim = null;
-      this.angle += turn * 2.3 * dt;
-    }
-    const target = this.target();
-    if (target) this.angle = Math.atan2(Math.min(target.y, this.gun.y - 20) - this.gun.y, target.x - this.gun.x);
-    this.angle = clamp(this.angle, -Math.PI + 0.12, -0.12);
-    for (const key of ['triple', 'fast', 'big'] as const) this.power[key] = Math.max(0, this.power[key] - dt);
-    this.wait -= dt;
-    if (this.wait <= 0) this.shoot();
-    this.spawn(dt);
-    for (const pea of this.peas) {
-      pea.x += pea.vx * dt;
-      pea.y += pea.vy * dt;
-      const hit = this.pests.find((pest) => pest.hidden <= 0 && pest.hp > 0 && Math.hypot(pest.x - pea.x, pest.y - pea.y) < PESTS[pest.kind].r + (pea.big ? 9 : 5));
-      if (hit) {
-        this.hurt(hit, pea.big ? 3 : 1, pea);
-        pea.y = -999;
-      }
-      const seed = this.seeds.find((item) => Math.hypot(item.x - pea.x, item.y - pea.y) < 30);
-      if (seed) {
-        this.plant(seed);
-        pea.y = -999;
-      }
-    }
-    this.peas = this.peas.filter((pea) => pea.y > -30 && pea.x > -30 && pea.x < this.wide + 30);
-    for (const seed of this.seeds) seed.y += 62 * dt;
-    this.seeds = this.seeds.filter((seed) => seed.y < this.tall - 130);
-    for (const pest of this.pests) this.crawl(pest, dt);
-    this.pests = this.pests.filter((pest) => pest.hp > 0);
+    const { garden, api } = this;
+    if (this.show) this.autopilot();
+    const turn = Number(api.isHeld('right')) - Number(api.isHeld('left'));
+    if (turn && !garden.choices) garden.turn(turn * 1.7 * dt);
+    this.deal = garden.choices ? this.deal + dt : 0;
+    garden.step(dt);
+    this.score = garden.score;
+    for (const event of garden.events.splice(0)) this.react(event);
   }
 
-  private shoot() {
-    const { x, y } = this.gun;
-    const big = this.power.big > 0;
-    for (const a of this.power.triple > 0 ? [-0.16, 0, 0.16] : [0]) {
-      const angle = this.angle + a;
-      this.peas.push({ x: x + Math.cos(angle) * 44, y: y - 20 + Math.sin(angle) * 44, vx: Math.cos(angle) * 700, vy: Math.sin(angle) * 700, big });
-    }
-    this.wait = this.power.fast > 0 ? 0.1 : 0.21;
-    this.kick = 1;
-    this.api.play('tap', big ? 0.7 : 1.5);
+  private react({ type, x, z, kind, value = 0, card }: GardenEvent) {
+    const { api, sparks, garden } = this;
+    const burst = (count: number, color: string[], speed = 4, up = 4, y = 0.8) => sparks.burst(x, y, z, { count, color, speed, size: 0.2, up });
+    const pop = (message: string, color = '#fff', size = 28) => {
+      const spot = this.world.project(api.view, x, 2, z);
+      this.popups.add(clamp(spot.x, 80, api.view.width - 80), spot.y, message, color, size);
+    };
+    if (type === 'shot') api.play('tap', garden.level.big ? 0.8 : 1.5);
+    else if (type === 'hit') { api.play('bounce', 1.7); burst(3, ['#a6cf5a', '#5f9a3a'], 3, 3); }
+    else if (type === 'down') {
+      api.play(kind === 'boss' ? 'win' : 'catch', 0.8 + this.rng() * 0.4);
+      pop(`+${value}`, '#ffe9a0', kind === 'boss' ? 54 : 26);
+      burst(kind === 'boss' ? 70 : 12, ['#f7ecca', '#f2bf33', '#ffffff'], kind === 'boss' ? 10 : 5, 6);
+      if (kind === 'boss') this.shake.add(16);
+    } else if (type === 'bite') { api.play('hit'); this.shake.add(13); pop('¡Ñam!', '#ffb0a0', 40); burst(26, ['#5f9a3a', '#a6cf5a', '#8a5a34'], 6, 7); }
+    else if (type === 'fence') { api.play('hit', 1.4); this.shake.add(6); pop('¡La valla aguanta!', '#ffe9a0'); burst(16, ['#ffffff', '#e8d8c0'], 6, 6); }
+    else if (type === 'wave') { this.banner = 2; if (value > 1) api.play('lap'); }
+    else if (type === 'boss') { api.play('hit', 0.5); this.shake.add(10); this.popups.add(api.view.width / 2, api.view.height * 0.42, '¡El Topo Rey!', '#ffb0a0', 46); }
+    else if (type === 'cards') { api.play('win'); this.pick = 0; }
+    else if (type === 'card') { api.play('boost'); if (card === 'water' || card === 'fence') for (let i = 0; i < PLOTS; i++) sparks.burst(plotX(i), 1, 0, { count: 8, color: card === 'water' ? ['#7fd8ff', '#ffffff'] : ['#ffffff', '#e8d8c0'], speed: 3, size: 0.18, up: 5 }); }
+    else if (type === 'roll') api.play('jump', 0.7);
+    else if (type === 'over') this.finale();
   }
 
-  private spawn(dt: number) {
-    this.card = Math.max(0, this.card - dt);
-    this.gap -= dt;
-    if (this.gap > 0) return;
-    if (this.queue.length > 0) {
-      const kind = this.queue.shift()!;
-      const alive = this.plots.flatMap((plot, i) => (plot.alive ? [i] : []));
-      const plot = alive[Math.floor(this.rng() * alive.length)] ?? 0;
-      this.pests.push({ kind, x: clamp(this.plot(plot) + between(this.rng, -140, 140), 30, this.wide - 30), y: -30, hp: PESTS[kind].hp * (1 + this.wave * 0.05), hurt: 0, phase: this.rng() * 6, plot, hidden: 0 });
-      this.gap = Math.max(0.32, 1.25 - this.wave * 0.07) * between(this.rng, 0.7, 1.3);
-    } else if (this.pests.length === 0) {
-      this.wave += 1;
-      const kinds = (Object.keys(PESTS) as Kind[]).filter((kind) => PESTS[kind].from <= this.wave);
-      this.queue = Array.from({ length: 4 + this.wave * 2 }, () => kinds[Math.floor(this.rng() ** 1.3 * kinds.length)]!);
-      if (this.wave % 4 === 0) this.queue.push('beetle');
-      this.card = 1.6;
-      this.gap = 1.7;
-      if (this.wave > 1) {
-        this.score += 20;
-        this.api.play('lap');
-      }
-    }
-  }
-
-  private crawl(pest: Pest, dt: number) {
-    const { speed } = PESTS[pest.kind];
-    pest.hurt = Math.max(0, pest.hurt - dt * 6);
-    const fast = 1 + this.wave * 0.025;
-    const goal = this.plot(pest.plot);
-    if (pest.kind === 'mole') {
-      // Se esconde bajo tierra a ratos: ahí no le dan los guisantes.
-      const dig = Math.sin(this.time * 1.5 + pest.phase) > 0.35;
-      pest.hidden = dig ? 1 : 0;
-    }
-    const weave = pest.kind === 'crow' ? Math.sin(this.time * 3 + pest.phase) * 120 : 0;
-    pest.x += clamp(goal - pest.x, -speed, speed) * 0.6 * dt + weave * dt;
-    pest.y += speed * fast * dt * (pest.hurt > 0 ? 0.5 : 1);
-    if (pest.y < this.tall - 138) return;
-    const plot = this.plots[pest.plot]!;
-    pest.hp = 0;
-    if (!plot.alive) {
-      const next = this.plots.findIndex((item) => item.alive);
-      if (next < 0) return;
-      Object.assign(pest, { hp: 1, plot: next, y: this.tall - 190 });
-      return;
-    }
-    plot.alive = false;
-    plot.bite = 1;
-    this.shake.add(11);
-    this.api.play('hit');
-    this.particles.burst(goal, this.tall - 120, { count: 20, color: [GREEN, '#a6cf5a', EARTH], speed: 240, size: 8 });
-    if (this.plots.some((item) => item.alive)) return;
-    this.end('Se comieron el huerto', { score: this.score, detail: this.wave < 4 ? 'Dispara a los sobres de semillas que caen: traen mejoras.' : undefined, stats: [{ label: 'Oleadas', value: String(this.wave) }, { label: 'Bichos espantados', value: String(this.downed) }] });
-  }
-
-  private hurt(pest: Pest, damage: number, pea: Pea) {
-    pest.hp -= damage;
-    pest.hurt = 1;
-    this.particles.burst(pea.x, pea.y, { count: 4, color: ['#a6cf5a', GREEN], speed: 130, size: 4, life: 0.3 });
-    if (pest.hp > 0) {
-      this.api.play('bounce', 1.6);
-      return;
-    }
-    const { points } = PESTS[pest.kind];
-    this.score += points;
-    this.downed += 1;
-    this.popups.add(pest.x, pest.y - 20, `+${points}`, INK, 24);
-    this.particles.burst(pest.x, pest.y, { count: 14, color: [CREAM, YELLOW, '#fff'], speed: 220, size: 7 });
-    this.api.play('catch', 0.8 + this.rng() * 0.4);
-    if (this.rng() < 0.13 + (pest.kind === 'beetle' ? 0.9 : 0)) {
-      const hole = this.plots.some((plot) => !plot.alive);
-      this.seeds.push({ x: clamp(pest.x, 40, this.wide - 40), y: pest.y, kind: hole && this.rng() < 0.4 ? 'water' : (['triple', 'fast', 'big'] as const)[Math.floor(this.rng() * 3)]! });
-    }
-  }
-
-  private plant(seed: Seed) {
-    if (seed.kind === 'water') {
-      const empty = this.plots.find((plot) => !plot.alive);
-      if (empty) empty.alive = true;
-    } else this.power[seed.kind] = 9;
-    this.popups.add(clamp(seed.x, 80, this.wide - 80), seed.y, `¡${GIFT[seed.kind]}!`, RED, 30);
-    this.particles.burst(seed.x, seed.y, { count: 18, color: [YELLOW, RED, GREEN], speed: 240, size: 6 });
-    this.api.play('boost');
-    seed.y = 9999;
+  private finale() {
+    const { counts, score, wave } = this.garden;
+    this.end('Se comieron el huerto', {
+      delay: 1, score, coins: counts.seeds, counts: { pests: counts.pests, waves: counts.waves, crows: counts.crows, bosses: counts.bosses, perfect: counts.perfect, wave },
+      detail: wave < 4 ? 'Apunta primero a quien esté más cerca de las hortalizas.' : undefined,
+      stats: [{ label: 'Oleada', value: String(wave) }, { label: 'Bichos espantados', value: String(counts.pests) }, { label: 'Semillas', value: String(counts.seeds) }],
+    });
   }
 
   override update(dt: number) {
     super.update(dt);
-    this.kick = damp(this.kick, 0, 16, dt);
+    this.sparks.update(dt);
+    this.banner = Math.max(0, this.banner - dt);
+    this.tint = damp(this.tint, Math.floor((this.garden.wave - 1) / 4), 1.6, dt);
   }
 
   override hud() {
-    return [...this.scoreHud(), { label: 'Oleada', value: String(Math.max(1, this.wave)) }, { label: 'Huerto', value: `${this.plots.filter((plot) => plot.alive).length}/${PLOTS}`, hot: this.plots.filter((plot) => plot.alive).length < 3 }];
+    const { alive, wave } = this.garden;
+    return [...this.scoreHud(), { label: 'Oleada', value: String(wave) }, { label: 'Huerto', value: `${alive}/${PLOTS}`, hot: alive < 3 }];
   }
 
-  protected draw(ctx: CanvasRenderingContext2D, { width, height }: View) {
-    ctx.fillStyle = CREAM;
-    ctx.fillRect(0, 0, width, height);
-    const { scale, left, top } = this.fit();
-    ctx.save();
-    ctx.translate(left, top);
-    ctx.scale(scale, scale);
-    this.shake.apply(ctx);
-    const [from, to] = [-left / scale - 20, this.wide + left / scale + 20];
-    // Surcos en perspectiva, como la ilustración de un sobre
-    ctx.fillStyle = '#e8d49a';
-    ctx.fillRect(from, -200, to - from, 1000);
-    for (let i = -12; i <= 12; i++) {
-      const [a, b] = [this.wide / 2 + i * 34, this.wide / 2 + i * 120];
-      poly(ctx, [[a, -120], [a + 15, -120], [b + 52, this.tall], [b, this.tall]], '#dcc27c');
-    }
+  private farm(time: number) {
+    const { bits, crops } = this.world;
+    const land = LANDS[Math.round(this.tint) % 4]!;
+    for (let i = 0; i < 24; i++) bits.floor.put(0, 0, 10 - i * 3, { color: land.grass[i % 2]! });
+    this.garden.plots.forEach((plot, i) => {
+      const x = plotX(i);
+      bits.soil.put(x, 0, -13.8, { color: land.soil });
+      for (let k = 0; k < 11; k++) bits.sprout.put(x, 0.24, -3 - k * 2.2, { s: 0.9 + ((k * 7 + i * 3) % 5) * 0.1, ry: k * 1.3, rz: Math.sin(time * 2 + k + i) * 0.1 });
+      bits.bed.put(x, 0.05, 0, { color: land.soil });
+      if (plot.alive) crops[i]!.put(x, 0.15, 0, { s: 0.95, rz: Math.sin(time * 2 + i) * 0.05, sy: 0.95 + Math.sin(time * 3 + i) * 0.03 });
+      if (plot.fence && plot.alive) for (let k = -2; k <= 2; k++) bits.picket.put(x + k * 0.32, 0, -0.85, { s: 0.9, color: '#ffffff' });
+    });
+    for (const side of [-1, 1]) for (let i = 0; i < 9; i++) bits.post.put(side * (HALF + 1.7), 0, 3 - i * 4, { ry: Math.PI / 2 });
     for (let i = 0; i < 26; i++) {
-      const [x, y] = [from + ((i * 211) % 997) / 997 * (to - from), 10 + ((i * 131) % 460)];
-      for (const k of [-1, 0, 1]) line(ctx, [[x, y], [x + k * 6, y - 10]], '#9fae4e', 3);
+      const [side, d] = [i % 2 ? 1 : -1, (i * 37) % 41];
+      const x = side * (HALF + 4.5 + ((i * 53) % 13));
+      if (i % 3 === 0) bits.bush.put(x, 0, 4 - d, { color: land.tree, ry: i });
+      else bits.tree.put(x, 0, 2 - d, { color: land.tree, s: 0.8 + ((i * 17) % 7) * 0.09, ry: i, rz: Math.sin(time + i) * 0.015 });
     }
-    ctx.fillStyle = EARTH;
-    ctx.beginPath();
-    ctx.moveTo(from, this.tall + 200);
-    for (let x = from; x <= to + 30; x += 30) ctx.lineTo(x, this.tall - 104 + Math.sin(x / 26) * 6);
-    ctx.lineTo(to + 30, this.tall + 200);
-    ctx.fill();
-    for (let y = this.tall - 74; y < this.tall + 20; y += 28) line(ctx, [[from, y], [to, y]], '#744825', 6);
-    this.plots.forEach((plot, i) => {
-      const x = this.plot(i);
-      ellipse(ctx, x, this.tall - 98, 36, 12, '#5f3b1f');
-      if (plot.alive) at(ctx, x, this.tall - 100, () => crop(ctx, i), Math.sin(this.time * 2 + i) * 0.04);
-      else line(ctx, [[x - 6, this.tall - 104], [x + 2, this.tall - 112]], GREEN, 6);
-    });
-    for (const seed of this.seeds) at(ctx, seed.x, seed.y, () => {
-      ctx.beginPath();
-      ctx.rect(-20, -27, 40, 54);
-      paint(ctx, '#fff', INK, 4);
-      ctx.fillStyle = { triple: RED, fast: YELLOW, big: GREEN, water: '#3f9fd0' }[seed.kind];
-      ctx.fillRect(-17, -24, 34, 13);
-      if (seed.kind === 'triple') for (const x of [-9, 0, 9]) circle(ctx, x, 7, 5, GREEN);
-      else if (seed.kind === 'fast') poly(ctx, [[3, -8], [-9, 9], [0, 9], [-3, 22], [10, 4], [1, 4]], YELLOW, INK, 2.5);
-      else if (seed.kind === 'big') {
-        circle(ctx, 0, 7, 12, INK);
-        circle(ctx, 0, 7, 9.5, YELLOW);
-      } else {
-        ctx.beginPath();
-        ctx.moveTo(0, -8);
-        ctx.quadraticCurveTo(14, 10, 0, 20);
-        ctx.quadraticCurveTo(-14, 10, 0, -8);
-        paint(ctx, '#3f9fd0', INK, 2.5);
-      }
-    }, Math.sin(this.time * 3 + seed.x) * 0.15);
-    for (const pest of this.pests.toSorted((a, b) => a.y - b.y)) at(ctx, pest.x, pest.y, () => this.pest(ctx, pest), 0, pest.x > this.plot(pest.plot) ? -1 : 1, 1);
-    for (const pea of this.peas) {
-      circle(ctx, pea.x, pea.y, pea.big ? 11 : 7, INK);
-      circle(ctx, pea.x, pea.y, pea.big ? 8 : 4.6, pea.big ? YELLOW : '#8fd14a');
-    }
-    this.scarecrow(ctx);
-    this.particles.render(ctx);
-    this.popups.render(ctx);
-    if (this.card > 0 && !this.over) at(ctx, this.wide / 2, 210, () => {
-      ctx.beginPath();
-      ctx.rect(-120, -44, 240, 88);
-      paint(ctx, '#fff', INK, 5);
-      ctx.fillStyle = GREEN;
-      ctx.fillRect(-114, -38, 228, 20);
-      text(ctx, `Oleada ${this.wave}`, 0, 12, 40, RED);
-    }, -0.04, clamp(this.card * 5, 0, 1));
-    ctx.restore();
+    for (let i = 0; i < 7; i++) bits.hill.put(-33 + i * 11, -1.6, -46 - (i % 2) * 5, { color: land.grass[i % 2]!, s: 1 + (i % 3) * 0.2 });
+    bits.barn.put(-9.5, 0, -30, { ry: 0.45 });
+    bits.mill.put(9, 0, -32);
+    for (let i = 0; i < 4; i++) bits.blade.put(9, 5, -30.8, { rz: time * 0.7 + (i * Math.PI) / 2 });
+    if (Math.round(this.tint) % 4 === 2) bits.moon.put(7, 13, -52);
   }
 
-  private scarecrow(ctx: CanvasRenderingContext2D) {
-    const { x, y } = this.gun;
-    at(ctx, x, y, () => {
-      line(ctx, [[0, 90], [0, 0]], INK, 14);
-      line(ctx, [[0, 90], [0, 0]], '#a87a45', 7);
-      poly(ctx, [[-28, -4], [28, -4], [36, 48], [16, 40], [0, 52], [-16, 40], [-36, 48]], RED, INK, 5);
-      for (const [px, py] of [[-14, 14], [12, 26]] as const) {
-        ctx.beginPath();
-        ctx.rect(px - 7, py - 7, 14, 14);
-        paint(ctx, YELLOW, INK, 2.5);
+  private creatures(time: number) {
+    const { bits, bugs } = this.world;
+    const { garden } = this;
+    for (const pest of garden.pests) {
+      const { x, z, phase, kind, hurt } = pest;
+      const face = clamp((plotX(pest.plot) - x) * 0.25, -0.5, 0.5);
+      const s = 1.1 + hurt * 0.12;
+      const color = pest.slow > 0 ? '#9adcff' : hurt > 0.6 ? '#ffb8a8' : '#ffffff';
+      if (pest.hidden) {
+        bits.mound.put(x, 0, z, { ry: phase, s: 1 + Math.sin(time * 18) * 0.06 });
+        continue;
       }
-      at(ctx, 0, -20, () => {
-        // Tirachinas de rama con goma
-        const back = -10 + this.kick * 18;
-        line(ctx, [[-6, 0], [18, 0]], INK, 15);
-        line(ctx, [[-6, 0], [18, 0]], '#a87a45', 8);
-        for (const s of [-1, 1]) {
-          line(ctx, [[18, 0], [40, s * 16]], INK, 13);
-          line(ctx, [[18, 0], [40, s * 16]], '#a87a45', 7);
-          line(ctx, [[40, s * 16], [back + 12, 0]], RED, 4);
-        }
-      }, this.angle);
-      circle(ctx, 0, -34, 23, INK);
-      circle(ctx, 0, -34, 19, '#e9c98a');
-      for (const s of [-1, 1]) {
-        line(ctx, [[s * 8 - 3, -40], [s * 8 + 3, -34]], INK, 3);
-        line(ctx, [[s * 8 + 3, -40], [s * 8 - 3, -34]], INK, 3);
+      const hop = Math.abs(Math.sin(time * 3.5 + phase / 2 + Math.PI / 4));
+      const y = kind === 'crow' ? 1.6 + Math.sin(time * 4 + phase) * 0.25 : kind === 'rabbit' ? hop * 0.7 : kind === 'boss' ? Math.abs(Math.sin(time * 3)) * 0.2 : 0;
+      bugs[kind].put(x, y, z, { ry: face, rz: kind === 'boss' ? Math.sin(time * 3) * 0.08 : kind === 'beetle' ? Math.sin(time * 9 + phase) * 0.04 : 0, rx: kind === 'rabbit' ? 0.25 - hop * 0.4 : 0, s, sz: s * (kind === 'snail' ? 1 + Math.sin(time * 5 + phase) * 0.1 : 1), color });
+      if (kind === 'crow') for (const k of [0, 1]) bits.wing.put(x + (k ? -0.2 : 0.2), y + 0.15, z, { ry: k ? Math.PI : 0, rz: Math.sin(time * 14 + phase) * 0.75, s });
+      if (kind === 'mole') bits.mound.put(x, -0.25, z - 0.2, { ry: phase, s: 0.95 });
+      if (pest.hp < pest.max && pest.hp > 0 && (kind === 'boss' || kind === 'beetle' || kind === 'mole')) {
+        const w = PESTS[kind].r * 1.7;
+        const top = kind === 'boss' ? 4.2 : 2.1;
+        bits.bar.put(x - w / 2 - 0.06, top, z + 0.4, { sx: w + 0.12, sy: 1.6, color: INK });
+        bits.bar.put(x - w / 2, top, z + 0.47, { sx: (w * pest.hp) / pest.max, color: '#e8392f' });
       }
-      line(ctx, [[-9, -26], [-3, -23], [3, -23], [9, -26]], INK, 3);
-      ellipse(ctx, 0, -50, 33, 8, YELLOW, INK, 4.5);
-      poly(ctx, [[-16, -52], [-9, -78], [9, -76], [16, -52]], YELLOW, INK, 4.5);
-      line(ctx, [[-14, -58], [14, -58]], RED, 6);
-    });
+    }
+    const { big, ice, pierce } = garden.level;
+    for (const pea of garden.peas) bits.pea.put(pea.x, 1.1 + clamp((GUN.z - pea.z) / 8, 0, 1) * -0.1, pea.z, { s: 1 + big * 0.35, color: ice ? '#8fe0ff' : pierce ? '#ff6a3a' : '#7fd84a' });
+    if (garden.hog) bits.hog.put(garden.hog.x, 0.8, garden.hog.z, { rz: -garden.hog.x * 1.3 });
+    if (!this.show && !garden.choices && !garden.over) for (let i = 1; i < 13; i++) {
+      const far = 1.6 + i * 1.15 + ((time * 2) % 1.15);
+      bits.aim.put(Math.sin(garden.angle) * far, 0.95, GUN.z - Math.cos(garden.angle) * far, { color: '#ffffff', s: 1.1 - i * 0.05 });
+    }
   }
 
-  private pest(ctx: CanvasRenderingContext2D, { kind, hurt, hidden, phase }: Pest) {
-    const t = this.time * 6 + phase;
-    const c = (color: string) => (hurt > 0.5 ? '#fff' : color);
-    if (kind === 'mole' && hidden > 0) {
-      ellipse(ctx, 0, 8, 30, 12, EARTH, INK, 4);
-      for (const x of [-14, 0, 13]) circle(ctx, x, 2 + Math.sin(t * 2 + x) * 3, 7, '#744825');
+  protected draw(ctx: CanvasRenderingContext2D, view: View) {
+    const { world, garden, time } = this;
+    const zone = Math.floor(this.tint);
+    world.blend(MOODS[zone % 4]!, MOODS[(zone + 1) % 4]!, this.tint - zone);
+    const { group, sling } = this.hero;
+    group.position.set(GUN.x, 0, GUN.z);
+    group.rotation.set(0, Math.PI - garden.angle * 0.8, Math.sin(time * 1.8) * 0.03);
+    sling.position.z = 0.85 - garden.kick * 0.25;
+    sling.rotation.y = -garden.angle * 0.2;
+    world.begin();
+    this.farm(time);
+    this.creatures(time);
+    world.flush();
+    this.sparks.render();
+    const jolt = this.shake.offset();
+    const [jx, jy] = [jolt.x * 0.02, jolt.y * 0.02];
+    world.light(0, 0, -7);
+    const tall = view.height > view.width;
+    if (this.show) {
+      if (tall) world.aim(view, 46, [4.2, 3.6, -5.4], [0.2, 1.1, 1.2]);
+      else world.aim(view, 40, [4.6, 3.2, -5.8], [2.4, 1.3, 1.4]);
       return;
     }
-    if (kind === 'snail') {
-      ctx.beginPath();
-      ctx.moveTo(-28, 18);
-      ctx.quadraticCurveTo(0, 8 + Math.sin(t) * 3, 24, 14);
-      ctx.quadraticCurveTo(34, 0, 28, -14);
-      ctx.quadraticCurveTo(40, -4, 34, 20);
-      ctx.closePath();
-      paint(ctx, c('#c5cf6a'), INK, 4);
-      for (const x of [27, 35]) {
-        line(ctx, [[x, -8], [x + 2, -24]], INK, 3.5);
-        circle(ctx, x + 2, -26, 4.5, INK);
-      }
-      circle(ctx, -3, -3, 22, INK);
-      circle(ctx, -3, -3, 18, c('#d98a3a'));
-      ctx.beginPath();
-      for (let i = 0; i < 26; i++) ctx.lineTo(-3 + Math.cos(i * 0.5) * (15 - i * 0.55), -3 + Math.sin(i * 0.5) * (15 - i * 0.55));
-      paint(ctx, null, INK, 3);
-    } else if (kind === 'crow') {
-      const flap = Math.sin(t * 2.4) * 16;
-      for (const s of [-1, 1]) poly(ctx, [[s * 8, -4], [s * 44, -10 - flap], [s * 34, 6 - flap * 0.4], [s * 12, 10]], c('#3a4560'), INK, 4);
-      ellipse(ctx, 0, 4, 17, 20, c('#3a4560'), INK, 4);
-      circle(ctx, 4, -14, 13, INK);
-      circle(ctx, 4, -14, 10, c('#3a4560'));
-      poly(ctx, [[12, -16], [30, -9], [12, -6]], YELLOW, INK, 3);
-      circle(ctx, 7, -17, 4, '#fff');
-      circle(ctx, 8, -17, 2, INK);
-    } else if (kind === 'mole') {
-      ellipse(ctx, 0, 16, 32, 11, EARTH, INK, 4);
-      ctx.beginPath();
-      ctx.moveTo(-22, 16);
-      ctx.quadraticCurveTo(-24, -26, 0, -28);
-      ctx.quadraticCurveTo(24, -26, 22, 16);
-      ctx.closePath();
-      paint(ctx, c('#6d5a6b'), INK, 4);
-      for (const s of [-1, 1]) {
-        circle(ctx, s * 9, -12, 7.5, INK);
-        circle(ctx, s * 9, -12, 5, '#bfe6f0');
-        ellipse(ctx, s * 21, 12, 9, 6, '#f0b7a8', INK, 3);
-      }
-      ellipse(ctx, 0, -2, 7, 5, '#f08a8a', INK, 3);
-      ctx.fillStyle = '#fff';
-      ctx.fillRect(-4, 4, 8, 7);
-    } else {
-      for (const s of [-1, 1]) for (let i = 0; i < 3; i++) line(ctx, [[s * 20, -8 + i * 13], [s * (39 + Math.sin(t + i * 2) * 4), -12 + i * 17]], INK, 6);
-      ellipse(ctx, 0, 0, 30, 34, c(RED), INK, 5);
-      line(ctx, [[0, -28], [0, 32]], INK, 4);
-      for (const [x, y] of [[-14, -10], [14, -10], [-13, 12], [13, 12]] as const) circle(ctx, x, y, 6, INK);
-      ctx.beginPath();
-      ctx.arc(0, 26, 17, 0, Math.PI);
-      ctx.closePath();
-      paint(ctx, INK);
-      for (const s of [-1, 1]) circle(ctx, s * 7, 32, 4, '#fff');
+    if (tall) world.aim(view, 52, [jx, 12.6 + jy, 13.2], [jx, 0, -8.6]);
+    else world.aim(view, 42, [jx, 8.6 + jy, 14], [jx, 0.3, -5.6]);
+    if (garden.choices) this.cards(ctx, view);
+    else if (this.banner > 0) {
+      const y = view.height * 0.32;
+      ctx.globalAlpha = clamp(this.banner * 2, 0, 1);
+      text(ctx, `Oleada ${garden.wave}`, view.width / 2, y, 54, '#fff');
+      text(ctx, garden.wave === 1 ? 'Apunta: los guisantes salen solos' : garden.wave % 4 === 0 ? 'Algo grande escarba al fondo…' : TIMES[Math.floor((garden.wave - 1) / 4) % 4]!, view.width / 2, y + 42, 22, '#fff');
+      ctx.globalAlpha = 1;
     }
+    this.popups.render(ctx);
+  }
+
+  private cards(ctx: CanvasRenderingContext2D, { width, height }: View) {
+    const { garden, deal } = this;
+    ctx.fillStyle = `rgba(46,36,19,${clamp(deal * 2, 0, 1) * 0.5})`;
+    ctx.fillRect(0, 0, width, height);
+    const spots = this.spots();
+    text(ctx, '¡Huerto a salvo!', width / 2, spots[0]!.y - 58, 38, '#fff');
+    text(ctx, 'Elige una mejora', width / 2, spots[0]!.y - 24, 20, '#ffe9a0');
+    garden.choices!.forEach((card, i) => {
+      const { x, y, w, h } = spots[i]!;
+      const rise = (1 - clamp(deal * 4 - i * 0.5, 0, 1)) * 40;
+      const on = i === this.pick;
+      const color = CARD_COLOR[card];
+      const tall = h > w;
+      roundRect(ctx, x - 5, y + rise - 5, w + 10, h + 10, 12, on ? '#ffd23f' : INK);
+      roundRect(ctx, x, y + rise, w, h, 8, CREAM);
+      if (tall) roundRect(ctx, x, y + rise, w, 98, 8, color);
+      else roundRect(ctx, x, y + rise, 88, h, 8, color);
+      icon(ctx, card, tall ? x + w / 2 : x + 44, y + rise + (tall ? 49 : h / 2));
+      const { name, hint } = CARDS[card];
+      if (tall) {
+        text(ctx, name, x + w / 2, y + rise + 122, Math.min(19, (w - 14) / (name.length * 0.62)), INK);
+        const words = hint.split(' ');
+        const half = Math.ceil(words.length / 2);
+        for (const [n, part] of [words.slice(0, half), words.slice(half)].entries()) text(ctx, part.join(' '), x + w / 2, y + rise + 152 + n * 20, 13, '#6a5538');
+        if (garden.level[card] > 0 && card !== 'water' && card !== 'fence') text(ctx, `Nivel ${garden.level[card] + 1}`, x + w / 2, y + rise + 196, 12, color);
+      } else {
+        const middle = x + 88 + (w - 88) / 2;
+        text(ctx, name, middle, y + rise + 32, Math.min(20, (w - 104) / (name.length * 0.62)), INK);
+        text(ctx, hint, middle, y + rise + 60, Math.min(13, (w - 104) / (hint.length * 0.58)), '#6a5538');
+      }
+    });
   }
 }
 
-/** Seis hortalizas distintas, una por bancal. */
-function crop(ctx: CanvasRenderingContext2D, i: number) {
-  const leaf = (r: number, len = 30) => at(ctx, 0, -20, () => ellipse(ctx, 0, -len / 2, 7, len / 2, GREEN, INK, 3), r);
-  if (i === 0 || i === 4) {
-    for (const r of [-0.5, 0, 0.5]) leaf(r, 34);
-    poly(ctx, [[-13, -22], [13, -22], [5, 6], [-5, 6]], i ? '#a13a78' : '#f0852d', INK, 4);
-  } else if (i === 1 || i === 5) {
-    circle(ctx, 0, -18, 25, INK);
-    circle(ctx, 0, -18, 21, i === 1 ? '#8cc552' : RED);
-    if (i === 1) for (const r of [-0.7, 0, 0.7]) at(ctx, 0, 0, () => line(ctx, [[0, 0], [0, -34]], GREEN, 4), r);
-    else for (let k = 0; k < 5; k++) at(ctx, 0, -36, () => poly(ctx, [[0, 0], [5, -8], [0, -17], [-5, -8]], GREEN, INK, 2), (k / 5) * TAU);
-  } else if (i === 2) {
-    ellipse(ctx, 0, -22, 14, 26, YELLOW, INK, 4);
-    for (const y of [-34, -24, -14]) line(ctx, [[-8, y], [8, y]], '#c98f17', 3);
-    for (const s of [-1, 1]) at(ctx, s * 9, 0, () => ellipse(ctx, 0, -14, 6, 19, GREEN, INK, 3), s * 0.35);
-  } else {
-    ellipse(ctx, 0, -18, 28, 21, '#f0852d', INK, 4);
-    ellipse(ctx, 0, -18, 12, 21, null, INK, 3);
-    roundRect(ctx, -4, -48, 8, 13, 2, GREEN);
-  }
+/** Dibujos sencillos para las cartas, centrados en (x, y). */
+function icon(ctx: CanvasRenderingContext2D, card: Card, x: number, y: number) {
+  const dot = (dx: number, dy: number, r: number, color: string, ry = r) => {
+    ctx.beginPath();
+    ctx.ellipse(x + dx, y + dy, r, ry, 0, 0, 7);
+    ctx.fillStyle = color;
+    ctx.fill();
+  };
+  const shape = (points: readonly (readonly [number, number])[], color: string) => {
+    ctx.beginPath();
+    for (const [dx, dy] of points) ctx.lineTo(x + dx, y + dy);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+  };
+  if (card === 'triple') for (const dx of [-20, 0, 20]) dot(dx, 0, 11, '#b8f07a');
+  else if (card === 'fast') shape([[6, -28], [-16, 5], [-2, 5], [-7, 28], [17, -7], [3, -7]], '#fff3b0');
+  else if (card === 'big') { dot(0, 0, 25, '#ffe9a0'); dot(-7, -8, 7, '#ffffff'); }
+  else if (card === 'pierce') { shape([[-26, 16], [-6, -14], [16, -16], [14, 4], [-6, 12]], '#ffb03a'); shape([[14, -14], [28, -24], [24, -8]], '#7fc84a'); }
+  else if (card === 'ice') { for (let i = 0; i < 6; i++) dot(Math.cos(i * 1.047) * 19, Math.sin(i * 1.047) * 19, 6, '#e8faff'); dot(0, 0, 12, '#ffffff'); }
+  else if (card === 'hedgehog') { shape(Array.from({ length: 24 }, (_, i) => [Math.cos(i * 0.262) * (i % 2 ? 18 : 28), Math.sin(i * 0.262) * (i % 2 ? 16 : 24)] as const), '#f4dca0'); dot(16, 6, 9, '#c89060'); dot(18, 2, 3, INK); }
+  else if (card === 'fence') { for (const dx of [-22, 0, 22]) shape([[dx - 8, 24], [dx - 8, -14], [dx, -26], [dx + 8, -14], [dx + 8, 24]], '#ffffff'); ctx.fillStyle = '#e8d8c0'; ctx.fillRect(x - 32, y - 4, 64, 8); }
+  else { shape([[0, -28], [18, 4], [-18, 4]], '#a8e4ff'); dot(0, 8, 19, '#a8e4ff'); dot(-7, 8, 5, '#ffffff'); }
 }

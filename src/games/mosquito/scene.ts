@@ -1,334 +1,304 @@
-import { at, BaseScene, between, circle, clamp, damp, ellipse, line, paint, poly, TAU, text } from '@/game-kit';
+import { BaseScene, clamp, roundRect, text } from '@/game-kit';
 import type { PointerInput, SceneApi, View } from '@/game-kit';
+import { Sparks } from '@/game-kit/three';
+import { Bug, MOODS, PLACES, Room, Sleeper } from './models';
+import { DROP_TIME, Night, REACH } from './night';
+import type { NightEvent, Threat } from './night';
 
-const INK = '#1f1c17';
-const PAPER = '#ece2c9';
-const GREY = '#b9ad90';
-const RED = '#b3261e';
-
-type Kind = 'clap' | 'swat' | 'spray';
-interface Threat { kind: Kind; x: number; y: number; t: number; angle: number; done: boolean }
-interface Bite { x: number; y: number; left: number }
+const RED = '#e03a34';
+const HEADLINES = ['LA CIUDAD DUERME AL FIN', 'ZUMBIDO NEUTRALIZADO', 'CAE EL MOSQUITO MÁS BUSCADO'] as const;
+const ADVICE: Record<string, string> = {
+  clap: 'Cuando el aro se cierra del todo, llegan las manos.',
+  swat: 'El matamoscas cae donde ibas: cambia de dirección en el último momento.',
+  spray: 'La nube del insecticida se queda un rato: no entres enseguida.',
+  racket: 'La raqueta barre toda la franja roja: sal hacia un lado.',
+  lamp: 'La lámpara azul sigue encendida unos segundos: rodéala.',
+};
 
 /** Titular: un mosquito tiene en vela a toda la ciudad. */
 export class MosquitoScene extends BaseScene {
-  private x: number;
-  private y: number;
-  private goal: { x: number; y: number } | null = null;
-  private vx = 0;
-  private vy = 0;
-  private lives = 3;
-  private safe = 1;
-  private threats: Threat[] = [];
-  private next = 2.6;
-  private drop: Bite;
-  private bites = 0;
-  private near = 0;
-  private marks: { x: number; y: number; angle: number }[] = [];
-  private trail: { x: number; y: number }[] = [];
+  readonly sim: Night;
+  readonly world = new Room();
+  private readonly bug: Bug;
+  private readonly sleeper = new Sleeper();
+  private readonly sparks = new Sparks(this.world.scene, { max: 240 });
+  private readonly show: boolean;
+  private awake = 0;
+  private place = 0;
+  private banner = 2.2;
+  private turn = 0;
+  private lastTap = -1;
+  private trail: { x: number; z: number }[] = [];
 
-  constructor(api: SceneApi) {
+  constructor(api: SceneApi, show = false) {
     super(api);
-    this.x = api.view.width / 2;
-    this.y = api.view.height / 2;
-    this.drop = this.place();
-  }
-
-  private box() {
-    const { width, height, top, bottom } = this.api.view;
-    return { left: 26, right: width - 26, top: top + 20, bottom: height - bottom - 26 };
-  }
-
-  private unit() {
-    const { width, height } = this.api.view;
-    return clamp(Math.min(width, height) / 560, 0.72, 1.25);
-  }
-
-  private place(): Bite {
-    const { left, right, top, bottom } = this.box();
-    for (let i = 0; i < 12; i++) {
-      const [x, y] = [between(this.rng, left + 20, right - 20), between(this.rng, top + 20, bottom - 20)];
-      if (Math.hypot(x - this.x, y - this.y) > 140) return { x, y, left: 7 };
-    }
-    return { x: left + 40, y: top + 40, left: 7 };
+    this.show = show;
+    const { width, height } = api.view;
+    this.sim = new Night(api.seed, height > width, Object.fromEntries(['speed', 'lives', 'dash', 'nerve', 'straw'].map((id) => [id, api.upgrade(id)])));
+    this.bug = new Bug(api.skin);
+    this.world.scene.add(this.bug.group, this.sleeper.group);
   }
 
   protected pointer({ type, x, y, touch }: PointerInput) {
-    if (type === 'up' && touch) this.goal = null;
-    else if (type === 'cancel') this.goal = null;
-    // Con el dedo, el mosquito vuela un poco por encima para que se vea.
-    else if (type === 'down' || type === 'move') this.goal = { x, y: touch ? y - 58 : y };
+    if ((type === 'up' && touch) || type === 'cancel') {
+      this.sim.goal = null;
+      return;
+    }
+    if (type === 'down') {
+      if (!touch || this.time - this.lastTap < 0.32) this.sim.boost();
+      this.lastTap = this.time;
+    }
+    if (type !== 'down' && type !== 'move') return;
+    // Con el dedo, el mosquito vuela un poco por delante para que se vea.
+    const spot = this.world.floorAt(this.api.view, x, touch ? y - 64 : y, 1.1);
+    if (spot) this.sim.goal = { x: spot.x, z: spot.z };
   }
 
-  protected action(_: string, down: boolean) {
-    if (down) this.goal = null;
+  protected action(action: string, down: boolean) {
+    if (!down) return;
+    if (action === 'dash') this.sim.boost();
+    else this.sim.goal = null;
+  }
+
+  private autopilot() {
+    const { sim } = this;
+    sim.lives = 3;
+    let [gx, gz] = [sim.drop.x, sim.drop.z];
+    for (const threat of sim.threats) if (sim.away(threat) < REACH[threat.kind] + 0.8) {
+      gx = sim.x + (sim.x - threat.x) * 6 + 0.1;
+      gz = sim.z + (sim.z - threat.z) * 6;
+    }
+    sim.goal = { x: gx, z: gz };
   }
 
   protected step(dt: number) {
-    const u = this.unit();
-    const [mx, my] = [Number(this.api.isHeld('right')) - Number(this.api.isHeld('left')), Number(this.api.isHeld('down')) - Number(this.api.isHeld('up'))];
-    const top = 430 * u;
-    let [wx, wy] = [mx, my];
-    if (this.goal && !mx && !my) [wx, wy] = [(this.goal.x - this.x) / 46, (this.goal.y - this.y) / 46];
-    const m = Math.max(1, Math.hypot(wx, wy));
-    this.vx = damp(this.vx, (wx / m) * top, 9, dt);
-    this.vy = damp(this.vy, (wy / m) * top, 9, dt);
-    const box = this.box();
-    this.x = clamp(this.x + this.vx * dt, box.left, box.right);
-    this.y = clamp(this.y + this.vy * dt, box.top, box.bottom);
-    this.trail.push({ x: this.x, y: this.y });
-    if (this.trail.length > 34) this.trail.shift();
-    this.safe = Math.max(0, this.safe - dt);
-    this.near = Math.max(0, this.near - dt);
-    this.score += dt * 2;
-    this.drop.left -= dt;
-    if (Math.hypot(this.drop.x - this.x, this.drop.y - this.y) < 32 * u) {
-      this.bites += 1;
-      const gain = 10 + Math.ceil(Math.max(0, this.drop.left));
-      this.score += gain;
-      this.popups.add(this.drop.x, this.drop.y - 24, `+${gain}`, RED, 28);
-      this.particles.burst(this.drop.x, this.drop.y, { count: 10, color: RED, speed: 150, size: 6 });
-      this.api.play('coin', 0.9 + (this.bites % 6) * 0.07);
-      this.drop = this.place();
-    } else if (this.drop.left <= 0) this.drop = this.place();
-    this.next -= dt;
-    if (this.next <= 0) this.threaten();
-    for (const threat of this.threats) this.advance(threat, dt);
-    this.threats = this.threats.filter((threat) => threat.t > -0.55);
+    const { sim, api } = this;
+    if (this.show) this.autopilot();
+    sim.steer = { x: Number(api.isHeld('right')) - Number(api.isHeld('left')), z: Number(api.isHeld('down')) - Number(api.isHeld('up')) };
+    sim.step(dt);
+    this.score = sim.score;
+    for (const event of sim.events.splice(0)) this.react(event);
   }
 
-  private hard() {
-    return clamp(this.time / 80, 0, 1);
+  private react({ type, x, z, kind, value = 0 }: NightEvent) {
+    const { api, sparks, sim } = this;
+    const { view } = api;
+    const pop = (message: string, color: string, size: number) => {
+      const spot = this.world.project(view, x, 2, z);
+      this.popups.add(clamp(spot.x, 100, view.width - 100), spot.y, message, color, size);
+    };
+    if (type === 'bite') {
+      this.awake = 1;
+      pop(`+${value}`, value > 20 ? '#ffe04a' : '#ffffff', value > 20 ? 46 : 32);
+      sparks.burst(x, 1, z, { count: 16, color: value > 20 ? ['#ffe04a', '#fff'] : [RED, '#ff8a80'], speed: 5, size: 0.18, up: 5 });
+      api.play('coin', 0.9 + (sim.bitten % 8) * 0.06);
+    } else if (type === 'strike') {
+      this.awake = Math.max(this.awake, 0.8);
+      api.play(kind === 'spray' ? 'jump' : kind === 'lamp' ? 'boost' : 'hit', kind === 'clap' ? 1.5 : 0.8);
+      this.shake.add(kind === 'spray' || kind === 'lamp' ? 3 : 9);
+      if (kind === 'clap' || kind === 'swat') sparks.burst(x, 0.5, z, { count: 14, color: ['#ffffff', '#f4ead0'], speed: 6, size: 0.16, up: 3 });
+    } else if (type === 'near') {
+      pop(sim.combo > 1 ? `¡Por los pelos ×${sim.combo}! +${value}` : `¡Por los pelos! +${value}`, '#ffe9a0', 24 + Math.min(sim.combo, 5) * 2);
+      api.play('catch', 0.9 + sim.combo * 0.1);
+    } else if (type === 'hurt') {
+      this.shake.add(16);
+      api.play('hit', 0.6);
+      sparks.burst(x, 1.2, z, { count: 26, color: ['#ffffff', RED, '#ffe04a'], speed: 7, size: 0.2, up: 6 });
+    } else if (type === 'dash') {
+      api.play('boost', 1.7);
+      sparks.burst(x, 1.2, z, { count: 8, color: ['#dff0ff', '#ffffff'], speed: 3, size: 0.14, up: 1 });
+    } else if (type === 'night') {
+      this.banner = 2.8;
+      this.place = (sim.night - 1) % 4;
+      api.play('win');
+      sparks.burst(0, 2, 0, { count: 60, color: [RED, '#ffe04a', '#fff'], speed: 10, size: 0.22, up: 8 });
+      this.popups.add(view.width / 2, view.height * 0.6, `¡Noche en vela! +${value}`, '#ffe04a', 36);
+    } else if (type === 'over') this.finale(kind ?? 'clap');
   }
 
-  private threaten() {
-    const hard = this.hard();
-    const roll = this.rng();
-    const kind: Kind = this.time > 24 && roll < 0.2 ? 'spray' : this.time > 9 && roll < 0.55 ? 'swat' : 'clap';
-    const count = this.time > 35 && this.rng() < hard * 0.6 ? 2 : 1;
-    const { left, right, top, bottom } = this.box();
-    for (let i = 0; i < count; i++) {
-      // Apunta a donde irás, no a donde estás; el segundo va al azar.
-      const lead = i === 0 ? 0.25 + hard * 0.25 : 0;
-      const spot = i === 0 ? { x: this.x + this.vx * lead, y: this.y + this.vy * lead } : { x: between(this.rng, left, right), y: between(this.rng, top, bottom) };
-      this.threats.push({ kind, x: clamp(spot.x, left, right), y: clamp(spot.y, top, bottom), t: (kind === 'spray' ? 1.15 : 1.1) - hard * 0.45, angle: kind === 'swat' ? between(this.rng, -0.5, 0.5) : 0, done: false });
+  private finale(kind: string) {
+    const { counts, score, night, time } = this.sim;
+    this.end(HEADLINES[Math.floor(time) % 3]!, {
+      delay: 0.9, score, coins: counts.drops, counts: { ...counts, night }, detail: ADVICE[kind],
+      stats: [{ label: 'Picotazos', value: String(counts.bites) }, { label: 'Por los pelos', value: String(counts.near) }, { label: 'Noche', value: String(night) }],
+    });
+  }
+
+  override update(dt: number) {
+    super.update(dt);
+    this.sparks.update(dt);
+    this.awake = Math.max(0, this.awake - dt * 0.9);
+    this.banner = Math.max(0, this.banner - dt);
+    const { vx, vz, x, z } = this.sim;
+    if (Math.hypot(vx, vz) > 0.6) {
+      const goal = Math.atan2(vx, vz);
+      this.turn += Math.atan2(Math.sin(goal - this.turn), Math.cos(goal - this.turn)) * Math.min(1, dt * 11);
     }
-    this.next = Math.max(0.55, 1.65 - hard * 1.05) * between(this.rng, 0.75, 1.25);
-  }
-
-  private reach(kind: Kind) {
-    return (kind === 'clap' ? 62 : kind === 'swat' ? 70 : 88) * this.unit();
-  }
-
-  private advance(threat: Threat, dt: number) {
-    threat.t -= dt;
-    const d = Math.hypot(threat.x - this.x, threat.y - this.y);
-    const r = this.reach(threat.kind);
-    // El insecticida sigue en el aire un momento; los golpes, no.
-    const active = threat.kind === 'spray' ? threat.t <= 0 && threat.t > -0.35 : threat.t <= 0 && !threat.done;
-    if (active && d < r * 0.86 && this.safe <= 0) this.hurt(threat);
-    if (threat.t > 0 || threat.done) return;
-    threat.done = true;
-    this.shake.add(threat.kind === 'spray' ? 3 : 9);
-    this.api.play(threat.kind === 'spray' ? 'jump' : 'hit', threat.kind === 'clap' ? 1.5 : 0.8);
-    if (threat.kind !== 'spray') this.marks = [...this.marks.slice(-7), { x: threat.x, y: threat.y, angle: threat.angle }];
-    if (d >= r * 0.86 && d < r * 1.5 && !this.over) {
-      this.score += 5;
-      this.near = 0.7;
-      this.popups.add(this.x, this.y - 30, '¡Por los pelos! +5', INK, 21);
-    }
-  }
-
-  private hurt(threat: Threat) {
-    this.lives -= 1;
-    this.safe = 1.6;
-    this.api.play('hit', 0.6);
-    this.particles.burst(this.x, this.y, { count: 22, color: [INK, RED, GREY], speed: 260, size: 6 });
-    if (this.lives > 0) return;
-    this.score = Math.floor(this.score);
-    this.end('La ciudad duerme al fin', { score: this.score, detail: threat.kind === 'spray' ? 'La nube del insecticida se queda un rato: no entres enseguida.' : 'Mira la sombra: cuando se cierra del todo, golpea.', stats: [{ label: 'Picotazos', value: String(this.bites) }, { label: 'Segundos', value: String(Math.floor(this.time)) }] });
+    const last = this.trail.at(-1);
+    if (!last || Math.hypot(last.x - x, last.z - z) > 0.36) this.trail.push({ x, z });
+    if (this.trail.length > 16) this.trail.shift();
   }
 
   override hud() {
-    return [{ label: 'Puntos', value: String(Math.floor(this.score)) }, { label: 'Vidas', value: '●'.repeat(this.lives) || '–', hot: this.lives === 1 }];
+    const { lives, bitten, need, night } = this.sim;
+    return [...this.scoreHud(), { label: `Noche ${night}`, value: `${bitten}/${need}` }, { label: 'Vidas', value: '●'.repeat(lives) || '–', hot: lives === 1 }];
   }
 
-  protected draw(ctx: CanvasRenderingContext2D, { width, height, top }: View) {
-    ctx.fillStyle = PAPER;
-    ctx.fillRect(0, 0, width, height);
-    this.page(ctx, width, height, top);
-    const u = this.unit();
-    ctx.save();
-    this.shake.apply(ctx);
-    for (const mark of this.marks) at(ctx, mark.x, mark.y, () => {
-      ctx.globalAlpha = 0.1;
-      hand(ctx, INK, INK);
-      ctx.globalAlpha = 1;
-    }, mark.angle, u * 0.8);
-    // Dónde picar: un brazo con diana
-    const { drop } = this;
-    const pulse = Math.sin(this.time * 6) * 2;
-    ellipse(ctx, drop.x, drop.y, (24 + pulse) * u, (24 + pulse) * u, null, RED, 3.5);
-    ctx.beginPath();
-    ctx.arc(drop.x, drop.y, 31 * u, -Math.PI / 2, -Math.PI / 2 + (Math.max(0, drop.left) / 7) * TAU);
-    paint(ctx, null, INK, 3);
-    at(ctx, drop.x, drop.y, () => {
-      ctx.beginPath();
-      ctx.moveTo(0, -15);
-      ctx.quadraticCurveTo(16, 6, 0, 13);
-      ctx.quadraticCurveTo(-16, 6, 0, -15);
-      paint(ctx, RED, INK, 3);
-      ellipse(ctx, -4, 4, 2, 4, PAPER);
-    }, 0, u);
-    for (const threat of this.threats) if (threat.t > 0) this.warn(ctx, threat, u);
-    this.trail.forEach((p, i) => {
-      if (i % 4 === 0) circle(ctx, p.x, p.y, 1.8, `rgba(31,28,23,${i / 50})`);
-    });
-    if (this.safe <= 0 || Math.sin(this.time * 32) > -0.2) at(ctx, this.x, this.y, () => bug(ctx, this.time), clamp(this.vx / 1500, -0.35, 0.35), u * (this.vx < -20 ? -1 : 1), u);
-    for (const threat of this.threats) if (threat.t <= 0) this.strike(ctx, threat, u);
-    this.particles.render(ctx);
-    this.popups.render(ctx);
-    ctx.restore();
-    // Punto de imprenta en las esquinas
-    for (let y = 0; y < 9; y++) for (let x = 0; x < 16 - y * 1.6; x++) {
-      circle(ctx, x * 13, height - y * 13, Math.max(0, 5 - (x + y * 1.6) * 0.32), 'rgba(31,28,23,.2)');
-      circle(ctx, width - x * 13, height - y * 13, Math.max(0, 5 - (x + y * 1.6) * 0.32), 'rgba(31,28,23,.2)');
-    }
-  }
-
-  /** La página del periódico: cabecera, columnas falsas y un grabado del durmiente. */
-  private page(ctx: CanvasRenderingContext2D, width: number, height: number, top: number) {
-    const pale = '#d3c8ab';
-    line(ctx, [[24, top + 6], [width - 24, top + 6]], GREY, 2);
-    line(ctx, [[24, top + 11], [width - 24, top + 11]], GREY, 5);
-    text(ctx, 'EL ZUMBIDO', width / 2, top + 48, Math.min(56, width / 9.5), '#c6ba9b');
-    line(ctx, [[24, top + 84], [width - 24, top + 84]], GREY, 2);
-    const cols = width > 700 ? 5 : 3;
-    const w = (width - 48) / cols;
-    for (let c = 0; c < cols; c++) {
-      if (c > 0) line(ctx, [[24 + c * w, top + 96], [24 + c * w, height - 24]], '#d9ceb2', 2);
-      for (let y = top + 104, n = 0; y < height - 30; y += 13, n++) {
-        const picture = c > 0 && c < cols - 1 && y > top + 130 && y < top + 300;
-        if (picture || (n + c * 5) % 13 === 12) continue;
-        const last = (n + c * 5) % 13 === 11;
-        ctx.fillStyle = (n + c * 5) % 13 === 0 ? GREY : pale;
-        ctx.fillRect(24 + c * w + 10, y, (w - 20) * (last ? 0.55 : 1), (n + c * 5) % 13 === 0 ? 7 : 4);
+  /** La colcha, la mesa, el mantel o el saco: cada noche en un sitio. */
+  private room(time: number) {
+    const { bits } = this.world;
+    const { w, d } = this.sim;
+    const { tiles, ground } = PLACES[this.place]!;
+    bits.ground.put(0, 0, 0, { color: ground });
+    const [nx, nz] = [Math.ceil((w + 0.7) / 1.8), Math.ceil((d + 0.6) / 1.8)];
+    for (let i = -nx; i <= nx; i++) for (let k = -nz; k <= nz; k++) bits.tile.put(i * 1.84, Math.sin(time * 1.6 + k * 0.4) * 0.03, k * 1.84, { color: tiles[(((i + k * (this.place === 1 ? 1 : 2)) % 4) + 4) % 4]! });
+    const [ex, ez] = [nx * 1.84 + 1, nz * 1.84 + 1];
+    if (this.place === 0) {
+      bits.pillow.put(0, 0.2, -ez - 0.9, { color: '#f4f0ff', sx: 0.95 });
+      bits.table.put(-ex - 1.6, -0.9, -ez + 0.6);
+      bits.table.put(ex + 1.6, -0.9, -ez + 0.6);
+      for (const k of [0, 1]) bits.slipper.put(ex + 1.5 + k * 1.1, -1.5, 2 + k * 0.4, { ry: 0.4, color: '#ff8ab0' });
+    } else if (this.place === 1) {
+      for (const [x, z] of [[-ex + 1.2, -ez + 1.4], [ex - 1.2, ez - 1.6]] as const) bits.plate.put(x, 0.05, z);
+      for (const [x, z, color] of [[ex - 1.4, -ez + 1.3, '#4a9ae0'], [-ex + 1.1, ez - 1.4, '#ffc82e']] as const) bits.mug.put(x, 0.05, z, { color, s: 0.9 });
+    } else if (this.place === 2) {
+      bits.basket.put(ex + 0.2, 0, -ez + 0.4, { ry: -0.4 });
+      for (let i = 0; i < 34; i++) {
+        const [a, r] = [i * 2.4, 1.15 + ((i * 7) % 11) / 16];
+        bits.flower.put(Math.cos(a) * ex * r * 1.15, -1.5, Math.sin(a) * ez * r * 1.25, { color: ['#ffffff', '#ff9ac0', '#c8a0ff'][i % 3]!, s: 1.2, rz: Math.sin(time * 2 + i) * 0.1 });
       }
-    }
-    at(ctx, width / 2, top + 220, () => {
-      ctx.beginPath();
-      ctx.rect(-115, -78, 230, 156);
-      paint(ctx, '#dfd4b8', GREY, 3);
-      for (let i = -7; i < 14; i++) line(ctx, [[-112, i * 12 - 10], [112, i * 12 - 30]].filter(([, y]) => y! > -76 && y! < 76) as [number, number][], '#d3c8ab', 2);
-      // Durmiente con gorro
-      ctx.beginPath();
-      ctx.roundRect(-90, 14, 180, 46, 18);
-      paint(ctx, '#cbbfa1', GREY, 3);
-      circle(ctx, -48, 0, 25, '#e3d9be');
-      ellipse(ctx, -48, 0, 25, 25, null, GREY, 3);
-      poly(ctx, [[-72, -10], [-28, -18], [4, -48], [-46, -40]], '#cbbfa1', GREY, 3);
-      for (const x of [-55, -39]) line(ctx, [[x - 5, 0], [x + 5, 0]], GREY, 3);
-      const snore = Math.sin(this.time * 1.6) * 3;
-      text(ctx, 'z', 22, -26 + snore, 22, GREY);
-      text(ctx, 'z', 42, -44 - snore, 30, GREY);
-    });
-  }
-
-  private warn(ctx: CanvasRenderingContext2D, { kind, x, y, t, angle }: Threat, u: number) {
-    const r = this.reach(kind);
-    const k = clamp(1 - t, 0, 1);
-    circle(ctx, x, y, r, `rgba(31,28,23,${0.1 + k * 0.2})`);
-    ctx.setLineDash([9, 7]);
-    ellipse(ctx, x, y, r, r, null, INK, 3);
-    ctx.setLineDash([]);
-    ellipse(ctx, x, y, r * (1 + t * 0.9), r * (1 + t * 0.9), null, RED, 4);
-    const lift = Math.max(0, t) * 210 * u;
-    ctx.globalAlpha = 0.92;
-    if (kind === 'clap') for (const s of [-1, 1]) at(ctx, x + s * (58 * u + lift), y, () => hand(ctx, PAPER, INK), s * 1.2, -s * u * 0.8, u * 0.8);
-    else if (kind === 'swat') at(ctx, x + 50 * u, y + 46 * u + lift * 0.3, () => swatter(ctx), angle + 0.5 + t * 0.9, u);
-    else at(ctx, x + 100 * u, y + 34 * u, () => can(ctx), Math.sin(this.time * 40) * 0.08, u);
-    ctx.globalAlpha = 1;
-  }
-
-  private strike(ctx: CanvasRenderingContext2D, { kind, x, y, t, angle }: Threat, u: number) {
-    const fade = clamp(1 + t / 0.55, 0, 1);
-    ctx.globalAlpha = fade;
-    if (kind === 'spray') {
-      for (let i = 0; i < 9; i++) circle(ctx, x + Math.cos(i * 2.4) * 58 * u * (i % 3 === 0 ? 0.3 : 1), y + Math.sin(i * 2.4) * 52 * u, (26 + (i % 3) * 9) * u * (1.2 - fade * 0.3), i % 2 ? 'rgba(120,112,92,.62)' : 'rgba(150,142,120,.62)');
-      at(ctx, x + 100 * u, y + 34 * u, () => can(ctx), 0, u);
     } else {
-      if (kind === 'clap') for (const s of [-1, 1]) at(ctx, x + s * 12 * u, y, () => hand(ctx, PAPER, INK), s * 0.12, -s * u * 0.8, u * 0.8);
-      else at(ctx, x, y, () => swatter(ctx), angle, u);
-      // Rayos de golpe de grabado antiguo
-      for (let i = 0; i < 12; i++) {
-        const a = (i / 12) * TAU;
-        line(ctx, [[x + Math.cos(a) * 84 * u, y + Math.sin(a) * 84 * u], [x + Math.cos(a) * (102 + (1 - fade) * 40) * u, y + Math.sin(a) * (102 + (1 - fade) * 40) * u]], INK, 4);
-      }
+      bits.tent.put(-ex - 2.6, -1.6, -ez - 1, { ry: 0.5 });
+      bits.fire.put(ex + 2, -1.5, -ez + 1);
+      for (let i = 0; i < 3; i++) bits.flame.put(ex + 2 + (i - 1) * 0.3, -1.3, -ez + 1, { sy: 1 + Math.sin(time * 13 + i * 2) * 0.3, s: 1 - i * 0.2, color: ['#ffb02e', '#ff6a2e', '#ffe98a'][i]! });
     }
-    ctx.globalAlpha = 1;
+    if (this.place > 1) for (let i = 0; i < 14; i++) bits.tree.put(-19 + i * 3 + (i % 2), -1.6, -ez - 6 - (i % 3) * 1.8, { color: this.place === 2 ? '#5ab04a' : '#2f6a5a', s: 0.9 + (i % 4) * 0.12 });
+    this.sleeper.group.position.set(0, 0.1, -ez - 0.7);
+    this.sleeper.group.rotation.x = -0.35;
+    this.sleeper.set(this.place, this.awake, time);
   }
-}
 
-function bug(ctx: CanvasRenderingContext2D, time: number) {
-  const f = Math.sin(time * 70) * 0.35;
-  for (const s of [-1, 1]) at(ctx, -3, -7, () => ellipse(ctx, -9, -12, 8, 19, 'rgba(255,255,255,.75)', INK, 2), s * 0.5 + f * s - 0.25);
-  for (const [x, a] of [[-6, -9], [0, -2], [6, 6]] as const) line(ctx, [[x, 3], [x + a, 13], [x + a - 3, 23]], INK, 2);
-  at(ctx, -14, 4, () => {
-    ellipse(ctx, 0, 0, 15, 6, INK);
-    for (const x of [-7, -1, 5]) line(ctx, [[x, -4], [x, 4]], PAPER, 2);
-  }, -0.35);
-  circle(ctx, 1, -2, 9, INK);
-  circle(ctx, 12, -5, 7.5, INK);
-  circle(ctx, 14, -7, 4, '#fff');
-  circle(ctx, 15, -7, 1.9, RED);
-  line(ctx, [[18, -2], [33, 6]], INK, 2.6);
-  line(ctx, [[13, -11], [20, -20]], INK, 1.8);
-}
-
-function hand(ctx: CanvasRenderingContext2D, fill: string, stroke: string) {
-  ctx.beginPath();
-  ctx.moveTo(-24, 46);
-  ctx.lineTo(-30, 4);
-  for (const [x, y] of [[-24, -44], [-8, -58], [8, -54], [22, -38]] as const) {
-    ctx.lineTo(x - 6, y);
-    ctx.arc(x, y, 7, Math.PI, 0);
-    ctx.lineTo(x + 7, 0);
+  private target(time: number) {
+    const { bits } = this.world;
+    const { drop, need, rest } = this.sim;
+    const grow = clamp((DROP_TIME - drop.left) * 5, 0, 1);
+    const { skin } = PLACES[this.place]!;
+    bits[(['foot', 'arm', 'belly'] as const)[drop.limb]!].put(drop.x, -0.1 + (grow - 1) * 0.6, drop.z, { color: skin, s: grow * 1.05, ry: Math.sin(time * 3) * 0.12 });
+    const y = 1.5 + Math.sin(time * 5) * 0.12;
+    bits.drop.put(drop.x, y, drop.z, { color: drop.gold ? '#ffd23f' : RED, s: grow * 1.05, ry: time * 2 });
+    bits.shine.put(drop.x - 0.14, y + 0.08, drop.z + 0.33, { color: '#ffffff', s: grow });
+    const left = Math.ceil((drop.left / DROP_TIME) * 24);
+    for (let i = 0; i < left && need > 0 && rest < 2; i++) bits.tick.put(drop.x + Math.sin(i * 0.2618) * 1.25, 0.2, drop.z - Math.cos(i * 0.2618) * 1.25, { ry: -i * 0.2618, color: left < 7 ? RED : '#ffffff' });
   }
-  ctx.lineTo(44, -8);
-  ctx.quadraticCurveTo(54, 2, 28, 32);
-  ctx.lineTo(24, 46);
-  ctx.closePath();
-  paint(ctx, fill, stroke, 4.5);
-  if (fill === stroke) return;
-  // Sombreado a rayas, como un grabado
-  for (let i = 0; i < 4; i++) line(ctx, [[-22 + i * 5, 34 - i * 2], [-10 + i * 6, 16]], INK, 2);
-  ctx.beginPath();
-  ctx.rect(-28, 46, 56, 34);
-  paint(ctx, INK);
-}
 
-function swatter(ctx: CanvasRenderingContext2D) {
-  line(ctx, [[0, 40], [0, 170]], INK, 9);
-  line(ctx, [[0, 44], [0, 166]], PAPER, 3);
-  ctx.beginPath();
-  ctx.roundRect(-46, -50, 92, 94, 16);
-  paint(ctx, 'rgba(236,226,201,.75)', INK, 7);
-  for (let i = -2; i <= 2; i++) {
-    line(ctx, [[i * 16, -44], [i * 16, 38]], INK, 2.5);
-    line(ctx, [[-40, i * 16 - 3], [40, i * 16 - 3]], INK, 2.5);
+  private danger(threat: Threat, time: number) {
+    const { bits } = this.world;
+    const { sim } = this;
+    const { kind, x, z, t, full, angle, flip } = threat;
+    const reach = REACH[kind];
+    const lift = clamp(t / full, 0, 1);
+    if (kind === 'racket') {
+      const long = (flip ? sim.d : sim.w) * 2 + 3;
+      if (t > -0.2) {
+        bits.band.put(flip ? x : 0, 0.17, flip ? 0 : z, { sx: flip ? reach * 2 : long, sz: flip ? long : reach * 2, color: RED });
+        for (const side of [-1, 1]) for (let i = 0; i < 14; i++) {
+          const along = (i / 13 - 0.5) * long;
+          const off = side * reach * (1 + lift * 0.8);
+          bits.dash.put(flip ? x + off : along, 0.22, flip ? along : z + off, { ry: flip ? Math.PI / 2 : 0, color: '#ffffff' });
+        }
+      }
+      const at = t > 0 ? -threat.dir * ((flip ? sim.d : sim.w) + 1.6 + lift) : sim.sweep(threat);
+      const [rx, rz] = flip ? [x, at] : [at, z];
+      bits.racket.put(rx, 1.1, rz, { ry: (flip ? (threat.dir > 0 ? Math.PI : 0) : threat.dir > 0 ? -Math.PI / 2 : Math.PI / 2) + Math.sin(time * 40) * 0.04, color: '#5ad0ff', s: 1.05 });
+      for (let i = 0; i < 4; i++) bits.spark.put(rx + Math.sin(time * 30 + i * 2) * 0.7, 1.2, rz + Math.cos(time * 27 + i * 3) * 0.7, { ry: time * 20 + i, color: '#e8ffff', s: 0.7 });
+      return;
+    }
+    if (t > 0) {
+      bits.disc.put(x, 0.17, z, { s: reach, color: '#401018' });
+      bits.wide.put(x, 0.21, z, { s: reach, color: '#ffffff' });
+      bits.ring.put(x, 0.24, z, { s: reach * (1 + lift * 1.1), color: RED });
+    }
+    const gone = t < 0 ? clamp(-t * 2.4, 0, 1) : 0;
+    if (kind === 'clap') for (const k of [-1, 1]) {
+      const off = 0.35 + lift * 3.4 + gone * 2.2;
+      bits.hands.put(x + k * off, 1.15 + lift * 1.3 + gone * 2.5, z + 0.5, { rz: k * (1.35 - lift * 0.6), s: 1.1 });
+    }
+    else if (kind === 'swat') bits.swat.put(x + Math.sin(angle) * lift, 0.4 + lift * 4.6 + gone * 4, z + lift * 1.6, { rx: lift * 1.1 + gone * 0.8, ry: angle, color: RED, s: 1.05 });
+    else if (kind === 'spray') {
+      bits.can.put(x + 2.7, 2 + Math.sin(time * 40) * 0.05 * (1 - lift), z - 0.4, { ry: -Math.PI / 2, rz: 0.5 - lift * 0.3, s: 1.05 });
+      if (t <= 0) for (let i = 0; i < 14; i++) {
+        const fade = clamp((1.65 + t) * 2, 0, 1);
+        const r = reach * 0.78 * Math.sqrt((i % 7) / 7) * clamp(-t * 7, 0.2, 1);
+        bits.puff.put(x + Math.cos(i * 2.4 + time * 0.3) * r, 0.8 + (i % 3) * 0.4, z + Math.sin(i * 2.4 + time * 0.3) * r, { s: (1.2 + (i % 3) * 0.3) * fade, color: i % 2 ? '#c8f0a0' : '#e0ffc8' });
+      }
+    } else {
+      bits.lamp.put(x, 0.1, z, { s: t < -2.6 ? 0.6 : 1 - lift * 0.15 });
+      if (t > 0 || t < -2.6) return;
+      bits.disc.put(x, 0.17, z, { s: reach, color: '#5ad0ff' });
+      bits.ring.put(x, 0.24, z, { s: reach, color: '#a8ecff' });
+      for (let i = 0; i < 7; i++) bits.spark.put(x + Math.cos(i * 0.9 + time * 5) * reach * 0.6, 0.7 + (i % 3) * 0.3, z + Math.sin(i * 0.9 + time * 5) * reach * 0.6, { ry: time * 17 + i * 2, rx: i, color: '#e8ffff', s: 1.1 });
+    }
   }
-}
 
-function can(ctx: CanvasRenderingContext2D) {
-  ctx.beginPath();
-  ctx.roundRect(-18, -20, 40, 82, 6);
-  paint(ctx, PAPER, INK, 5);
-  ctx.fillStyle = RED;
-  ctx.fillRect(-15, 2, 34, 30);
-  line(ctx, [[-6, 10], [12, 24]], PAPER, 4);
-  line(ctx, [[12, 10], [-6, 24]], PAPER, 4);
-  ctx.beginPath();
-  ctx.rect(-10, -36, 24, 16);
-  paint(ctx, INK);
-  line(ctx, [[-14, -30], [-28, -32]], INK, 6);
+  protected draw(ctx: CanvasRenderingContext2D, view: View) {
+    const { world, sim, time } = this;
+    world.blend(MOODS[this.place]!, MOODS[this.place]!, 0);
+    const { group } = this.bug;
+    const fly = 1.35 + Math.sin(time * 7) * 0.1;
+    group.position.set(sim.x, sim.over ? 0.35 : fly, sim.z);
+    group.rotation.set(sim.over ? Math.PI : 0.12, this.turn, clamp(-sim.vx * 0.05, -0.4, 0.4));
+    group.scale.setScalar(sim.over ? 0.95 : 1.12);
+    group.visible = sim.over || this.show || sim.safe <= 0 || Math.floor(time * 14) % 2 === 0;
+    this.bug.buzz(sim.over ? 0 : time);
+    world.begin();
+    this.room(time);
+    this.target(time);
+    for (const threat of sim.threats) this.danger(threat, time);
+    this.trail.forEach((spot, i) => world.bits.star.put(spot.x, fly, spot.z, { s: 0.3 + i * 0.05, color: '#ffffff' }));
+    if (this.place === 3) for (let i = 0; i < 24; i++) world.bits.star.put(-14 + ((i * 47) % 29), 1.5 + ((i * 13) % 5) * 0.6 + Math.sin(time + i) * 0.4, -9 + ((i * 31) % 17), { s: 0.5 + Math.sin(time * 3 + i) * 0.4, color: '#e8ff8a' });
+    world.flush();
+    this.sparks.render();
+    const jolt = this.shake.offset();
+    const [jx, jz] = [jolt.x * 0.018 + sim.x * 0.12, jolt.y * 0.018 + sim.z * 0.08];
+    world.light(0, 0, 0);
+    const tall = view.height > view.width;
+    if (this.show) {
+      if (tall) world.aim(view, 44, [sim.x * 0.6, 6.4, sim.z + 7.6], [sim.x * 0.6, 0.6, sim.z - 1.4]);
+      else world.aim(view, 40, [sim.x * 0.7 - 1.6, 4.6, sim.z + 7.4], [sim.x * 0.7 - 1.9, 0.9, sim.z - 0.6]);
+      return;
+    }
+    if (tall) world.aim(view, 48, [jx, 17.8, 10.6 + jz], [jx, 0, -0.9 + jz]);
+    else world.aim(view, 40, [jx, 13.4, 11.4 + jz], [jx, 0, -1.75 + jz]);
+    this.dial(ctx, view);
+    if (this.banner > 0) this.headline(ctx, view, tall);
+    this.popups.render(ctx);
+  }
+
+  /** El acelerón, abajo en el centro. */
+  private dial(ctx: CanvasRenderingContext2D, { width, height }: View) {
+    const full = this.sim.charge >= 1;
+    roundRect(ctx, width / 2 - 78, height - 36, 156, 22, 11, '#1f1c17');
+    roundRect(ctx, width / 2 - 75, height - 33, Math.max(16, 150 * this.sim.charge), 16, 8, full ? '#ffe04a' : '#8a8090');
+    text(ctx, full ? (this.api.view.height > this.api.view.width ? 'Doble toque: acelerón' : 'Espacio: acelerón') : 'Recargando', width / 2, height - 24.5, 11, full ? '#1f1c17' : '#ffffff');
+  }
+
+  /** Cada noche sale en portada. */
+  private headline(ctx: CanvasRenderingContext2D, { width, height }: View, tall: boolean) {
+    const { night } = this.sim;
+    const k = clamp(this.banner * 3, 0, 1);
+    const w = Math.min(460, width - 40);
+    ctx.save();
+    ctx.translate(width / 2, height * (tall ? 0.34 : 0.38));
+    ctx.rotate(-0.03 + (1 - k) * 0.3);
+    ctx.scale(k, k);
+    roundRect(ctx, -w / 2 + 6, -64, w, 140, 3, 'rgba(31,28,23,.5)');
+    roundRect(ctx, -w / 2, -70, w, 140, 3, '#ece2c9');
+    ctx.fillStyle = '#1f1c17';
+    ctx.fillRect(-w / 2 + 16, -28, w - 32, 3);
+    ctx.fillRect(-w / 2 + 16, 38, w - 32, 2);
+    text(ctx, 'EL ZUMBIDO', 0, -47, 26, '#1f1c17');
+    text(ctx, `NOCHE ${night}: ${PLACES[this.place]!.name.toUpperCase()}`, 0, 6, Math.min(27, w / 15), '#b3261e');
+    text(ctx, night === 1 ? 'Vuela hasta la gota y apártate del aro rojo' : ['Nadie pega ojo', 'Llega el insecticida', 'Cuidado con la raqueta', 'Encienden la lámpara azul'][Math.min(night - 1, 3)]!, 0, 53, Math.min(14, w / 27), '#1f1c17');
+    ctx.restore();
+  }
 }

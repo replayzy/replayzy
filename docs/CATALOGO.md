@@ -47,10 +47,10 @@ Cada juego tiene una mecánica, una época gráfica y una letra que no repite ni
 | Tren de la Tarde | El tren que crece | Cartel de ferrocarril |
 | Rompehielos | Pala, bola, bloques y jefes | Ártico en 3D |
 | Cruza, Pato | Cruzar calles, vías y ríos | Bloques en 3D y señales de tráfico |
-| Lluvia de Croquetas | Atrapar lo que cae | Tebeo |
+| Lluvia de Croquetas | Atrapar, apilar y servir | Calle de barrio en 3D |
 | La Gran Pesca | Bajar esquivando, subir pescando | Mar y fosas en 3D |
 | ¡Buuu! | Laberinto | Cine de terror mudo |
 | Fábrica de Chicles | Disparar y juntar colores | Máquina de bolas |
-| Huerto Asediado | Defender disparando | Sobres de semillas |
+| Huerto Asediado | Defensa por oleadas con cartas | Granja en 3D |
 | Noche de Calabazas | Sobrevivir combinando armas | Pueblo de Halloween en 3D |
-| Mosquito | Esquivar manotazos | Periódico antiguo |
+| Mosquito | Picar y esquivar | Cama, cocina y pícnic en 3D |
