@@ -1,9 +1,10 @@
-/** `zone`: ancho del punto dulce. `rivals`: velocidad media de cada rival. */
-export const LEVELS = [
-  { id: '1', name: 'Copa Lechuga', length: 900, zone: 0.26, rivals: [34, 38, 42] },
-  { id: '2', name: 'Copa Fresa', length: 1050, zone: 0.23, rivals: [38, 44, 49] },
-  { id: '3', name: 'Copa Guisante', length: 1200, zone: 0.2, rivals: [42, 48, 54] },
-  { id: '4', name: 'Copa Tomate', length: 1350, zone: 0.18, rivals: [46, 53, 59] },
-  { id: '5', name: 'Copa Alcachofa', length: 1500, zone: 0.16, rivals: [50, 57, 64] },
-  { id: '6', name: 'Copa Calabaza', length: 1650, zone: 0.14, rivals: [54, 61, 68] },
-] as const;
+import type { Cup } from './race';
+
+const NAMES = [
+  ['Copa Lechuga', 'Copa Fresa', 'Copa Guisante', 'Copa Tomate'], ['Copa Alcachofa', 'Copa Calabaza', 'La rotonda del pozo', 'Recta de las fresas'], ['Playa de la regadera', 'El castillo de arena', 'Marea baja', 'Palmeras y sal'],
+  ['Hojas secas', 'El espantapájaros', 'Castañas al suelo', 'Vuelta a la calabaza'], ['Primera helada', 'El muñeco de nieve', 'Lago congelado', 'Ventisca lenta'], ['Farolillos', 'Luciérnagas', 'La luna llena', 'Gran Premio Caracol'],
+];
+export const GARDENS = ['Huerto', 'Fresal', 'Playa', 'Otoño', 'Nevada', 'Noche'] as const;
+
+/** Las carreras se alargan, el punto dulce se estrecha y los rivales aprietan. */
+export const LEVELS: readonly Cup[] = NAMES.flat().map((name, i) => ({ id: String(i + 1), name, length: 494 + i * 17, zone: 0.27 - i * 0.0052, pace: 14 + i * 0.105, turns: 0.012 + Math.min(i, 18) * 0.0009, seed: i === 22 ? 41 : i + 3 }));

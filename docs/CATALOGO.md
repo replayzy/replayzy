@@ -21,14 +21,14 @@ Cada juego tiene una mecánica, una época gráfica y una letra que no repite ni
 | Museo de Noche | Sigilo por turnos con vigilantes y láseres | Museo 3D a oscuras |
 | Mudanza | Sokoban con sofás, hielo y puertas | Casas de muñecas 3D |
 | Tesela | Nonogramas, también de colores | Villa romana 3D |
-| Patio de Vecinos | Apagar todas las luces | Fachada de noche |
+| Patio de Vecinos | Apagar luces con vecinos especiales | Patio nocturno 3D |
 | Constelario | Dibujar de un trazo, 40 láminas | Cielo nocturno de cristal en 3D |
 | Alquimia | Ordenar líquidos en 40 recetas | Botica en 3D |
 | Azulejo | Encajar bloques por encargos | Fachadas de Lisboa en 3D |
 | Panal | Deducción con pistas de fila y polen | Colmena 3D en flor |
 | Canoa Brava | Esquivar, puertas y cascadas | Río en 3D, cuatro tramos |
 | Bajada Blanca | Esquí con piruetas y alud | Montaña en 3D y cartel alpino |
-| Gran Premio Caracol | Ritmo de zancada | Huerto de feria |
+| Gran Premio Caracol | Karts de caracoles con estirón y ayudas | Huerto gigante 3D |
 | Carrito Loco | Tres pasillos, saltos y lista | Supermercado en 3D |
 | Autopista 84 | Carrera contrarreloj con cruces de camino | Carretera de los 80 en 3D |
 | Castillo de Arena | Defensa de torres | Playa de juguete en 3D |

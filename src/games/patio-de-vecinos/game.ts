@@ -6,13 +6,14 @@ export default defineGame({
   title: 'Patio de Vecinos',
   tagline: 'Apaga todas las luces. Los vecinos no ayudan.',
   description:
-    'Es tardísimo y el patio sigue encendido. Cada vez que llamas a una ventana cambian su luz y las de al lado, así que habrá que pensar bien a quién se molesta.',
+    'Es tardísimo y el patio sigue encendido. Acompaña al búho sereno de ventana en ventana hasta que todos se duerman: cada llamada cambia también a los de al lado. Con cotillas, tuberías ruidosas, gatos de tejado, tendederos y treinta y seis portales en seis bloques en 3D.',
   category: 'puzzles',
-  tags: ['luces', 'lógica', 'niveles', 'vecinos', 'noche'],
+  tags: ['luces', 'lógica', 'niveles', 'vecinos', '3d'],
   publishedAt: '2026-12-26',
-  popularity: 66,
+  popularity: 86,
   accent: '#ffd76a',
   world: { paper: '#1e2348', ink: '#f6efe0', primary: '#ffd76a', onPrimary: '#141733' },
+  flagship: true,
   status: 'published',
   fullscreen: true,
   mobile: { supported: true, orientation: 'any' },
@@ -27,7 +28,7 @@ export default defineGame({
   },
   score: { label: 'Estrellas', order: 'desc', format: 'points' },
   awards: {
-    stars: [[6, 'Buenas noches'], [22, 'Presidente de escalera'], [36, 'Silencio total']],
+    stars: [[6, 'Buenas noches'], [60, 'Presidente de escalera'], [108, 'Silencio total']],
     party: 'Junta ganada', daily: 'Ronda del portero',
   },
 });

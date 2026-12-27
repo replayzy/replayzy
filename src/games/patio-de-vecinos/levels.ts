@@ -1,5 +1,43 @@
-const HOUSES = ['Portal 1', 'Portal 2', 'La esquina', 'Ático', 'La corrala', 'Patio interior', 'Escalera B', 'Los altos', 'Torre norte', 'Torre sur', 'El bloque', 'La manzana'] as const;
-const PLANS = [[3, 2, 1], [3, 3, 2], [3, 3, 3], [4, 3, 3], [4, 3, 4], [4, 4, 4], [4, 4, 5], [5, 4, 5], [5, 4, 6], [5, 5, 6], [5, 5, 7], [6, 5, 8]] as const;
+import type { Plan } from './patio';
 
-/** `par`: timbres que se pulsaron para desordenar la fachada; deshacerlo cuesta como mucho lo mismo. */
-export const LEVELS = PLANS.map(([cols, rows, par], i) => ({ id: String(i + 1), name: HOUSES[i]!, cols, rows, par, seed: 11 + i * 31 }));
+export const BLOCKS = ['La corrala', 'Azoteas', 'Los tendederos', 'La torre', 'La nevada', 'La verbena'] as const;
+
+/** Seis bloques de seis portales. Todos tienen solución: lo comprueba patio.test.ts. */
+export const LEVELS: readonly Plan[] = [
+  { id: '1', name: 'Portal 1', map: ['nnn', 'nnn', 'nnn'], lit: ['010', '111', '010'], par: 1 },
+  { id: '2', name: 'Portal 2', map: ['nnn', 'nnn', 'nnn'], lit: ['011', '100', '011'], par: 2 },
+  { id: '3', name: 'La esquina', map: ['nnnn', 'nnnn', 'nnnn'], lit: ['1110', '1110', '0001'], par: 3 },
+  { id: '4', name: 'Ático', map: ['nn.n', 'nnnn', 'nnnn'], lit: ['1101', '1001', '0110'], par: 3 },
+  { id: '5', name: 'La corrala', map: ['nnnn', 'nnnn', 'nnnn', 'nnnn'], lit: ['1110', '0100', '0111', '1010'], par: 4 },
+  { id: '6', name: 'Patio interior', map: ['nnnn', 'nnnn', 'nnnn', '.nn.'], lit: ['0111', '1110', '0110', '0010'], par: 4 },
+  { id: '7', name: 'Escalera B', map: ['n.nn', 'nnnn', 'nnnn', '.nnn'], lit: ['1000', '0011', '1110', '0111'], par: 5 },
+  { id: '8', name: 'Los altos', map: ['nnnnn', 'nnnnn', 'nnnnn', 'nnnnn'], lit: ['00101', '11010', '01010', '11101'], par: 5 },
+  { id: '9', name: 'Torre norte', map: ['.nnn', '.nnn', 'nnnn', 'nnnn', 'nnnn'], lit: ['0000', '0111', '1010', '1110', '1110'], par: 6 },
+  { id: '10', name: 'Torre sur', map: ['nn.nn', 'nnnnn', 'nnn.n', '.nnnn'], lit: ['00011', '11011', '10100', '01101'], par: 6 },
+  { id: '11', name: 'El bloque', map: ['n.nn.', 'nnnnn', 'nnn.n', 'nnnnn', 'n.nnn'], lit: ['00010', '01011', '11100', '10101', '10011'], par: 6 },
+  { id: '12', name: 'La manzana', map: ['nnnnn', 'nnnnn', 'nnnnn', 'nnnnn', '.nn.n'], lit: ['10001', '10110', '01111', '10111', '00001'], par: 7 },
+  { id: '13', name: 'La cotilla del tercero', map: ['nnnn', 'rnnn', 'nnnn'], lit: ['1110', '0011', '1100'], par: 3 },
+  { id: '14', name: 'Radio patio', map: ['nnnn', 'nnnn', 'nnrn', 'nnnr'], lit: ['0011', '0100', '1100', '1111'], par: 4 },
+  { id: '15', name: 'Tendederos', map: ['nnnn', '1nnn', 'nn1n'], lit: ['0100', '1110', '1101'], par: 3 },
+  { id: '16', name: 'Sábanas al sol', map: ['nnr1', 'nnnn', 'n1nn', 'nnnn'], lit: ['1001', '1011', '1110', '0100'], par: 4 },
+  { id: '17', name: 'Ropa cruzada', map: ['2nnnn', 'nnnnn', 'nnnnn', '1n21n'], lit: ['01010', '10110', '00111', '11100'], par: 5 },
+  { id: '18', name: 'La gran colada', map: ['nnnn1', '2nnnn', 'nnnnn', '.1n2n', 'nnr.n'], lit: ['01001', '11001', '11001', '01000', '10101'], par: 6 },
+  { id: '19', name: 'Tuberías', map: ['nnnn', 'cnnn', 'nnnn', 'nnnn'], lit: ['1010', '1011', '0100', '1100'], par: 3 },
+  { id: '20', name: 'El de la batería', map: ['nnnn', 'rnnn', 'ncnn', 'nnnn'], lit: ['0101', '1000', '0111', '0011'], par: 4 },
+  { id: '21', name: 'Fontanería', map: ['nnnnc', 'nnrnn', 'nnnnn', 'nnc.n'], lit: ['00010', '11000', '10101', '11101'], par: 5 },
+  { id: '22', name: 'Bajantes', map: ['nnnn', 'nnnn', '1nn1', 'ncnn', 'nnnc'], lit: ['1100', '0011', '0111', '1011', '0000'], par: 6 },
+  { id: '23', name: 'Ruido en la escalera', map: ['nnrrn', 'nnnnn', 'nnnnn', 'nnncn', '..nnc'], lit: ['10100', '00011', '01111', '01011', '00011'], par: 6 },
+  { id: '24', name: 'Rascacielos', map: ['.r2n', 'nnnn', '.cnn', 'n1nn', 'nn2n', 'nnn1'], lit: ['0111', '0101', '0001', '1000', '1101', '1011'], par: 7 },
+  { id: '25', name: 'Gatos en el tejado', map: ['nnnn', 'nnnn', 'nnxn', 'nnnn'], lit: ['1000', '1011', '1010', '1101'], par: 4 },
+  { id: '26', name: 'Diagonales', map: ['nnnnn', 'xnnnn', 'nnnxn', 'nnnnn'], lit: ['01111', '10010', '10010', '01101'], par: 5 },
+  { id: '27', name: 'No molestar', map: ['snnn', 'nnnn', 'snnn', 'snnn'], lit: ['1111', '0101', '0100', '0101'], par: 4 },
+  { id: '28', name: 'Siesta sagrada', map: ['nnnnn', 'nnsnr', 'xn.sn', 'nnnnn'], lit: ['01010', '01011', '10001', '01011'], par: 6 },
+  { id: '29', name: 'El abuelo sordo', map: ['nnnn.', 'n.ncn', 'nnnno', 'nnonn', 'snnnn'], lit: ['10010', '10000', '10100', '00000', '01100'], par: 6 },
+  { id: '30', name: 'Nevada en el barrio', map: ['xnosx', 'n.onn', 'nnnnn', 'snnnn', '.nnnn'], lit: ['00111', '10101', '10010', '01001', '01111'], par: 7 },
+  { id: '31', name: 'Verbena', map: ['ro1nn', 'nnnnx', 'nnnnn', 'ncnnn', 'nn.1.'], lit: ['10001', '11101', '11110', '00010', '01010'], par: 7 },
+  { id: '32', name: 'Farolillos', map: ['nnnxr', 'nn2nn', 'nnnn1', 'r21xc', 'nnnnn'], lit: ['00111', '01011', '00101', '11110', '00011'], par: 8 },
+  { id: '33', name: 'Orquesta', map: ['ocnxn', '1nnxn', 'cn.nn', 'nnn.1', 'snsnn'], lit: ['10001', '01010', '11011', '10100', '11101'], par: 8 },
+  { id: '34', name: 'La traca', map: ['nnn.x', 'nn21n', 'nrsn1', 'nnnnx', '2nrnc', 'sc.nn'], lit: ['11100', '01010', '11010', '11010', '11001', '11000'], par: 9 },
+  { id: '35', name: 'Vecindario entero', map: ['xsnnr2', '2nc3n1', 'nxnn3s', 'n.noon', 'nn.n1n'], lit: ['011010', '111101', '101110', '100000', '000010'], par: 10 },
+  { id: '36', name: 'La noche del sereno', map: ['nnnnnn', 'snr31n', 'nc1cnn', '3r.xn2', '.sn.2o', 'nnn.xo'], lit: ['011110', '101101', '100011', '010011', '010000', '100011'], par: 12 },
+];

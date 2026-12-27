@@ -3,8 +3,6 @@ import { fakeApi } from '@/game-kit/testing';
 import { createRng } from '@/game-kit/math';
 import { STEP } from '@/game-kit/types';
 import type { GameResult, Scene } from '@/game-kit/types';
-import { GranPremioCaracolScene } from './gran-premio-caracol/scene';
-import { LEVELS as CUPS } from './gran-premio-caracol/levels';
 import { GatoDeAzoteaScene } from './gato-de-azotea/scene';
 import { LANE, speedAt } from './gato-de-azotea/course';
 import type { Course } from './gato-de-azotea/course';
@@ -24,29 +22,6 @@ function run(scene: Scene, results: GameResult[], seconds: number, think: (time:
   }
   return results[0];
 }
-
-describe('gran premio caracol', () => {
-  it.each(CUPS)('$name se gana con buenos tirones', ({ id }) => {
-    const { api, results } = fakeApi({ level: id });
-    const scene = new GranPremioCaracolScene(api);
-    const rng = createRng(5);
-    let goal = 0.8;
-    const state = peek<{ charge: number; holding: boolean }>(scene);
-    const result = run(scene, results, 90, () => {
-      if (!state.holding) {
-        scene.onAction('tap', true);
-        goal = 0.72 + rng() * 0.12;
-      } else if (state.charge >= goal) scene.onAction('tap', false);
-    });
-    expect(result?.stars).toBeGreaterThanOrEqual(2);
-  });
-  it('sin acertar no se gana la última copa', () => {
-    const { api, results } = fakeApi({ level: '6' });
-    const scene = new GranPremioCaracolScene(api);
-    const result = run(scene, results, 90, (time) => scene.onAction('tap', Math.floor(time * 4) % 2 === 0));
-    expect(result?.outcome).toBe('lost');
-  });
-});
 
 describe('minigolf marciano', () => {
   it.each(HOLES)('$name se puede hacer en el par', (hole) => {
