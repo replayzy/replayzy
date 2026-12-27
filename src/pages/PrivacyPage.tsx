@@ -34,6 +34,7 @@ export function PrivacyPage() {
           <Section title="Dónde está y cuánto dura">
             <p>Los datos se guardan en Upstash y el servidor funciona en Render, que actúan como proveedores nuestros. Se conservan hasta que borras la cuenta. La sesión caduca a los 30 días.</p>
             <p>Usamos una cookie para mantener tu sesión y otra temporal mientras entras. No hay cookies de seguimiento.</p>
+            <p>Contamos las visitas con Cloudflare Web Analytics para saber qué páginas gustan más. No usa cookies ni sirve para seguirte por otras webs.</p>
           </Section>
           <Section title="Cómo borrarlo">
             <p>En tu perfil, pulsa «Borrar mi cuenta». Se elimina al momento, también de las listas de tus amigos.{CONTACT ? <> Para ver, corregir o reclamar tus datos, escribe a <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.</> : null}</p>
