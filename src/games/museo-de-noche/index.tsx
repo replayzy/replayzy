@@ -1,5 +1,7 @@
 import { createCanvasGame } from '@/game-kit';
 import { LEVELS } from './levels';
+import { createStage } from '@/game-kit/three';
+import { BAG } from './bag';
 import { MuseoDeNocheScene } from './scene';
 import './theme.css';
 
@@ -15,7 +17,10 @@ export default createCanvasGame({
     bass: '0.......4.......5.......4.......',
     lead: '7.......9...8...7.......4.......5.......7...5...4...............',
   },
-  keys: { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Space: 'tap', Enter: 'tap' },
+  keys: { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', KeyA: 'left', KeyD: 'right', KeyW: 'up', KeyS: 'down', Space: 'wait', Enter: 'wait', KeyP: 'hint' },
   levels: { noun: 'Sala', unlock: 'sequential', scoring: 'stars', items: LEVELS.map(({ id, name }) => ({ id, name })) },
+  bag: BAG,
+  stage: createStage,
+  showcase: (api) => new MuseoDeNocheScene(api, true),
   create: (api) => new MuseoDeNocheScene(api),
 });

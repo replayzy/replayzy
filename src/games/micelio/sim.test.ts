@@ -43,6 +43,20 @@ describe('Micelio', () => {
     expect(sim.winner).toBe(1);
   });
 
+  it('un tronco corta el paso', () => {
+    const sim = new MicelioSim({ ...duel, walls: [[100, -50, 100, 50]] }, 1);
+    expect(sim.send(0, 1)).toBe(false);
+  });
+
+  it('las torres derriban lo que pasa cerca y los poderes gastan energía', () => {
+    const sim = new MicelioSim({ ...duel, nodes: [...duel.nodes, { x: 100, y: 60, kind: 'tower', owner: 2, units: 5 }] }, 1);
+    sim.send(0, 1);
+    for (let i = 0; i < 90; i++) sim.update(1 / 60);
+    expect(sim.events.filter((event) => event.type === 'shot').length).toBeGreaterThan(1);
+    expect(sim.power('rush')).toBe(true);
+    expect(sim.power('rain')).toBe(false);
+  });
+
   it('no se puede mandar desde setas ajenas a la partida ni a sí misma', () => {
     const sim = new MicelioSim(duel, 1);
     expect(sim.send(0, 0)).toBe(false);

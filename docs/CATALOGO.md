@@ -9,7 +9,7 @@ Cada juego tiene una mecánica, una época gráfica y una letra que no repite ni
 | Paso Doble | Plataformas de dos colores | Serigrafía a dos tintas |
 | Botarín | Dibujar camas elásticas y subir | Cuaderno en relieve 3D |
 | Prismalia | Espejos, mezclas, vidrios y portales | Museo de luz 3D |
-| Micelio | Conquista de nodos | Bosque ilustrado |
+| Micelio | Estrategia con torres, troncos y poderes | Bosque de setas 3D |
 | Torre Pastelera | Apilar pisos y servir pedidos | Pastelería gigante en 3D |
 | Corta Rollo | Cortar al vuelo por comandas | Estampa japonesa en 3D |
 | Duelo al Sol | Desenfundar a tiempo | Cartel de se busca |
@@ -18,7 +18,7 @@ Cada juego tiene una mecánica, una época gráfica y una letra que no repite ni
 | Pulpo DJ | Ritmo | Neón submarino |
 | Gotera | Tuberías con agua fría y caliente | Casa inundada 3D |
 | Matrioska | Fusión deslizante con encargos y cajas | Mercado de muñecas 3D |
-| Museo de Noche | Parejas con linterna | Museo a oscuras |
+| Museo de Noche | Sigilo por turnos con vigilantes y láseres | Museo 3D a oscuras |
 | Mudanza | Sokoban con sofás, hielo y puertas | Casas de muñecas 3D |
 | Tesela | Nonogramas, también de colores | Villa romana 3D |
 | Patio de Vecinos | Apagar todas las luces | Fachada de noche |

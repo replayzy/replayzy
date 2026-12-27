@@ -6,13 +6,14 @@ export default defineGame({
   title: 'Micelio',
   tagline: 'Conquista el bosque, espora a espora.',
   description:
-    'Estrategia en tiempo real en partidas de dos minutos. Haz crecer tus setas, lanza oleadas de esporas para conquistar el mapa y decide cuándo atacar, cuándo resistir y a qué rival frenar primero.',
+    'Estrategia en tiempo real en un bosque 3D. Haz crecer tus setas, lanza oleadas de esporas y conquista el mapa seta a seta: madres que producen el doble, torres que derriban esporas, troncos que cortan el paso y tres poderes para darle la vuelta a la partida. Veinticuatro bosques.',
   category: 'estrategia',
-  tags: ['tiempo real', 'conquista', 'setas', 'niveles', 'táctica'],
+  tags: ['tiempo real', 'conquista', 'setas', 'niveles', '3d'],
   publishedAt: '2026-12-22',
-  popularity: 84,
+  popularity: 92,
   accent: '#35d69b',
   world: { paper: '#cfe08a', ink: '#1e3b1c', primary: '#b8321f', onPrimary: '#ffffff' },
+  flagship: true,
   status: 'published',
   fullscreen: true,
   mobile: { supported: true, orientation: 'any' },
@@ -33,7 +34,7 @@ export default defineGame({
   },
   score: { label: 'Estrellas', order: 'desc', format: 'stars' },
   awards: {
-    stars: [[6, 'Primera espora'], [22, 'Corro de brujas'], [36, 'Todo el bosque']],
+    stars: [[6, 'Primera espora'], [34, 'Corro de brujas'], [66, 'Todo el bosque']],
     party: 'Rey seta', daily: 'Lluvia de otoño',
   },
 });

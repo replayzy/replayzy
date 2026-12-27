@@ -1,4 +1,4 @@
-import type { LevelSetup, NodeKind, NodeSource, Owner } from './sim';
+import type { LevelSetup, NodeKind, NodeSource, Owner, Wall } from './sim';
 
 export const MAP = { width: 1000, height: 600 };
 
@@ -9,7 +9,7 @@ export interface MicelioLevel extends LevelSetup {
   times: [number, number];
 }
 
-const KIND: Record<string, NodeKind> = { s: 'small', m: 'medium', l: 'large', M: 'mother', e: 'shield' };
+const KIND: Record<string, NodeKind> = { s: 'small', m: 'medium', l: 'large', M: 'mother', e: 'shield', v: 'swift', t: 'tower' };
 
 /** "x,y,tipo,bando,esporas" separados por espacios. Compacto para retocar mapas a mano. */
 function nodes(text: string): NodeSource[] {
@@ -20,8 +20,8 @@ function nodes(text: string): NodeSource[] {
 }
 
 const level = (
-  id: string, hint: string, think: number, aggression: number, times: [number, number], map: string,
-): MicelioLevel => ({ id, hint, think, aggression, times, nodes: nodes(map) });
+  id: string, hint: string, think: number, aggression: number, times: [number, number], map: string, walls: Wall[] = [],
+): MicelioLevel => ({ id, hint, think, aggression, times, nodes: nodes(map), walls });
 
 export const LEVELS: MicelioLevel[] = [
   level('1', 'Arrastra de tu seta a otra', 7, 0, [35, 60],
@@ -48,6 +48,32 @@ export const LEVELS: MicelioLevel[] = [
     '100,100,m,1,24 100,500,m,1,24 270,300,s,0,6 380,120,m,0,10 380,480,m,0,10 500,300,l,0,26 620,120,m,0,10 620,480,m,0,10 730,300,s,0,6 900,100,m,2,24 900,300,s,2,12 900,500,m,2,24'),
   level('12', 'Solo puede quedar uno', 4, 0.5, [90, 150],
     '500,500,l,1,42 300,500,m,0,5 700,500,m,0,5 500,330,M,0,22 330,330,m,0,10 670,330,m,0,10 120,420,m,0,10 880,420,m,0,10 130,120,m,2,24 340,110,s,0,6 870,120,m,3,24 660,110,s,0,6 500,150,e,0,14'),
+  level('13', 'Los troncos no se pueden cruzar', 5, 0.2, [70, 110],
+    '120,300,l,1,24 300,110,s,0,5 300,490,s,0,5 500,90,m,0,9 500,510,m,0,9 700,110,s,0,5 700,490,s,0,5 880,300,m,2,22', [[500, 190, 500, 410]]),
+  level('14', 'La seta alada lanza más deprisa', 4.4, 0.3, [75, 115],
+    '120,130,m,1,22 120,470,v,0,8 330,300,m,0,10 500,110,s,0,6 500,490,s,0,6 670,300,m,0,10 880,130,v,0,8 880,470,m,2,22', [[230, 300, 230, 420], [770, 180, 770, 300]]),
+  level('15', 'Dos orillas y un solo puente', 4.2, 0.35, [80, 130],
+    '110,150,m,1,22 110,450,s,1,10 300,300,v,0,9 300,110,s,0,5 500,300,l,0,20 700,300,v,0,9 700,490,s,0,5 890,150,s,2,10 890,450,m,2,22', [[500, 20, 500, 215], [500, 385, 500, 580]]),
+  level('16', 'El pantano en cruz', 4.4, 0.35, [90, 145],
+    '110,110,m,1,24 890,490,m,2,22 890,110,m,0,12 110,490,m,0,12 330,200,s,0,5 670,400,s,0,5 670,200,v,0,8 330,400,v,0,8 500,300,M,0,20', [[500, 60, 500, 190], [500, 410, 500, 540], [200, 300, 330, 300], [670, 300, 800, 300]]),
+  level('17', 'Tres reinos y un charco', 5.6, 0.25, [90, 150],
+    '500,510,l,1,46 280,430,v,0,7 720,430,v,0,7 500,300,M,0,20 150,280,s,0,5 850,280,s,0,5 150,110,m,2,20 850,110,m,3,20 380,130,s,0,6 620,130,s,0,6', [[500, 60, 500, 200], [340, 300, 340, 370], [660, 300, 660, 370]]),
+  level('18', 'El laberinto de troncos', 3.6, 0.45, [95, 155],
+    '100,300,l,1,26 260,110,v,0,8 260,490,m,0,9 420,300,m,0,10 500,520,s,0,6 500,80,s,0,6 580,300,m,0,10 740,110,m,0,9 740,490,v,0,8 900,300,l,2,24', [[340, 150, 340, 300], [660, 300, 660, 450], [500, 200, 500, 400]]),
+  level('19', 'Las torres derriban esporas', 4.8, 0.3, [85, 130],
+    '110,300,l,1,26 300,130,m,0,8 300,470,m,0,8 500,300,t,0,10 700,130,m,0,8 700,470,m,0,8 890,300,m,2,22'),
+  level('20', 'Rodea la torre del rival', 5.5, 0.2, [95, 150],
+    '100,110,m,1,26 100,490,m,1,26 300,300,v,0,5 480,110,m,0,10 480,490,m,0,10 700,300,t,2,6 800,110,s,0,6 800,490,s,0,6 910,300,m,2,16'),
+  level('21', 'La reina helada', 3.8, 0.4, [90, 145],
+    '110,470,m,1,24 300,480,t,0,8 140,200,s,0,5 360,250,m,0,9 500,430,v,0,8 500,130,M,0,22 640,250,m,0,9 860,200,s,0,5 700,480,t,0,8 890,470,m,2,22', [[500, 230, 500, 330]]),
+  level('22', 'Cuatro torres y un tesoro', 4, 0.4, [100, 160],
+    '100,300,l,1,32 280,150,s,0,6 280,450,s,0,6 400,200,t,0,9 400,400,t,0,9 500,300,M,0,26 600,200,t,0,9 600,400,t,0,9 720,150,s,0,6 720,450,s,0,6 900,300,l,2,26'),
+  level('23', 'Tormenta a tres bandas', 4.6, 0.45, [100, 165],
+    '500,520,l,1,40 330,470,s,0,5 670,470,s,0,5 500,350,t,0,12 250,300,v,0,9 750,300,v,0,9 130,130,m,2,24 870,130,m,3,24 380,120,m,0,9 620,120,m,0,9 500,220,M,0,20', [[400, 230, 400, 330], [600, 230, 600, 330]]),
+  level('24', 'El corazón del bosque', 3.4, 0.55, [110, 180],
+    '90,300,l,1,42 230,110,m,1,14 230,490,m,1,14 400,300,v,0,10 420,90,t,0,10 420,510,t,0,10 540,200,M,0,20 540,400,M,0,20 700,300,t,2,14 780,110,m,2,16 780,490,m,2,16 910,300,l,2,30', [[320, 180, 320, 260], [320, 340, 320, 420]]),
 ];
+
+export const WOODS = ['Pradera', 'Otoño', 'Pantano', 'Nevada'] as const;
 
 export const getLevel = (id: string): MicelioLevel => LEVELS.find((item) => item.id === id) ?? LEVELS[0]!;
