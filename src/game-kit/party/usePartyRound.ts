@@ -36,6 +36,9 @@ interface Options {
 }
 
 /** Une la sala con la partida: cuándo crearla, cuándo soltarla y qué contar a los demás. */
+/** Puntos que lleva. En los juegos de estrellas, solo si además se puntúa. */
+const shown = (scene: Scene | null, starred: boolean) => scene?.live?.() || (starred ? null : (scene?.live?.() ?? null));
+
 export function usePartyRound({ link, state, sceneRef, clock, starred, timed, launch }: Options) {
   /** Ronda que ya ha pasado la cuenta atrás, y ronda que ya he terminado. */
   const [started, setStarted] = useState('');
@@ -101,8 +104,9 @@ export function usePartyRound({ link, state, sceneRef, clock, starred, timed, la
   const markOf = useCallback((result: GameResult | null): Mark => {
     const cut = result === null;
     return {
-      score: starred || (cut && timed) ? null : (result?.score ?? (cut ? (sceneRef.current?.live?.() ?? null) : null)),
-      stars: starred ? (result?.stars ?? 0) : null,
+      score: cut && timed ? null : (result?.score ?? (cut ? shown(sceneRef.current, starred) : null)),
+      // A quien le pilla el tiempo a medias le cuentan los puntos que llevaba.
+      stars: starred ? (result?.stars ?? (shown(sceneRef.current, starred) === null ? 0 : null)) : null,
       time: Math.round(clock.current * 100) / 100,
       done: true,
       ...(result?.winner === undefined ? {} : { winner: result.winner }),
@@ -130,7 +134,7 @@ export function usePartyRound({ link, state, sceneRef, clock, starred, timed, la
     const timer = setInterval(() => {
       const scene = sceneRef.current;
       const ghost = scene?.ghost?.();
-      const score = starred ? null : (scene?.live?.() ?? null);
+      const score = shown(scene, starred);
       link.act({ t: 'mark', mark: { score, stars: null, time: Math.round(clock.current), done: false, ...(ghost ? { ghost } : {}) } });
     }, sceneRef.current?.ghost ? GHOST_MS : LIVE_MS);
     return () => clearInterval(timer);

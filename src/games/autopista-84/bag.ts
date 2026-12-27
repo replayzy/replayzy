@@ -1,0 +1,40 @@
+import type { BagConfig } from '@/game-kit';
+
+export const BAG: BagConfig = {
+  title: 'El garaje',
+  coin: { name: 'cintas', color: '#f9c632' },
+  skinNoun: 'Coches',
+  skins: [
+    { id: 'rayas', name: 'Rayas', hint: 'Cinco franjas y cero prisa', price: 0, colors: ['#f7ead2', '#e8413c'] },
+    { id: 'furgo', name: 'La Furgo', hint: 'Con la tabla en el techo', price: 150, colors: ['#3fb6b0', '#f7ead2'] },
+    { id: 'huevo', name: 'El Huevo', hint: 'Cabe en cualquier hueco', price: 350, colors: ['#ffb3c7', '#ffffff'] },
+    { id: 'musculo', name: 'Trueno', hint: 'Se le oye venir', price: 650, colors: ['#22262f', '#f58a2c'] },
+    { id: 'helados', name: 'Los Helados', hint: 'Reparte a 200 por hora', price: 1000, colors: ['#ffffff', '#ff8fc4'] },
+    { id: 'cuna', name: 'La Cuña', hint: 'El futuro, según 1984', price: 1500, colors: ['#c3cbd8', '#28d7ff'] },
+    { id: 'formula', name: 'Fórmula 84', hint: 'Sin techo y sin miedo', price: 2300, colors: ['#e8413c', '#ffffff'] },
+    { id: 'neon', name: 'Medianoche', hint: 'Brilla solo', price: 4000, colors: ['#3a1470', '#ff4fd8'] },
+  ],
+  upgrades: [
+    { id: 'engine', name: 'Motor', hint: 'Más velocidad punta', prices: [120, 260, 480, 800, 1300] },
+    { id: 'grip', name: 'Ruedas', hint: 'Las curvas te echan menos', prices: [100, 220, 420, 750, 1200] },
+    { id: 'nitro', name: 'Bombona', hint: 'El nitro carga más y dura más', prices: [100, 220, 420, 750, 1200] },
+    { id: 'time', name: 'Reloj de pulsera', hint: 'Unos segundos de regalo', prices: [120, 280, 520, 900, 1400] },
+    { id: 'tapes', name: 'Radiocasete', hint: 'Más cintas en la carretera', prices: [100, 240, 460, 800, 1300] },
+  ],
+  missions: [
+    { id: 'm1', text: 'Junta 30 cintas', stat: 'tapes', goal: 30, reward: 30 },
+    { id: 'm2', text: 'Adelanta 25 coches', stat: 'passes', goal: 25, reward: 40 },
+    { id: 'm3', text: 'Pasa el primer peaje', stat: 'tolls', goal: 1, reward: 50, once: true },
+    { id: 'm4', text: 'Usa el nitro 4 veces', stat: 'nitros', goal: 4, reward: 50 },
+    { id: 'm5', text: '10 adelantamientos rozando', stat: 'close', goal: 10, reward: 70 },
+    { id: 'm6', text: 'Salta sobre un camión rampa', stat: 'jumps', goal: 1, reward: 80 },
+    { id: 'm7', text: 'Pasa 3 peajes en un viaje', stat: 'tolls', goal: 3, reward: 120, once: true },
+    { id: 'm8', text: 'Dale esquinazo a la policía', stat: 'police', goal: 2, reward: 120 },
+    { id: 'm9', text: 'Termina un viaje entero', stat: 'goals', goal: 1, reward: 200 },
+    { id: 'm10', text: 'Llega a Neón', stat: 'neon', goal: 1, reward: 200 },
+    { id: 'm11', text: '20 rozando en un viaje', stat: 'close', goal: 20, reward: 250, once: true },
+    { id: 'm12', text: 'Termina sin chocar más de 3 veces', stat: 'clean', goal: 1, reward: 400, once: true },
+    { id: 'm13', text: 'Junta 1000 cintas', stat: 'tapes', goal: 1000, reward: 400 },
+    { id: 'm14', text: 'Termina 10 viajes', stat: 'goals', goal: 10, reward: 700 },
+  ],
+};

@@ -30,11 +30,11 @@ Cada juego tiene una mecánica, una época gráfica y una letra que no repite ni
 | Bajada Blanca | Esquí con piruetas y alud | Montaña en 3D y cartel alpino |
 | Gran Premio Caracol | Ritmo de zancada | Huerto de feria |
 | Carrito Loco | Tres carriles y lista de la compra | Folleto de ofertas |
-| Autopista 84 | Carretera en perspectiva | Cinta de vídeo de los 80 |
+| Autopista 84 | Carrera contrarreloj con cruces de camino | Carretera de los 80 en 3D |
 | Castillo de Arena | Defensa de torres | Playa de juguete en 3D |
 | Cuatro Lunas | Cuatro en línea contra la máquina | Astrología |
 | Gato Blanco, Gato Negro | Voltear fichas contra la máquina | Blanco y negro absoluto |
-| Taquería | Montar pedidos con prisa | Papel picado |
+| Taquería | Cocina y pedidos por días | Puesto callejero en 3D |
 | Gallina Bala | Lanzar lo más lejos posible | Cartel de circo |
 | Minigolf Marciano | Golf por tres planetas | Ciencia ficción de los 50 en 3D |
 | Liana | Balancearse | Selva de papel recortado |
@@ -43,7 +43,7 @@ Cada juego tiene una mecánica, una época gráfica y una letra que no repite ni
 | Alunizaje | Aterrizar con poco combustible | Monitor de fósforo |
 | Gato de Azotea | Correr por tres carriles | Azoteas en 3D, del atardecer a la nieve |
 | Hondo | Submarino en cuevas | Bioluminiscencia |
-| Cabeza Abajo | Invertir la gravedad | Mansión de murciélagos |
+| Cabeza Abajo | Plataformas con gravedad | Mansión torcida en 3D |
 | Tren de la Tarde | El tren que crece | Cartel de ferrocarril |
 | Rompehielos | Pala, bola y bloques | Ártico |
 | Cruza, Pato | Cruzar calles, vías y ríos | Bloques en 3D y señales de tráfico |

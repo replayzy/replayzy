@@ -220,7 +220,7 @@ function CanvasGame({ config, game, session }: GameProps & { config: CanvasGameC
   const backdrop = phase === 'menu' && config.showcase ? (preview ?? skin) : null;
   const speed = calm && backdrop === null ? CALM_SPEED : 1;
   useCanvasLoop({ config, canvasRef, stageRef, sceneRef, view, drawKey: current, running, backdrop, reducedMotion: session.reducedMotion, speed, clock, onFrame });
-  const { set: setAction, isHeld } = useActions({ keys: config.keys, sceneRef, running, onPause: pause });
+  const { set: setAction, isHeld } = useActions({ keys: config.keys, sceneRef, running, still: phase !== 'menu', onPause: pause });
 
   useEffect(() => {
     const onHide = () => document.hidden && pause();

@@ -1,9 +1,12 @@
 import { createCanvasGame } from '@/game-kit';
-import { TaqueriaScene } from './scene';
+import { createStage } from '@/game-kit/three';
+import { BAG } from './bag';
+import { DAYS } from './days';
+import { StandShowcase, TaqueriaScene } from './scene';
 import './theme.css';
 
 export default createCanvasGame({
-  view: { landscape: { width: 820, height: 640 }, portrait: { width: 450, height: 790 } },
+  view: { landscape: { width: 900, height: 590 }, portrait: { width: 450, height: 800 } },
   background: '#c4176a',
   font: '\'Ribeye\'',
   gesture: 'tap',
@@ -14,6 +17,13 @@ export default createCanvasGame({
     lead: '4.4.4...5.4.3.4.2.......3.3.3...4.3.2.3.4.......7.5.4.2.0.......',
     drum: 'x.xxx.xxx.xxx.x.',
   },
-  keys: { Digit1: 'f1', Digit2: 'f2', Digit3: 'f3', Digit4: 'f4', Digit5: 'f5', Digit6: 'f6', KeyZ: 'g1', KeyX: 'g2', KeyC: 'g3', Backspace: 'toss', KeyV: 'toss' },
+  levels: { noun: 'Día', unlock: 'sequential', scoring: 'stars', items: DAYS.map(({ id, name }) => ({ id, name })) },
+  keys: {
+    Digit1: 't1', Digit2: 't2', Digit3: 't3', Digit4: 't4', Digit5: 't5', Digit6: 't6', Digit7: 't7', Digit8: 't8', Digit9: 't9',
+    KeyQ: 'b0', KeyW: 'b1', KeyE: 'b2', KeyA: 'g0', KeyS: 'g1', KeyD: 'g2', KeyF: 'g3', KeyZ: 'd0', KeyX: 'd1',
+  },
+  bag: BAG,
+  stage: createStage,
+  showcase: (api) => new StandShowcase(api),
   create: (api) => new TaqueriaScene(api),
 });

@@ -6,11 +6,13 @@ interface ActionOptions {
   keys: Record<string, string> | undefined;
   sceneRef: RefObject<Scene | null>;
   running: boolean;
+  /** Hay una partida delante, aunque esté parada: sus teclas no mueven la página. */
+  still: boolean;
   onPause: () => void;
 }
 
 /** Une teclado y botones táctiles en acciones con nombre ("left", "jump"...). */
-export function useActions({ keys, sceneRef, running, onPause }: ActionOptions) {
+export function useActions({ keys, sceneRef, running, still, onPause }: ActionOptions) {
   // Cada acción puede estar pulsada desde varias fuentes a la vez (A y flecha izquierda).
   const held = useRef(new Map<string, Set<string>>());
 
@@ -50,6 +52,16 @@ export function useActions({ keys, sceneRef, running, onPause }: ActionOptions) 
       pressed.clear();
     };
   }, [keys, running, onPause, set]);
+
+  // Quien sigue pulsando espacio al acabar no debe acabar al pie de la página.
+  useEffect(() => {
+    if (running || !still) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.target === document.body && keys?.[event.code]) event.preventDefault();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [keys, running, still]);
 
   return { set, isHeld };
 }

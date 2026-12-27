@@ -1,0 +1,40 @@
+import type { BagConfig } from '@/game-kit';
+
+export const BAG: BagConfig = {
+  title: 'Tu puesto',
+  coin: { name: 'pesos', color: '#ffc72c' },
+  skinNoun: 'Puestos',
+  skins: [
+    { id: 'taco', name: 'El Taco Feliz', hint: 'Donde empezó todo', price: 0, colors: ['#e5262b', '#fff5e1'] },
+    { id: 'cactus', name: 'El Nopal', hint: 'Pincha, pero con cariño', price: 150, colors: ['#1f8f5a', '#ffe08a'] },
+    { id: 'sombrero', name: 'Don Bigote', hint: 'Con sombrero de los buenos', price: 350, colors: ['#ff6a2b', '#3a1330'] },
+    { id: 'chile', name: 'La Llorona', hint: 'De puro picante', price: 650, colors: ['#c4176a', '#ffc72c'] },
+    { id: 'pez', name: 'La Sirena', hint: 'Huele a mar', price: 1000, colors: ['#00a19a', '#ffffff'] },
+    { id: 'calavera', name: 'Calaverita', hint: 'Abierto hasta en noviembre', price: 1500, colors: ['#7a3bd1', '#ffb43a'] },
+    { id: 'lucha', name: 'El Enmascarado', hint: 'Máscara contra hambre', price: 2300, colors: ['#1f4fd8', '#ffc72c'] },
+    { id: 'sol', name: 'Sol de Oro', hint: 'Se ve desde el pueblo de al lado', price: 4000, colors: ['#ffc72c', '#c4176a'] },
+  ],
+  upgrades: [
+    { id: 'grill', name: 'Fogón', hint: 'Todo se hace más rápido', prices: [120, 260, 480, 800, 1300] },
+    { id: 'pan', name: 'Plancha', hint: 'Tarda más en quemarse. Al 3, un hueco más', prices: [100, 220, 450, 750, 1200] },
+    { id: 'radio', name: 'Radio', hint: 'Con música se espera mejor', prices: [100, 240, 460, 800, 1300] },
+    { id: 'tips', name: 'Bote de propinas', hint: 'Dejan más propina', prices: [120, 280, 520, 900, 1400] },
+    { id: 'drinks', name: 'Jarras', hint: 'Los vasos se llenan antes', prices: [80, 180, 360, 650, 1000] },
+  ],
+  missions: [
+    { id: 'm1', text: 'Sirve 10 tacos', stat: 'tacos', goal: 10, reward: 30 },
+    { id: 'm2', text: 'Termina 2 días', stat: 'wins', goal: 2, reward: 40 },
+    { id: 'm3', text: 'Racha de 4 servicios seguidos', stat: 'best', goal: 4, reward: 60, once: true },
+    { id: 'm4', text: 'Sirve 12 bebidas', stat: 'drinks', goal: 12, reward: 60 },
+    { id: 'm5', text: 'Un día sin nadie enfadado', stat: 'calm', goal: 1, reward: 80 },
+    { id: 'm6', text: 'Contenta a la crítica', stat: 'critic', goal: 1, reward: 100 },
+    { id: 'm7', text: 'Sirve 10 elotes', stat: 'elotes', goal: 10, reward: 100 },
+    { id: 'm8', text: 'Da de comer a 3 mariachis', stat: 'mariachis', goal: 3, reward: 120 },
+    { id: 'm9', text: 'Tres estrellas en 3 días', stat: 'perfect', goal: 3, reward: 150 },
+    { id: 'm10', text: 'Racha de 8 en un día', stat: 'best', goal: 8, reward: 200, once: true },
+    { id: 'm11', text: '100 clientes contentos', stat: 'happy', goal: 100, reward: 250 },
+    { id: 'm12', text: 'Un día sin quemar nada desde la feria', stat: 'clean', goal: 1, reward: 250 },
+    { id: 'm13', text: 'Sirve 400 tacos', stat: 'tacos', goal: 400, reward: 500 },
+    { id: 'm14', text: 'Supera el último día', stat: 'last', goal: 1, reward: 700 },
+  ],
+};

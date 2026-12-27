@@ -124,7 +124,7 @@
 :is(.kit-level__stars, .kit-stars) i[data-on] { opacity: 1; }
 
 /* Paneles: pausa, ayuda y resultado */
-.kit-panel { position: relative; width: min(100% - 28px, 500px); max-height: calc(100% - 28px); padding: 28px 30px; overflow-y: auto; overscroll-behavior: contain; border: 4px solid var(--kit-line); border-radius: calc(var(--kit-radius) * 1.4); background: var(--kit-panel); color: var(--ink); animation: kit-in .34s var(--ease); }
+.kit-panel { --kit-muted: color-mix(in srgb, currentColor 80%, var(--kit-panel)); position: relative; width: min(100% - 28px, 500px); max-height: calc(100% - 28px); padding: 28px 30px; overflow-y: auto; overscroll-behavior: contain; border: 4px solid var(--kit-line); border-radius: calc(var(--kit-radius) * 1.4); background: var(--kit-panel); color: var(--ink); animation: kit-in .34s var(--ease); }
 .kit-panel:not(dialog) { display: grid; gap: 14px; }
 .kit-panel--small { width: auto; justify-items: center; }
 @keyframes kit-in { from { transform: translateY(26px) scale(.94); opacity: 0; } }

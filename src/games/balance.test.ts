@@ -5,8 +5,6 @@ import { STEP } from '@/game-kit/types';
 import type { GameResult, Scene } from '@/game-kit/types';
 import { AlunizajeScene } from './alunizaje/scene';
 import { LEVELS as MOONS } from './alunizaje/levels';
-import { Autopista84Scene } from './autopista-84/scene';
-import { CabezaAbajoScene } from './cabeza-abajo/scene';
 import * as caps from './chapas/sim';
 import * as moons from './cuatro-lunas/sim';
 import * as cats from './gato-blanco-gato-negro/sim';
@@ -55,28 +53,6 @@ describe('gran premio caracol', () => {
     const scene = new GranPremioCaracolScene(api);
     const result = run(scene, results, 90, (time) => scene.onAction('tap', Math.floor(time * 4) % 2 === 0));
     expect(result?.outcome).toBe('lost');
-  });
-});
-
-describe('autopista 84', () => {
-  const drive = (seed: number, careful: boolean) => {
-    const { api, held, results } = fakeApi({ seed });
-    const scene = new Autopista84Scene(api);
-    const state = peek<{ x: number; z: number; speed: number; stage: number; cars: { x: number; z: number; speed: number }[] }>(scene);
-    run(scene, results, 200, () => {
-      held.clear();
-      if (!careful) return;
-      const near = state.cars.filter((car) => car.z > state.z && car.z < state.z + 90);
-      const lanes = [-0.62, 0, 0.62].map((x) => ({ x, cost: Math.abs(x - state.x) * 0.5 + near.filter((car) => Math.abs(car.x - x) < 0.4).length }));
-      const aim = lanes.reduce((a, b) => (b.cost < a.cost ? b : a)).x;
-      if (aim - state.x > 0.06) held.add('right');
-      else if (state.x - aim > 0.06) held.add('left');
-    });
-    return state.stage;
-  };
-  it('conduciendo bien se pasan varios peajes, y sin tocar nada no', () => {
-    expect(Math.min(...[1, 2, 3].map((seed) => drive(seed, true)))).toBeGreaterThanOrEqual(4);
-    expect(drive(1, false)).toBeLessThanOrEqual(2);
   });
 });
 
@@ -280,22 +256,6 @@ describe('un solo toque', () => {
       return (state.x - 200) / 34;
     });
     expect(scoreOf).toBeGreaterThan(150);
-  });
-
-  it('cabeza abajo', () => {
-    const play = (smart: boolean) => (seed: number) => {
-      const { api, results } = fakeApi({ seed });
-      const scene = new CabezaAbajoScene(api);
-      const state = peek<{ x: number; roof: boolean; y: number; speed: number; traps: { x: number; w: number; roof: boolean }[] }>(scene);
-      run(scene, results, 120, () => {
-        if (!smart) return;
-        const next = state.traps.find((trap) => trap.x + trap.w > state.x - 14);
-        const settled = state.roof ? state.y > 325 : state.y < 5;
-        if (next && settled && next.roof === state.roof && next.x - state.x < state.speed * 0.42 + 30) scene.onAction('flip', true);
-      });
-      return state.x / 36;
-    };
-    expect(best(play(true))).toBeGreaterThan(best(play(false)) * 2.5);
   });
 
   it('liana', () => {

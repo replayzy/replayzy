@@ -16,7 +16,7 @@ const PLACE_POINTS = [10, 7, 5, 4, 3, 2, 1, 1];
 /** Orden de llegada: más estrellas, mejor puntuación y, si empatan, menos tiempo. */
 export function compareMarks(order: 'asc' | 'desc') {
   return (a: Mark | null, b: Mark | null): number => {
-    const stars = (b?.stars ?? -1) - (a?.stars ?? -1);
+    const stars = (b?.stars ?? 0) - (a?.stars ?? 0);
     if (stars !== 0) return stars;
     const [x, y] = [a?.score ?? null, b?.score ?? null];
     if (x === null || y === null) return x === y ? tie(a, b) : x === null ? 1 : -1;

@@ -20,7 +20,7 @@ interface Props {
 
 export function markText(game: GameEntry, mark: Mark | null, waiting = '…'): string {
   if (!mark) return waiting;
-  if (mark.stars !== null) return '★'.repeat(mark.stars) || '—';
+  if (mark.stars !== null && (mark.stars > 0 || !mark.score)) return '★'.repeat(mark.stars) || '—';
   if (mark.score === null) return mark.done ? '—' : waiting;
   return formatScore(mark.score, game.score.format);
 }
