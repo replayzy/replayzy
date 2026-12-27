@@ -14,7 +14,7 @@ const sizes = popular.map(({ flagship }, i): TileSize => (i === 0 ? 'l' : flagsh
 const shelves = activeCategories().toSorted((a, b) => b.count - a.count);
 
 const FAQ: { ask: string; answer: ReactNode }[] = [
-  { ask: '¿Es gratis?', answer: 'Sí, todos los juegos, y sin anuncios.' },
+  { ask: '¿Es gratis?', answer: 'Sí, todos los juegos.' },
   { ask: '¿Tengo que instalar algo o registrarme?', answer: 'No. Eliges un juego, pulsas Jugar y empieza, en el móvil o en el ordenador.' },
   { ask: '¿Cómo juego con mis amigos?', answer: <>Abre cualquier juego, pulsa Party y pasa el enlace. <Link to="/friends">Te lo explicamos aquí</Link>.</> },
   { ask: '¿Se guardan mis récords?', answer: 'Sí, en este navegador. Los tienes todos en tu perfil.' },

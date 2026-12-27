@@ -26,14 +26,14 @@ export function PrivacyPage() {
               <li>Tu progreso: récords, estrellas, favoritos, historial de partidas y ajustes.</li>
               <li>Tus amistades, solicitudes y bloqueos, y la última vez que te conectaste.</li>
             </ul>
-            <p>Lo usamos solo para que tu cuenta y tus amigos funcionen. No hay publicidad ni vendemos datos. Para crear una cuenta hay que tener 14 años o más.</p>
+            <p>Lo usamos solo para que tu cuenta y tus amigos funcionen. No vendemos tus datos ni los usamos para la publicidad. Para crear una cuenta hay que tener 14 años o más.</p>
           </Section>
           <Section title="Quién lo ve">
             <p>Tus amigos ven tu nombre, tu avatar, tus récords, si estás conectado y a qué juegas. Quien recibe una solicitud tuya ve tu nombre y tu avatar. Nadie más.</p>
           </Section>
           <Section title="Dónde está y cuánto dura">
             <p>Los datos se guardan en Upstash y el servidor funciona en Render, que actúan como proveedores nuestros. Se conservan hasta que borras la cuenta. La sesión caduca a los 30 días.</p>
-            <p>Usamos una cookie para mantener tu sesión y otra temporal mientras entras. No hay cookies de seguimiento.</p>
+            <p>Usamos una cookie para mantener tu sesión y otra temporal mientras entras. Las de publicidad se explican más abajo.</p>
             <p>Contamos las visitas con Cloudflare Web Analytics para saber qué páginas gustan más. No usa cookies ni sirve para seguirte por otras webs.</p>
           </Section>
           <Section title="Cómo borrarlo">
@@ -41,6 +41,10 @@ export function PrivacyPage() {
           </Section>
         </>
       )}
+      <Section title="Publicidad">
+        <p>Trabajamos con Google AdSense para mostrar anuncios. Google y otros proveedores pueden usar cookies o datos parecidos, como tu dirección IP, para elegir los anuncios según tus visitas a esta y otras webs, y para medirlos.</p>
+        <p>Puedes desactivar los anuncios personalizados en la <a href="https://adssettings.google.com">configuración de anuncios de Google</a> y leer <a href="https://policies.google.com/technologies/partner-sites">cómo usa Google los datos de las webs con las que trabaja</a>.</p>
+      </Section>
     </div>
   );
 }
