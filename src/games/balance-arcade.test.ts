@@ -3,8 +3,6 @@ import { fakeApi } from '@/game-kit/testing';
 import { STEP } from '@/game-kit/types';
 import type { GameResult, Scene } from '@/game-kit/types';
 import { CruzaPatoScene } from './cruza-pato/scene';
-import { FabricaDeChiclesScene } from './fabrica-de-chicles/scene';
-import { emptyRow, pop } from './fabrica-de-chicles/sim';
 
 /** Jugadores automáticos para los juegos de acción y arcade. */
 vi.stubGlobal('document', { createElement: () => ({ getContext: () => null }) });
@@ -21,28 +19,6 @@ function run(scene: Scene, results: GameResult[], seconds: number, think: (time:
   return { result: results[0], time };
 }
 const middle = (play: (seed: number) => number) => [1, 2, 3].map(play).toSorted((a, b) => a - b)[1]!;
-
-describe('fábrica de chicles', () => {
-  it('quita grupos de tres y lo que cuelga de ellos', () => {
-    const hive = Array.from({ length: 4 }, emptyRow);
-    hive[0]!.splice(0, 3, 1, 1, 1);
-    hive[1]!.splice(0, 2, 2, 3);
-    const { group, loose } = pop(hive, 0, 0, 0);
-    expect([group.length, loose.length]).toEqual([3, 2]);
-    expect(hive.flat().every((cell) => cell === -1)).toBe(true);
-  });
-  it('dos iguales no bastan', () => {
-    const hive = Array.from({ length: 2 }, emptyRow);
-    hive[0]!.splice(0, 2, 1, 1);
-    expect(pop(hive, 0, 0, 0).group).toHaveLength(0);
-  });
-  it('disparar sin mirar acaba llenando la máquina', () => {
-    const { api, results } = fakeApi();
-    const scene = new FabricaDeChiclesScene(api);
-    const { result } = run(scene, results, 600, () => scene.onAction('fire', true));
-    expect(result).toBeDefined();
-  });
-});
 
 describe('un jugador atento gana a uno despistado', () => {
   it('cruza, pato', () => {

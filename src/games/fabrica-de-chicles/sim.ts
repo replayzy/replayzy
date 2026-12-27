@@ -1,7 +1,11 @@
 /** Panal de chicles. Las filas impares van medio chicle a la derecha. */
 export const COLS = 9;
 export const COLORS = 6;
-/** -1 vacío; 0..5 color. */
+/** Caramelo duro: no se junta con nadie, solo cae si pierde el apoyo. */
+export const STONE = 6;
+/** Un oso atrapado suma 10 al color de su chicle. */
+export const BEAR = 10;
+/** -1 vacío; 0..5 color; 6 duro; +10 con oso dentro. */
 export type Hive = number[][];
 
 export const emptyRow = (): number[] => Array.from({ length: COLS }, () => -1);
@@ -32,9 +36,13 @@ function flood(hive: Hive, start: [number, number][], shift: number, ok: (color:
 
 /** Quita el grupo si son tres o más y lo que se quede colgando. */
 export function pop(hive: Hive, row: number, col: number, shift: number) {
-  const color = cellAt(hive, row, col);
-  const group = [...flood(hive, [[row, col]], shift, (other) => other === color).values()];
-  if (group.length < 3) return { group: [], loose: [] };
+  const color = cellAt(hive, row, col) % BEAR;
+  const group = color === STONE ? [] : [...flood(hive, [[row, col]], shift, (other) => other % BEAR === color).values()];
+  return group.length < 3 ? { group: [], loose: [] } : clear(hive, group, shift);
+}
+
+/** Vacía unas casillas y suelta lo que se quede colgando. */
+export function clear(hive: Hive, group: [number, number][], shift: number) {
   const take = (cells: [number, number][]) => cells.map(([r, c]) => {
     const was = cellAt(hive, r, c);
     hive[r]![c] = -1;

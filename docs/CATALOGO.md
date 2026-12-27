@@ -49,8 +49,8 @@ Cada juego tiene una mecánica, una época gráfica y una letra que no repite ni
 | Cruza, Pato | Cruzar calles, vías y ríos | Bloques en 3D y señales de tráfico |
 | Lluvia de Croquetas | Atrapar, apilar y servir | Calle de barrio en 3D |
 | La Gran Pesca | Bajar esquivando, subir pescando | Mar y fosas en 3D |
-| ¡Buuu! | Laberinto | Cine de terror mudo |
-| Fábrica de Chicles | Disparar y juntar colores | Máquina de bolas |
+| ¡Buuu! | Laberinto con fantasmas y linterna | Cine encantado en 3D |
+| Fábrica de Chicles | Burbujas por pedidos | Máquina de bolas en 3D |
 | Huerto Asediado | Defensa por oleadas con cartas | Granja en 3D |
 | Noche de Calabazas | Sobrevivir combinando armas | Pueblo de Halloween en 3D |
 | Mosquito | Picar y esquivar | Cama, cocina y pícnic en 3D |

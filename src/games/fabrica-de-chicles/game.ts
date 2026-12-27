@@ -6,20 +6,21 @@ export default defineGame({
   title: 'Fábrica de Chicles',
   tagline: 'Seis sabores y una máquina a punto de reventar.',
   description:
-    'Apunta, rebota en el cristal y junta tres chicles iguales. Busca el que sujeta a los demás: si se queda sin apoyo, cae medio techo y vale el doble.',
+    'Unos osos de gominola se han quedado atrapados en la máquina. Apunta, rebota en el cristal, junta tres chicles iguales y busca el que sujeta a los demás para soltar una avalancha en 3D. Pedidos cada vez más enrevesados, bombas dulces y caramelos duros.',
   category: 'arcade',
-  tags: ['burbujas', 'colores', 'puntería', 'rebotes', 'puntuación'],
+  tags: ['burbujas', 'colores', 'puntería', 'rebotes', '3d'],
   publishedAt: '2026-12-26',
-  popularity: 89,
+  popularity: 94,
   accent: '#c9132c',
   world: { paper: '#ffd3e2', ink: '#3b1431', primary: '#c9132c', onPrimary: '#ffffff' },
+  flagship: true,
   status: 'published',
   fullscreen: true,
   mobile: { supported: true, orientation: 'any' },
   howToPlay: [
     'Apunta y suelta para disparar.',
     'Tres o más iguales explotan.',
-    'A los cinco fallos baja una fila.',
+    'Libera a todos los osos para completar el pedido.',
   ],
   controls: {
     desktop: [{ input: 'Ratón y clic', action: 'Apuntar y disparar' }, { input: '← → y Espacio', action: 'Apuntar y disparar' }, { input: '↓', action: 'Cambiar de chicle' }],
@@ -27,7 +28,7 @@ export default defineGame({
   },
   score: { label: 'Puntos', order: 'desc', format: 'points' },
   awards: {
-    score: [[800, 'Turno de prueba'], [3000, 'Encargado'], [8000, 'Magnate del chicle']],
+    score: [[1200, 'Turno de prueba'], [5000, 'Encargado'], [14000, 'Magnate del chicle']],
     party: 'Globo más grande', daily: 'Ficha al día',
   },
 });

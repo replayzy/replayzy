@@ -1,4 +1,6 @@
 import { createCanvasGame } from '@/game-kit';
+import { createStage } from '@/game-kit/three';
+import { BAG } from './bag';
 import { FabricaDeChiclesScene } from './scene';
 import './theme.css';
 
@@ -15,5 +17,8 @@ export default createCanvasGame({
     drum: 'x..x..x.x..x.xx.',
   },
   keys: { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'fire', ArrowUp: 'fire', ArrowDown: 'down' },
+  bag: BAG,
+  stage: createStage,
+  showcase: (api) => new FabricaDeChiclesScene(api, true),
   create: (api) => new FabricaDeChiclesScene(api),
 });
