@@ -5,7 +5,7 @@ Cada juego tiene una mecánica, una época gráfica y una letra que no repite ni
 | Juego | Mecánica | Mundo |
 | --- | --- | --- |
 | Goma Quemada | Carreras con derrape y objetos | Rally de juguete en 3D |
-| Última Órbita | Saltar de planeta en planeta | Póster espacial de los 70 |
+| Última Órbita | Saltar de órbita en órbita | Espacio de planetas con cara 3D |
 | Paso Doble | Plataformas de dos colores | Serigrafía a dos tintas |
 | Botarín | Dibujar camas elásticas y subir | Cuaderno en relieve 3D |
 | Prismalia | Espejos, mezclas, vidrios y portales | Museo de luz 3D |
@@ -15,7 +15,7 @@ Cada juego tiene una mecánica, una época gráfica y una letra que no repite ni
 | Duelo al Sol | Desenfundar a tiempo | Cartel de se busca |
 | Buzón Express | Clasificar por sellos contrarreloj | Pueblo postal en 3D |
 | Eco Estanque | Repetir la secuencia | Acuarela nocturna |
-| Pulpo DJ | Ritmo | Neón submarino |
+| Pulpo DJ | Ritmo de cuatro carriles con fiebre | Club submarino 3D |
 | Gotera | Tuberías con agua fría y caliente | Casa inundada 3D |
 | Matrioska | Fusión deslizante con encargos y cajas | Mercado de muñecas 3D |
 | Museo de Noche | Sigilo por turnos con vigilantes y láseres | Museo 3D a oscuras |

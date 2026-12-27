@@ -20,6 +20,8 @@ export interface PointerInput {
   y: number;
   /** `false` con ratón: útil para dar más margen al dedo. */
   touch: boolean;
+  /** Qué dedo es, en los juegos que aceptan varios. */
+  id?: number;
 }
 
 export interface HudItem {
@@ -162,6 +164,8 @@ export interface CanvasGameConfig {
   /** `event.code` del teclado -> acción. */
   keys?: Record<string, string>;
   touchButtons?: TouchButton[];
+  /** Cuántos dedos a la vez escucha el juego (1 si no se dice). */
+  fingers?: number;
   levels?: LevelSet;
   /** Tienda, mejoras y misiones. */
   bag?: BagConfig;

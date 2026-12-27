@@ -117,7 +117,8 @@ export function useCanvasLoop({ config, canvasRef, stageRef, sceneRef, view, dra
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !running) return;
-    let active: number | null = null;
+    const active = new Set<number>();
+    const most = config.fingers ?? 1;
 
     const send = (type: PointerInput['type'], event: PointerEvent) => {
       const rect = canvas.getBoundingClientRect();
@@ -126,21 +127,21 @@ export function useCanvasLoop({ config, canvasRef, stageRef, sceneRef, view, dra
         x: (event.clientX - rect.left) / scaleRef.current,
         y: (event.clientY - rect.top) / scaleRef.current,
         touch: event.pointerType !== 'mouse',
+        id: event.pointerId,
       });
     };
     const down = (event: PointerEvent) => {
-      if (active !== null || event.button !== 0) return;
-      active = event.pointerId;
+      if (active.size >= most || event.button !== 0) return;
+      active.add(event.pointerId);
       canvas.setPointerCapture(event.pointerId);
       event.preventDefault();
       send('down', event);
     };
     const move = (event: PointerEvent) => {
-      if (event.pointerId === active || (active === null && event.pointerType === 'mouse')) send('move', event);
+      if (active.has(event.pointerId) || (active.size === 0 && event.pointerType === 'mouse')) send('move', event);
     };
     const end = (type: 'up' | 'cancel') => (event: PointerEvent) => {
-      if (event.pointerId !== active) return;
-      active = null;
+      if (!active.delete(event.pointerId)) return;
       send(type, event);
     };
     const up = end('up');
@@ -155,5 +156,5 @@ export function useCanvasLoop({ config, canvasRef, stageRef, sceneRef, view, dra
       canvas.removeEventListener('pointerup', up);
       canvas.removeEventListener('pointercancel', cancel);
     };
-  }, [canvasRef, sceneRef, running]);
+  }, [canvasRef, sceneRef, running, config]);
 }

@@ -1,218 +1,327 @@
-import { at, BaseScene, circle, damp, glow, line, paint, roundRect, text } from '@/game-kit';
-import type { PointerInput, View } from '@/game-kit';
+import { BaseScene, circle, clamp, damp, roundRect, text } from '@/game-kit';
+import type { PointerInput, SceneApi, View } from '@/game-kit';
+import { Sparks } from '@/game-kit/three';
+import { BAG } from './bag';
+import { Club, HALL, LANES, MOODS, Octopus } from './models';
+import { Session, TRACKS } from './session';
+import type { SessionEvent } from './session';
 
-const LANES = ['#ff3d8b', '#ffd23f', '#3de0c8', '#8d6bff'] as const;
-const DEEP = '#0b0f2e';
-const LEAD = 1.5;
-const GOOD = 0.13;
-const PERFECT = 0.055;
-const SCALE = [1, 1.122, 1.335, 1.498, 1.782, 2, 2.245, 2.67] as const;
+const DEEP = '#140f30';
+const CREAM = '#fff4ff';
+const WIDE = 1.7;
+const RING = 2.6;
+const SPEED = 9.5;
+const laneX = (lane: number) => (lane - 1.5) * WIDE;
 
-interface Note { at: number; lane: number; pitch: number; hit: boolean }
-
-/** La melodía la tocas tú: cada nota acertada suena. Si fallas, el pulpo se queda sin luz. */
+/** La melodía la tocas tú: cada burbuja acertada suena. Si fallas, el club se queda sin luz. */
 export class PulpoDjScene extends BaseScene {
-  private notes: Note[] = [];
-  private beatAt = LEAD;
-  private beats = 0;
-  private song = 0;
-  private degree = 3;
-  private energy = 1;
-  private combo = 0;
-  private bestCombo = 0;
-  private perfects = 0;
-  private flash = LANES.map(() => 0);
+  readonly session: Session;
+  readonly world = new Club();
+  private readonly show: boolean;
+  private readonly sparks: Sparks;
+  private readonly dj: Octopus;
+  private readonly glow = [0, 0, 0, 0];
+  private readonly rings: { lane: number; t: number }[] = [];
+  private readonly fingers = new Map<number, number>();
   private pulse = 0;
-  private nextPulse = LEAD;
+  private wild = 0;
+  private mix = 1;
+  private from = 0;
+  private spin = 0;
+  private label = { text: '', color: '', t: 0, lane: 0 };
+  private banner = { text: '', t: 0 };
+  private counts = { holds: 0, golds: 0 };
 
-  private get gap() {
-    return 60 / (96 + Math.min(this.beats, 260) * 0.24);
+  constructor(api: SceneApi, show = false) {
+    super(api);
+    this.show = show;
+    this.session = new Session(api.seed, { window: api.upgrade('window'), energy: api.upgrade('energy'), fever: api.upgrade('fever') });
+    this.sparks = new Sparks(this.world.scene, { max: 420 });
+    const skin = BAG.skins.find(({ id }) => id === api.skin) ?? BAG.skins[0]!;
+    this.dj = new Octopus(skin.id, ...skin.colors);
+    this.dj.group.position.set(0, 1.1, -13.4);
+    this.dj.group.scale.setScalar(1.5);
+    this.world.scene.add(this.dj.group);
   }
 
-  /** Escribe la canción sobre la marcha, compás a compás. */
-  private compose() {
-    while (this.beatAt < this.song + 3) {
-      const { rng } = this;
-      const level = Math.min(1, this.beats / 160);
-      const lane = Math.floor(rng() * 4);
-      this.degree = Math.max(0, Math.min(7, this.degree + Math.round((rng() - 0.5) * 4)));
-      this.notes.push({ at: this.beatAt, lane, pitch: SCALE[this.degree]!, hit: false });
-      if (rng() < 0.12 + level * 0.4) this.notes.push({ at: this.beatAt + this.gap / 2, lane: (lane + 1 + Math.floor(rng() * 3)) % 4, pitch: SCALE[(this.degree + 2) % 8]!, hit: false });
-      if (this.beats > 40 && this.beats % 8 === 0) this.notes.push({ at: this.beatAt, lane: (lane + 2) % 4, pitch: SCALE[(this.degree + 4) % 8]!, hit: false });
-      this.beatAt += this.gap;
-      this.beats += 1;
+  private get tall() { return this.api.view.height > this.api.view.width; }
+  private get button() {
+    const { width, height, bottom, top } = this.api.view;
+    return this.tall ? { x: width - 52, y: top + (height - top - bottom) * 0.3 } : { x: width - 74, y: height - bottom - 90 };
+  }
+
+  protected pointer({ type, x, y, id = 0 }: PointerInput) {
+    if (this.show) return;
+    if (type === 'down') {
+      if (this.session.charge >= 1 && Math.hypot(x - this.button.x, y - this.button.y) < 50) {
+        this.session.burst();
+        return;
+      }
+      const { view } = this.api;
+      const left = this.world.project(view, laneX(-0.5), 0.1, RING).x;
+      const right = this.world.project(view, laneX(3.5), 0.1, RING).x;
+      const lane = clamp(Math.floor(((x - left) / (right - left)) * 4), 0, 3);
+      this.fingers.set(id, lane);
+      this.press(lane);
+    } else if (type === 'up' || type === 'cancel') {
+      const lane = this.fingers.get(id);
+      this.fingers.delete(id);
+      if (lane !== undefined) this.session.release(lane);
     }
-  }
-
-  private stage({ width, height, bottom }: View) {
-    const w = Math.min(width * 0.94, 460);
-    return { left: width / 2 - w / 2, lane: w / 4, hitY: height - bottom - 92 };
-  }
-
-  protected pointer({ type, x }: PointerInput) {
-    if (type !== 'down') return;
-    const { left, lane } = this.stage(this.api.view);
-    this.press(Math.max(0, Math.min(3, Math.floor((x - left) / lane))));
   }
 
   protected action(action: string, down: boolean) {
     const lane = ['a', 'b', 'c', 'd'].indexOf(action);
-    if (down && lane >= 0) this.press(lane);
+    if (lane < 0) {
+      if (down) this.session.burst();
+    } else if (down) this.press(lane);
+    else this.session.release(lane);
   }
 
   private press(lane: number) {
-    this.flash[lane] = 1;
-    const note = this.notes.find((item) => !item.hit && item.lane === lane && Math.abs(item.at - this.song) < GOOD);
-    const { left, lane: w, hitY } = this.stage(this.api.view);
-    const x = left + (lane + 0.5) * w;
-    if (!note) {
-      this.combo = 0;
-      this.energy -= 0.05;
-      this.api.play('hit', 1.6);
-      return;
-    }
-    note.hit = true;
-    const perfect = Math.abs(note.at - this.song) < PERFECT;
-    this.combo += 1;
-    this.bestCombo = Math.max(this.bestCombo, this.combo);
-    if (perfect) this.perfects += 1;
-    this.score += (perfect ? 20 : 10) * Math.min(4, 1 + Math.floor(this.combo / 12));
-    this.energy = Math.min(1, this.energy + (perfect ? 0.03 : 0.018));
-    this.api.play('catch', note.pitch * 1.2);
-    this.popups.add(x, hitY - 54, perfect ? '¡Perfecto!' : 'Bien', LANES[lane]!, perfect ? 25 : 20);
-    this.particles.burst(x, hitY, { count: perfect ? 16 : 8, color: [LANES[lane]!, '#fff'], speed: 230, size: 5 });
-    if (this.combo % 24 === 0) this.api.play('lap');
+    this.glow[lane] = 1;
+    this.session.press(lane);
   }
 
   protected step(dt: number) {
-    this.song += dt;
-    this.compose();
-    if (this.song >= this.nextPulse) {
+    const { session } = this;
+    if (this.show) {
+      for (const note of session.notes) if (note.state === 0 && note.kind !== 'jelly' && session.song >= note.at) this.press(note.lane);
+      session.burst();
+      session.energy = 1;
+    }
+    session.update(dt);
+    this.score = session.score;
+    for (const event of session.events.splice(0)) this.react(event);
+  }
+
+  private react(event: SessionEvent) {
+    const { api, session } = this;
+    const burst = (lane: number, count: number, color: string[], speed: number) => this.sparks.burst(laneX(lane), 0.5, RING, { count, color, speed, size: 0.18, up: 5 });
+    if (event.type === 'beat') {
       this.pulse = 1;
-      this.nextPulse += this.gap;
-      this.api.play('bounce', 0.38);
+      api.play('bounce', 0.36 * event.bass);
+      if (event.beat % 2) api.play('tap', 2);
+      return;
     }
-    for (const note of this.notes) {
-      if (note.hit || note.at > this.song - GOOD) continue;
-      note.hit = true;
-      this.combo = 0;
-      this.energy -= 0.11;
-    }
-    this.notes = this.notes.filter((note) => !(note.hit && note.at < this.song + GOOD));
-    if (this.energy <= 0) {
-      this.end('Se fue la luz', {
-        score: this.score, detail: this.beats < 40 ? 'Toca cada carril cuando la burbuja llegue a su aro.' : undefined,
-        stats: [{ label: 'Mejor racha', value: String(this.bestCombo) }, { label: 'Perfectas', value: String(this.perfects) }],
-      });
-    }
+    if (event.type === 'track') {
+      this.from = Math.max(0, event.index - 1);
+      this.mix = event.index ? 0 : 1;
+      this.banner = { text: TRACKS[event.index % TRACKS.length]!.name, t: 2.6 };
+      if (event.index) api.play('lap');
+    } else if (event.type === 'hit') {
+      const { note, quality } = event;
+      const color = LANES[note.lane]!;
+      const perfect = quality === 'perfect';
+      this.rings.push({ lane: note.lane, t: 0 });
+      if (note.kind === 'gold') this.counts.golds += 1;
+      this.label = { text: note.kind === 'gold' ? '¡Dorada!' : perfect ? '¡Perfecto!' : 'Bien', color: note.kind === 'gold' ? '#ffe04a' : perfect ? '#ffffff' : '#c8c0f0', t: 0.5, lane: note.lane };
+      burst(note.lane, perfect ? 14 : 7, [color, '#ffffff'], perfect ? 6 : 4);
+      api.play('catch', note.pitch * 1.1);
+      if (session.combo % 24 === 0) {
+        this.banner = { text: `Racha ×${session.combo}`, t: 1.2 };
+        api.play('coin', 1.3);
+      }
+    } else if (event.type === 'held') {
+      this.counts.holds += 1;
+      burst(event.note.lane, 12, [LANES[event.note.lane]!, '#ffffff'], 6);
+      api.play('coin', event.note.pitch);
+    } else if (event.type === 'miss' || event.type === 'dropped') {
+      this.label = { text: event.type === 'miss' ? 'Se escapó' : '¡Mantén!', color: '#ff9ab0', t: 0.5, lane: event.note.lane };
+    } else if (event.type === 'sting') {
+      this.shake.add(9);
+      burst(event.note.lane, 18, ['#c86aff', '#ffe04a'], 6);
+      this.label = { text: '¡Medusa!', color: '#e0a0ff', t: 0.7, lane: event.note.lane };
+      api.play('hit');
+    } else if (event.type === 'empty') api.play('tap', 0.5);
+    else if (event.type === 'fever') {
+      this.banner = { text: '¡FIEBRE!', t: 1.8 };
+      for (const lane of [0, 1, 2, 3]) burst(lane, 26, [...LANES], 9);
+      api.play('boost');
+    } else if (event.type === 'dead') this.close();
+  }
+
+  private close() {
+    const { api, session } = this;
+    api.play('lose');
+    this.end('Se fue la luz', {
+      delay: 1.6, score: session.score, detail: session.index === 0 ? 'Toca cada carril cuando la burbuja llegue a su aro.' : undefined,
+      stats: [{ label: 'Tema', value: session.track.name }, { label: 'Mejor racha', value: String(session.best) }, { label: 'Perfectas', value: String(session.perfects) }],
+      coins: 2 + Math.floor(session.score / 260) + session.index * 5 + api.upgrade('coin') * 4,
+      counts: { ...this.counts, hits: session.hits, perfects: session.perfects, fevers: session.fevers, streak: session.best, track: session.index + 1 },
+    });
   }
 
   override update(dt: number) {
     super.update(dt);
-    this.pulse = damp(this.pulse, 0, 6, dt);
-    this.flash = this.flash.map((v) => damp(v, 0, 8, dt));
+    this.sparks.update(dt);
+    const { session } = this;
+    this.pulse = Math.max(0, this.pulse - dt * 3.4);
+    this.mix = Math.min(1, this.mix + dt * 0.7);
+    this.wild = damp(this.wild, Number(session.fever > 0), 4, dt);
+    this.spin += dt * (0.5 + this.wild * 2.5);
+    this.label.t -= dt;
+    this.banner.t -= dt;
+    for (const ring of this.rings) ring.t += dt * 3;
+    while (this.rings[0] && this.rings[0].t > 1) this.rings.shift();
+    for (const lane of [0, 1, 2, 3]) {
+      const holding = session.notes.some((note) => note.state === 3 && note.lane === lane);
+      this.glow[lane] = holding ? 1 : damp(this.glow[lane]!, 0, 7, dt);
+      if (holding && this.rng() < 0.35) this.sparks.burst(laneX(lane), 0.4, RING, { count: 1, color: [LANES[lane]!, '#ffffff'], speed: 4, size: 0.16, up: 5 });
+    }
   }
 
   override hud() {
-    return [...this.scoreHud(), { label: 'Racha', value: `${this.combo} ×${Math.min(4, 1 + Math.floor(this.combo / 12))}`, hot: this.combo >= 12 }];
+    const { session } = this;
+    return [{ label: 'Puntos', value: String(session.score) }, { label: 'Racha', value: `${session.combo} · ×${session.multiplier}`, hot: session.multiplier > 1 }, { label: 'Tema', value: session.track.name }];
+  }
+
+  private track() {
+    const { session, world: { bits }, pulse, wild, spin } = this;
+    const { song } = session;
+    bits.deck.put(0, 0, 0);
+    for (const lane of [0, 1, 2, 3]) {
+      const x = laneX(lane);
+      const color = LANES[lane]!;
+      bits.lane.put(x, 0, 0, { color });
+      bits.pad.put(x, 0, RING, { color, s: 1 + pulse * 0.05 });
+      const glow = this.glow[lane]!;
+      if (glow > 0.05) {
+        bits.core.put(x, 0, RING, { color, s: 0.4 + glow * 0.6 });
+        bits.flare.put(x, 0, RING, { color, sy: glow, sx: 0.7 + glow * 0.3, sz: 0.7 + glow * 0.3 });
+      }
+    }
+    for (let i = 0; i <= 4; i++) bits.rail.put(laneX(i - 0.5), 0, 0, { color: i % 4 ? '#5a4ab0' : wild > 0.5 ? LANES[Math.floor(spin * 4 + i) % 4]! : HALL[session.index % 6]!.trim, sx: i % 4 ? 0.4 : 1.2, sy: i % 4 ? 0.3 : 1 });
+    const gap = 60 / session.track.bpm;
+    for (let i = 0; i < 9; i++) {
+      const z = RING - ((i + 1) * gap - ((song - 2.4 + 100 * gap) % gap)) * SPEED;
+      if (z > -28) bits.bar.put(0, 0, z, { color: '#8a7ae0' });
+    }
+    for (const { lane, t } of this.rings) bits.wave.put(laneX(lane), 0, RING, { s: 0.8 + t * 1.2, sy: 1 - t, color: LANES[lane]! });
+    for (const note of session.notes) {
+      if (note.state === 1) continue;
+      const z = note.state === 3 ? RING : RING - (note.at - song) * SPEED;
+      if (z < -27) continue;
+      const x = laneX(note.lane);
+      const color = note.state === 2 ? '#5a5080' : LANES[note.lane]!;
+      const appear = clamp((z + 27) / 5, 0, 1);
+      if (note.kind === 'hold') {
+        const far = RING - (note.at + note.len - song) * SPEED;
+        if (z > far) bits.tail.put(x, 0, (z + far) / 2, { sz: z - far, color });
+      }
+      if (note.state === 2 && z > RING + 2.4) continue;
+      if (note.kind === 'jelly') bits.jelly.put(x, 0.1 + Math.sin(song * 6 + note.at) * 0.1, z, { s: appear * 1.05, rz: Math.sin(song * 4) * 0.12 });
+      else if (note.kind === 'gold') bits.gold.put(x, 0.12, z, { s: appear * 1.2, ry: Math.sin(song * 4 + note.at) * 0.5 });
+      else bits.note.put(x, 0, z, { s: appear * (1 + pulse * 0.06), color });
+    }
+  }
+
+  private hall(time: number) {
+    const { session, world: { bits, fans }, pulse, wild, spin } = this;
+    const look = HALL[session.index % 6]!;
+    bits.floor.put(0, 0, 0, { color: look.floor });
+    bits.booth.put(0, 0, -11.6);
+    for (let i = 0; i < 14; i++) bits.eq.put((i - 6.5) * 0.49, 0.18, -10.66, { sy: 0.15 + Math.abs(Math.sin(time * (3 + (i % 4)) + i * 2)) * (0.35 + pulse * 0.75), color: LANES[i % 4]! });
+    for (const k of [-1, 1]) {
+      bits.speaker.put(k * 5.4, -0.4, -11.6, { ry: -k * 0.25 });
+      for (const [y, s] of [[0.7, 1], [2.3, 0.7]] as const) bits.cone.put(k * 5.4 - k * 0.2, y, -10.75, { s: s * (0.85 + pulse * 0.35), color: look.trim, ry: -k * 0.25 });
+    }
+    bits.disco.put(0, this.tall ? 9.5 : 8.2, -11, { ry: spin, s: 1.05 });
+    for (let i = 0; i < 6; i++) bits.beam.put((i - 2.5) * 2.4, 13, -13, { rz: Math.sin(spin * 1.1 + i * 1.3) * (0.4 + wild * 0.3), rx: -0.22 + Math.cos(spin + i) * 0.16, color: LANES[(i + Math.floor(spin)) % 4]!, sx: 0.6 + pulse * 0.4 + wild * 0.3, sz: 0.7 });
+    for (let i = 0; i < 26; i++) {
+      const side = i % 2 ? 1 : -1;
+      const row = i >> 1;
+      const x = side * (5.6 + (row % 3) * 1.7);
+      const z = -8.6 + Math.floor(row / 3) * 2.6 + (row % 3) * 0.5;
+      const hop = Math.abs(Math.sin((session.song / (60 / session.track.bpm)) * Math.PI + (row % 2) * 0.6)) * (0.25 + wild * 0.75) * (0.4 + session.energy * 0.6);
+      fans[(i * 3 + row) % fans.length]!.put(x, -0.4 + hop, z, { ry: -side * 0.75 + Math.sin(time * 2 + i) * 0.15, rz: Math.sin(time * 4 + i) * 0.12 * (1 + wild), s: 1.15 });
+    }
+    for (let i = 0; i < 16; i++) {
+      const side = i % 2 ? 1 : -1;
+      const row = i >> 1;
+      const [x, z] = [side * (10.5 + (row % 3) * 2.2), -19 + row * 2.7];
+      if (row % 3 === 1) bits.coral.put(x, -0.4, z, { s: 1.5, color: look.trim });
+      else bits.weed.put(x, -0.4, z, { rz: Math.sin(time * 1.3 + i) * 0.1, s: 1.25, color: look.weed });
+    }
+    for (let i = 0; i < 40; i++) bits.bubble.put(((i * 5.7) % 30) - 15 + Math.sin(time + i) * 0.4, (time * (0.8 + (i % 3) * 0.3) + i * 0.71) % 13, -22 + ((i * 3.3) % 22), { s: 0.5 + (i % 4) * 0.3 });
   }
 
   protected draw(ctx: CanvasRenderingContext2D, view: View) {
-    const { width, height, top } = view;
-    ctx.fillStyle = DEEP;
-    ctx.fillRect(0, 0, width, height);
-    // Focos que barren el agua
-    for (let i = 0; i < 4; i++) {
-      const x = width * (0.14 + i * 0.24);
-      const swing = Math.sin(this.time * 0.9 + i * 1.7) * 230;
-      ctx.globalAlpha = 0.08 + this.pulse * 0.08;
-      ctx.fillStyle = LANES[i]!;
-      ctx.beginPath();
-      ctx.moveTo(x - 8, 0);
-      ctx.lineTo(x + 8, 0);
-      ctx.lineTo(x + swing + 130, height);
-      ctx.lineTo(x + swing - 130, height);
-      ctx.fill();
+    const { world, time, session, wild } = this;
+    world.blend(MOODS[this.from % 6]!, MOODS[session.index % 6]!, this.mix);
+    world.begin();
+    this.hall(time);
+    this.track();
+    world.flush();
+    this.sparks.render();
+    this.dj.pose(time, this.pulse, wild);
+    world.light(0, 0, -5);
+    const jolt = this.shake.offset();
+    const jx = jolt.x * 0.01;
+    if (this.show) {
+      const a = Math.sin(time * 0.3) * 5;
+      world.aim(view, this.tall ? 52 : 42, [a, 5, 4.5], [0, 2.4, -9], true);
+      return;
     }
-    ctx.globalAlpha = 1;
-    for (let i = 0; i < 26; i++) {
-      const y = height - ((this.time * (24 + (i % 5) * 9) + i * 97) % (height + 60));
-      ctx.strokeStyle = 'rgba(160,190,255,.3)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(((i * 89) % 101) / 101 * width + Math.sin(this.time + i) * 8, y, 3 + (i % 4) * 3, 0, 7);
-      ctx.stroke();
-    }
-    const { left, lane, hitY } = this.stage(view);
-    const horizon = top + 128;
-    this.octopus(ctx, width / 2, top + 62, left, lane, horizon);
-    // Tentáculos: cada carril es uno
-    for (let i = 0; i < 4; i++) {
-      const x = left + (i + 0.5) * lane;
-      ctx.globalAlpha = 0.16 + this.flash[i]! * 0.3;
-      roundRect(ctx, x - lane * 0.42, horizon, lane * 0.84, height - horizon + 30, 26, LANES[i]!);
-      ctx.globalAlpha = 1;
-      for (let y = horizon + ((this.song * 60) % 40); y < height; y += 40) circle(ctx, x, y, 3, 'rgba(255,255,255,.18)');
-      glow(ctx, x, hitY, lane * (0.62 + this.flash[i]! * 0.4), LANES[i]!, 0.35 + this.pulse * 0.3);
-      ctx.beginPath();
-      ctx.arc(x, hitY, lane * 0.33 + this.flash[i]! * 6, 0, 7);
-      paint(ctx, DEEP, LANES[i]!, 6);
-    }
-    for (const note of this.notes) {
-      if (note.hit) continue;
-      const t = 1 - (note.at - this.song) / LEAD;
-      if (t < 0) continue;
-      const x = left + (note.lane + 0.5) * lane;
-      const y = horizon + (hitY - horizon) * t;
-      circle(ctx, x, y, lane * 0.29, '#fff');
-      circle(ctx, x, y, lane * 0.24, LANES[note.lane]!);
-      // Forma distinta por carril: no hace falta ver el color
-      at(ctx, x, y, () => {
-        ctx.beginPath();
-        if (note.lane === 0) ctx.arc(0, 0, 9, 0, 7);
-        else if (note.lane === 1) ctx.rect(-8, -8, 16, 16);
-        else if (note.lane === 2) for (const k of [0, 1, 2]) ctx.lineTo(Math.sin(k * 2.094) * 12, -Math.cos(k * 2.094) * 12);
-        else for (const k of [0, 1, 2, 3]) ctx.lineTo(Math.sin(k * 1.571) * 13, -Math.cos(k * 1.571) * 13);
-        ctx.closePath();
-        paint(ctx, DEEP);
-      });
-    }
-    // Energía
-    roundRect(ctx, left, height - 26, lane * 4, 12, 6, 'rgba(255,255,255,.18)');
-    roundRect(ctx, left, height - 26, Math.max(12, lane * 4 * this.energy), 12, 6, this.energy < 0.3 ? LANES[0] : LANES[2]);
-    this.particles.render(ctx);
-    this.popups.render(ctx);
+    // Los cuatro carriles ocupan todo el ancho del móvil.
+    if (this.tall) world.aim(view, 66, [jx, 8.4 + jolt.y * 0.01, 10.6], [jx, 0.6, -3.4], true);
+    else world.aim(view, 46, [jx, 7 + jolt.y * 0.01, 11.6], [jx, 1.75, -4.2], true);
+    this.overlay(ctx, view);
   }
 
-  private octopus(ctx: CanvasRenderingContext2D, x: number, y: number, left: number, lane: number, horizon: number) {
-    const bob = this.pulse * 9;
-    for (let i = 0; i < 4; i++) {
-      const goal = left + (i + 0.5) * lane;
-      ctx.beginPath();
-      ctx.moveTo(x + (i - 1.5) * 16, y + 24);
-      ctx.bezierCurveTo(x + (i - 1.5) * 60, y + 80, goal, y + 30, goal, horizon + 8);
-      ctx.lineCap = 'round';
-      paint(ctx, null, '#ff7a5c', 17);
+  private overlay(ctx: CanvasRenderingContext2D, view: View) {
+    const { session, world, time, label, banner } = this;
+    const stamp = (value: string, x: number, y: number, size: number, color: string) => {
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = size * 0.22;
+      ctx.strokeStyle = DEEP;
+      ctx.font = `${size}px 'Tilt Neon', system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.strokeText(value, x, y);
+      text(ctx, value, x, y, size, color);
+    };
+    // La luz del club: si se vacía, se acaba la sesión.
+    const wide = Math.min(320, view.width - 48);
+    const y = view.top + (this.api.party ? 50 : 16);
+    const left = view.width / 2 - wide / 2;
+    roundRect(ctx, left - 4, y - 10, wide + 8, 20, 10, DEEP);
+    roundRect(ctx, left, y - 6, wide, 12, 6, '#3a3070');
+    const energy = clamp(session.energy, 0, 1);
+    if (energy > 0.03) roundRect(ctx, left, y - 6, wide * energy, 12, 6, session.fever > 0 ? LANES[Math.floor(time * 8) % 4]! : energy < 0.35 ? (time % 0.4 < 0.2 ? '#ff5a7a' : '#ffffff') : '#3de0c8');
+    ctx.fillStyle = CREAM;
+    ctx.beginPath();
+    for (const [dx, dy] of [[4, -11], [-7, 2], [-1, 2], [-4, 11], [7, -2], [1, -2]] as const) ctx.lineTo(left - 14 + dx, y + dy);
+    ctx.fill();
+    // Botón de la fiebre, que se va llenando.
+    const { x: bx, y: by } = this.button;
+    const ready = session.charge >= 1;
+    const beat = ready ? 1 + Math.sin(time * 9) * 0.06 : 1;
+    circle(ctx, bx, by, 38 * beat, DEEP);
+    circle(ctx, bx, by, 33 * beat, ready ? '#ff3d8b' : '#3a3070');
+    const full = session.fever > 0 ? clamp(session.fever / 9, 0, 1) : session.charge;
+    ctx.beginPath();
+    ctx.arc(bx, by, 33 * beat, -Math.PI / 2, -Math.PI / 2 + full * Math.PI * 2);
+    ctx.lineWidth = 7;
+    ctx.strokeStyle = session.fever > 0 ? '#ffd23f' : ready ? '#ffffff' : '#ff3d8b';
+    ctx.stroke();
+    text(ctx, session.fever > 0 ? '×2' : 'FIEBRE', bx, by + 1, session.fever > 0 ? 24 : 14, CREAM);
+    if (label.t > 0) {
+      const at = world.project(view, laneX(label.lane), 1.6, RING);
+      stamp(label.text, clamp(at.x, 62, view.width - 62), at.y - 26 - (0.5 - label.t) * 50, 24, label.color);
     }
-    at(ctx, x, y + bob, () => {
-      ctx.beginPath();
-      ctx.moveTo(-46, 32);
-      ctx.bezierCurveTo(-76, -58, 76, -58, 46, 32);
-      ctx.closePath();
-      paint(ctx, '#ff7a5c', '#ffb199', 3);
-      // Gafas de sol y cascos
-      ctx.beginPath();
-      ctx.arc(0, -10, 53, Math.PI * 1.08, Math.PI * 1.92);
-      paint(ctx, null, '#e8ecff', 8);
-      for (const s of [-1, 1]) roundRect(ctx, s * 52 - 10, -18, 20, 34, 8, LANES[3]);
-      roundRect(ctx, -36, -10, 32, 20, 7, DEEP);
-      roundRect(ctx, 4, -10, 32, 20, 7, DEEP);
-      line(ctx, [[-6, -4], [6, -4]], DEEP, 5);
-      line(ctx, [[-28, -5], [-20, 3]], LANES[2], 3);
-      ctx.beginPath();
-      ctx.arc(0, 16, 10, 0.2, Math.PI - 0.2);
-      paint(ctx, null, DEEP, 4);
-    }, Math.sin(this.song * 3) * 0.07);
-    if (this.combo >= 24) text(ctx, '♪', x + 86, y - 10 + bob, 34, LANES[1]);
+    if (banner.t > 0) {
+      ctx.save();
+      ctx.globalAlpha = clamp(banner.t * 2.5, 0, 1);
+      stamp(banner.text, view.width / 2, view.height * 0.4, Math.min(50, view.width / (banner.text.length * 0.62)), '#ffffff');
+      ctx.restore();
+    }
+    const tip = session.index === 0 && time < 6 ? 'Toca el carril cuando la burbuja llegue a su aro' : session.index === 1 && this.mix < 1 ? 'Las burbujas con cola: mantén pulsado' : session.index === 2 && this.mix < 1 ? 'No toques las medusas moradas' : ready ? '¡Fiebre lista! Pulsa el botón o Espacio' : '';
+    if (!tip) return;
+    const span = Math.min(view.width - 16, tip.length * 9 + 36);
+    const ty = y + 38;
+    roundRect(ctx, view.width / 2 - span / 2, ty - 18, span, 36, 18, DEEP);
+    roundRect(ctx, view.width / 2 - span / 2 + 3, ty - 15, span - 6, 30, 15, CREAM);
+    text(ctx, tip, view.width / 2, ty + 1, Math.min(17, (span - 26) / (tip.length * 0.5)), DEEP);
   }
 }

@@ -6,13 +6,14 @@ export default defineGame({
   title: 'Última Órbita',
   tagline: 'Un toque y saltas al siguiente planeta.',
   description:
-    'Eres un cometa que va de planeta en planeta. Suéltate en el momento justo, entra en la siguiente órbita antes de que el planeta colapse y encadena saltos rápidos para multiplicar los puntos.',
+    'Eres un cometa que va de planeta en planeta por un universo en 3D. Suéltate en el momento justo, cae en la siguiente órbita antes de que se apague y encadena saltos rápidos. Con gigantes de gas, mundos de lava, estrellas que te disparan, lunas traviesas, asteroides y seis zonas hasta la Última Frontera.',
   category: 'reflejos',
-  tags: ['un botón', 'espacio', 'infinito', 'reflejos', 'partidas cortas'],
+  tags: ['espacio', 'infinito', 'reflejos', '3d'],
   publishedAt: '2026-12-26',
   popularity: 92,
   accent: '#4d7cff',
   world: { paper: '#28133a', ink: '#ffefcf', primary: '#f79a3e', onPrimary: '#28133a' },
+  flagship: true,
   status: 'published',
   fullscreen: true,
   mobile: { supported: true, orientation: 'any' },
@@ -27,7 +28,7 @@ export default defineGame({
   },
   score: { label: 'Puntos', order: 'desc', format: 'points' },
   awards: {
-    score: [[15, 'Despegue'], [50, 'Astronauta'], [120, 'Última frontera']],
+    score: [[15, 'Despegue'], [80, 'Astronauta'], [250, 'Última frontera']],
     party: 'Bandera en la luna', daily: 'Órbita diaria',
   },
 });
