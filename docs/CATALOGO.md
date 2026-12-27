@@ -23,7 +23,7 @@ Cada juego tiene una mecánica, una época gráfica y una letra que no repite ni
 | Tesela | Nonograma | Mosaico romano |
 | Patio de Vecinos | Apagar todas las luces | Fachada de noche |
 | Constelario | Dibujar de un solo trazo | Carta celeste grabada |
-| Alquimia | Ordenar líquidos | Manuscrito miniado |
+| Alquimia | Ordenar líquidos en 40 recetas | Botica en 3D |
 | Azulejo | Encajar bloques por encargos | Fachadas de Lisboa en 3D |
 | Panal | Deducir dónde están las avispas | Etiqueta de miel |
 | Canoa Brava | Esquivar, puertas y cascadas | Río en 3D, cuatro tramos |
@@ -40,7 +40,7 @@ Cada juego tiene una mecánica, una época gráfica y una letra que no repite ni
 | Liana | Balancearse y salir disparado | Selva en 3D, cuatro parajes |
 | Volcán | Pinball con multibola y erupción | Isla tiki en 3D |
 | Chapas | Fútbol por turnos | Mesa de bar |
-| Alunizaje | Aterrizar con poco combustible | Monitor de fósforo |
+| Alunizaje | Pilotar y posarse en 16 rescates | Espacio en 3D |
 | Gato de Azotea | Correr por tres carriles | Azoteas en 3D, del atardecer a la nieve |
 | Hondo | Submarino en cuevas | Fondo marino en 3D, cuatro zonas |
 | Cabeza Abajo | Plataformas con gravedad | Mansión torcida en 3D |

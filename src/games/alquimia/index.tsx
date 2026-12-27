@@ -1,5 +1,7 @@
 import { createCanvasGame } from '@/game-kit';
 import { LEVELS } from './levels';
+import { createStage } from '@/game-kit/three';
+import { BAG } from './bag';
 import { AlquimiaScene } from './scene';
 import './theme.css';
 
@@ -17,5 +19,8 @@ export default createCanvasGame({
   },
   keys: { ArrowLeft: 'left', ArrowRight: 'right', Space: 'tap', Enter: 'tap', KeyZ: 'undo', Backspace: 'undo' },
   levels: { noun: 'Receta', unlock: 'sequential', scoring: 'stars', items: LEVELS.map(({ id, name }) => ({ id, name })) },
+  bag: BAG,
+  stage: createStage,
+  showcase: (api) => new AlquimiaScene(api, true),
   create: (api) => new AlquimiaScene(api),
 });

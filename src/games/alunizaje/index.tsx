@@ -1,5 +1,7 @@
 import { createCanvasGame } from '@/game-kit';
 import { LEVELS } from './levels';
+import { createStage } from '@/game-kit/three';
+import { BAG } from './bag';
 import { AlunizajeScene } from './scene';
 import './theme.css';
 
@@ -18,5 +20,8 @@ export default createCanvasGame({
   },
   keys: { ArrowUp: 'up', KeyW: 'up', Space: 'up', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' },
   levels: { noun: 'Zona', unlock: 'sequential', scoring: 'stars', items: LEVELS.map(({ id, name }) => ({ id, name })) },
+  bag: BAG,
+  stage: createStage,
+  showcase: (api) => new AlunizajeScene(api, true),
   create: (api) => new AlunizajeScene(api),
 });

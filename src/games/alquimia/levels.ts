@@ -1,24 +1,45 @@
-export interface Recipe {
-  id: string;
-  name: string;
-  colors: number;
-  /** Semilla del reparto: comprobada con un resolutor. */
-  seed: number;
-  /** Trasvases de una buena solución. */
-  par: number;
-}
-
+/** `seed`: reparto comprobado con el resolutor. `par`: trasvases de una buena solución. `hidden`: solo se ve la capa de arriba. `seal`: puros para abrir el último matraz. */
+const recipe = (id: number, name: string, colors: number, seed: number, par: number, { hidden = false, seal = 0 } = {}) => ({ id: String(id), name, colors, seed, par, hidden, seal });
+export type Recipe = ReturnType<typeof recipe>;
 export const LEVELS: readonly Recipe[] = [
-  { id: '1', name: 'Plomo', colors: 2, seed: 3, par: 4 },
-  { id: '2', name: 'Estaño', colors: 3, seed: 4, par: 5 },
-  { id: '3', name: 'Cobre', colors: 4, seed: 5, par: 8 },
-  { id: '4', name: 'Azufre', colors: 3, seed: 9, par: 9 },
-  { id: '5', name: 'Mercurio', colors: 4, seed: 12, par: 11 },
-  { id: '6', name: 'Ámbar', colors: 5, seed: 8, par: 13 },
-  { id: '7', name: 'Plata', colors: 5, seed: 3, par: 15 },
-  { id: '8', name: 'Cinabrio', colors: 6, seed: 2, par: 15 },
-  { id: '9', name: 'Antimonio', colors: 6, seed: 7, par: 16 },
-  { id: '10', name: 'Fósforo', colors: 7, seed: 4, par: 21 },
-  { id: '11', name: 'Oro', colors: 7, seed: 11, par: 22 },
-  { id: '12', name: 'Piedra filosofal', colors: 8, seed: 5, par: 25 },
+  recipe(1, 'Agua de charco', 2, 14, 4),
+  recipe(2, 'Cosquillas', 3, 64, 6),
+  recipe(3, 'Hipo', 3, 16, 8),
+  recipe(4, 'Sueño ligero', 4, 24, 12),
+  recipe(5, 'Pecas', 4, 88, 12),
+  recipe(6, 'Voz de pito', 5, 96, 14),
+  recipe(7, 'Pies fríos', 4, 20, 13),
+  recipe(8, 'Buen humor', 5, 91, 16),
+  recipe(9, 'Tinta invisible', 5, 22, 16, { hidden: true }),
+  recipe(10, 'Risa floja', 6, 93, 19, { hidden: true }),
+  recipe(11, 'Musgo', 5, 80, 13),
+  recipe(12, 'Pelo rizado', 5, 74, 14, { hidden: true }),
+  recipe(13, 'Girasol', 6, 19, 19, { hidden: true }),
+  recipe(14, 'Olor a bizcocho', 5, 62, 15, { seal: 1 }),
+  recipe(15, 'Semilla valiente', 6, 56, 18, { hidden: true }),
+  recipe(16, 'Mariposas', 6, 36, 18, { hidden: true }),
+  recipe(17, 'Lluvia de bolsillo', 6, 79, 18),
+  recipe(18, 'Orejas de conejo', 7, 45, 23, { hidden: true, seal: 1 }),
+  recipe(19, 'Miel de luna', 6, 95, 20, { hidden: true }),
+  recipe(20, 'Primavera', 7, 89, 23),
+  recipe(21, 'Polvo de cometa', 6, 69, 17, { hidden: true }),
+  recipe(22, 'Ojos de gato', 6, 70, 16, { hidden: true, seal: 1 }),
+  recipe(23, 'Eco', 7, 99, 21),
+  recipe(24, 'Botas ligeras', 6, 37, 18, { hidden: true }),
+  recipe(25, 'Noche en frasco', 7, 31, 22, { hidden: true }),
+  recipe(26, 'Memoria', 7, 123, 22, { seal: 1 }),
+  recipe(27, 'Tres deseos', 7, 68, 23, { hidden: true }),
+  recipe(28, 'Imán de calcetines', 7, 111, 22, { hidden: true }),
+  recipe(29, 'Eclipse', 7, 42, 23),
+  recipe(30, 'Salto a la Luna', 8, 92, 26, { hidden: true, seal: 2 }),
+  recipe(31, 'Trueno', 7, 107, 22, { hidden: true, seal: 2 }),
+  recipe(32, 'Escarcha', 7, 80, 21),
+  recipe(33, 'Fuego manso', 8, 60, 23, { hidden: true, seal: 2 }),
+  recipe(34, 'Espejo', 7, 61, 20, { hidden: true, seal: 2 }),
+  recipe(35, 'Segunda sombra', 7, 123, 22, { hidden: true }),
+  recipe(36, 'Reloj de arena', 8, 119, 26, { hidden: true }),
+  recipe(37, 'Dragón pequeño', 8, 92, 26, { hidden: true, seal: 2 }),
+  recipe(38, 'Tormenta', 8, 121, 24, { seal: 2 }),
+  recipe(39, 'Oro', 8, 101, 23, { hidden: true, seal: 2 }),
+  recipe(40, 'Piedra filosofal', 8, 137, 27, { hidden: true }),
 ];

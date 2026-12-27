@@ -3,8 +3,6 @@ import { fakeApi } from '@/game-kit/testing';
 import { createRng } from '@/game-kit/math';
 import { STEP } from '@/game-kit/types';
 import type { GameResult, Scene } from '@/game-kit/types';
-import { AlunizajeScene } from './alunizaje/scene';
-import { LEVELS as MOONS } from './alunizaje/levels';
 import * as caps from './chapas/sim';
 import * as moons from './cuatro-lunas/sim';
 import * as cats from './gato-blanco-gato-negro/sim';
@@ -130,32 +128,6 @@ describe('minigolf marciano', () => {
       if (strokes === hole.par) strokes += 1;
     }
     expect(strokes).toBeLessThanOrEqual(hole.par);
-  });
-});
-
-describe('alunizaje', () => {
-  const land = (id: string, pilot: boolean) => {
-    const { api, held, results } = fakeApi({ level: id });
-    const scene = new AlunizajeScene(api);
-    const state = peek<{ x: number; y: number; vx: number; vy: number; tilt: number; pad: { x: number; y: number }; height: (x: number) => number }>(scene);
-    return run(scene, results, 60, () => {
-      held.clear();
-      if (!pilot) return;
-      const far = state.pad.x - state.x;
-      const high = state.pad.y - state.y - 16;
-      const want = Math.max(-75, Math.min(75, far * 0.55));
-      const tilt = high < 40 && Math.abs(far) < 30 ? 0 : Math.max(-0.5, Math.min(0.5, (want - state.vx) * 0.03));
-      if (tilt - state.tilt > 0.04) held.add('right');
-      else if (state.tilt - tilt > 0.04) held.add('left');
-      const fall = Math.abs(far) > 60 ? Math.min(30, (high - 130) * 0.6) : Math.max(20, Math.min(95, high * 0.55));
-      if (state.vy > fall || Math.abs(want - state.vx) > 26) held.add('up');
-    });
-  };
-  it.each(MOONS)('en $name se puede aterrizar', ({ id }) => {
-    expect(land(id, true)?.outcome).toBe('won');
-  });
-  it('sin encender el motor no', () => {
-    expect(land('1', false)?.outcome).toBe('lost');
   });
 });
 

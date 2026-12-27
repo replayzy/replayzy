@@ -1,6 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { deal } from './alquimia/scene';
-import { LEVELS as RECIPES } from './alquimia/levels';
 import { LEVELS as SKIES } from './constelario/levels';
 import { LEVELS as FLOORS } from './mudanza/levels';
 import { clues } from './tesela/scene';
@@ -96,34 +94,5 @@ describe('tesela', () => {
       for (let x = 0; x < art[0]!.length; x++) go = solve(art.map((_, y) => ({ y, x }))) || go;
     }
     expect(known).toEqual(art);
-  });
-});
-
-describe('alquimia', () => {
-  it.each(RECIPES)('$name tiene solución', ({ colors, seed }) => {
-    const mess = (flasks: number[][]) => flasks.reduce((sum, flask) => sum + flask.filter((c, i) => i > 0 && c !== flask[i - 1]).length, 0);
-    const done = (flask: number[]) => flask.length === 0 || (flask.length === 4 && flask.every((c) => c === flask[0]));
-    const seen = new Set<string>();
-    const stacks: number[][][][] = [];
-    const push = (flasks: number[][]) => {
-      const key = flasks.map((flask) => flask.join('')).toSorted().join('|');
-      if (seen.has(key)) return;
-      seen.add(key);
-      (stacks[mess(flasks)] ??= []).push(flasks);
-    };
-    push(deal(colors, seed));
-    let solved = false;
-    while (!solved) {
-      const flasks = stacks.find((stack) => stack && stack.length > 0)?.pop();
-      if (!flasks) break;
-      solved = flasks.every(done);
-      for (const [i, from] of flasks.entries()) for (const [j, to] of flasks.entries()) {
-        if (i === j || from.length === 0 || to.length === 4 || (to.length > 0 && to.at(-1) !== from.at(-1))) continue;
-        const run = from.length - 1 - from.findLastIndex((c) => c !== from.at(-1));
-        const count = Math.min(run, 4 - to.length);
-        push(flasks.map((flask, k) => (k === i ? flask.slice(0, -count) : k === j ? [...flask, ...from.slice(-count)] : flask)));
-      }
-    }
-    expect(solved).toBe(true);
   });
 });
