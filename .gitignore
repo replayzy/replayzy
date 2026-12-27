@@ -11,3 +11,5 @@ dist
 !.vscode/extensions.json
 *.log
 dist-server/
+__pycache__
+dist-standalone
