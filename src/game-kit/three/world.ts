@@ -12,7 +12,7 @@ export interface Mood {
   power: number;
 }
 
-interface WorldOptions { mood: Mood; near: number; far: number; sun?: readonly [number, number, number]; shadow?: number }
+interface WorldOptions { mood: Mood; near: number; far: number; sun?: readonly [number, number, number]; shadow?: number; detail?: number }
 
 const mixed = new Color();
 
@@ -20,13 +20,13 @@ const mixed = new Color();
 export class World {
   readonly scene = new Scene();
   readonly camera = new PerspectiveCamera(60, 1, 0.1, 400);
-  private readonly sky: Color;
-  private readonly fog: Fog;
-  private readonly hemisphere: HemisphereLight;
-  private readonly sun: DirectionalLight;
+  protected readonly sky: Color;
+  protected readonly fog: Fog;
+  protected readonly hemisphere: HemisphereLight;
+  protected readonly sun: DirectionalLight;
   private readonly from: Vector3;
 
-  constructor({ mood, near, far, sun = [-9, 18, 7], shadow = 22 }: WorldOptions) {
+  constructor({ mood, near, far, sun = [-9, 18, 7], shadow = 22, detail = 1024 }: WorldOptions) {
     this.sky = new Color(mood.sky);
     this.fog = new Fog(mood.sky, near, far);
     this.scene.background = this.sky;
@@ -36,7 +36,7 @@ export class World {
     this.sun = new DirectionalLight(mood.sun, mood.power);
     this.from = new Vector3(...sun);
     this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(1024, 1024);
+    this.sun.shadow.mapSize.set(detail, detail);
     this.sun.shadow.bias = -0.0012;
     this.sun.shadow.normalBias = 0.04;
     Object.assign(this.sun.shadow.camera, { left: -shadow, right: shadow, top: shadow, bottom: -shadow, near: 1, far: 70 });

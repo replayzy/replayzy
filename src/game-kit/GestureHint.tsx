@@ -5,7 +5,7 @@ import type { Gesture } from './types';
 const SECONDS = 6;
 
 /** Enseña el gesto con un dibujo animado. Se va en cuanto se toca algo. */
-export function GestureHint({ gesture, touch }: { gesture: Gesture; touch: boolean }) {
+export function GestureHint({ gesture, touch, words }: { gesture: Gesture; touch: boolean; words?: string | undefined }) {
   const [visible, setVisible] = useState(true);
   useEffect(() => {
     const hide = () => setVisible(false);
@@ -18,6 +18,7 @@ export function GestureHint({ gesture, touch }: { gesture: Gesture; touch: boole
       window.removeEventListener('keydown', hide);
     };
   }, []);
+  if (visible && words) return <p className="kit-tip">{words}</p>;
   // Con botones en pantalla no hace falta dibujar otros.
   if (!visible || (touch && (gesture === 'steer' || gesture === 'run'))) return null;
   return (
