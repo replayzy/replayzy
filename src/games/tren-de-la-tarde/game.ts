@@ -6,20 +6,21 @@ export default defineGame({
   title: 'Tren de la Tarde',
   tagline: 'Con cada pasajero, un vagón más.',
   description:
-    'Un expreso que no para de crecer recorre los campos recogiendo viajeros. Coge la saca del correo antes de que se vaya y no te cruces con tu propia cola.',
+    'Un expreso que crece vagón a vagón por una maqueta en 3D. Recoge viajeros, no te cruces con tu cola y llega a la estación con el tren lleno. Trigales, costa, montaña nevada y la gran ciudad, con túneles, vacas en la vía y sacas de correo.',
   category: 'arcade',
-  tags: ['trenes', 'clásico', 'crecer', 'reflejos', 'puntuación'],
+  tags: ['trenes', 'clásico', 'crecer', 'reflejos', '3d'],
   publishedAt: '2026-12-26',
-  popularity: 81,
+  popularity: 91,
   accent: '#e5a93b',
   world: { paper: '#13233a', ink: '#f6e7c6', primary: '#e5a93b', onPrimary: '#13233a' },
+  flagship: true,
   status: 'published',
   fullscreen: true,
   mobile: { supported: true, orientation: 'any' },
   howToPlay: [
     'Gira hacia los pasajeros para recogerlos.',
     'Cada uno añade un vagón al tren.',
-    'No te salgas ni choques con tu cola.',
+    'Con el tren lleno, llévalo a la estación.',
   ],
   controls: {
     desktop: [{ input: 'Flechas o WASD', action: 'Girar' }],
@@ -27,7 +28,7 @@ export default defineGame({
   },
   score: { label: 'Puntos', order: 'desc', format: 'points' },
   awards: {
-    score: [[100, 'Jefe de vagón'], [300, 'Puntualidad inglesa'], [700, 'Gran expreso']],
+    score: [[150, 'Jefe de vagón'], [700, 'Puntualidad inglesa'], [1800, 'Gran expreso']],
     party: 'Vía libre', daily: 'Abono de tres días',
   },
 });

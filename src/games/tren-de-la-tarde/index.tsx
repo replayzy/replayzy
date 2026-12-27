@@ -1,4 +1,6 @@
 import { createCanvasGame } from '@/game-kit';
+import { createStage } from '@/game-kit/three';
+import { BAG } from './bag';
 import { TrenDeLaTardeScene } from './scene';
 import './theme.css';
 
@@ -15,5 +17,8 @@ export default createCanvasGame({
     drum: 'xx.xxx.xxx.xxx.x',
   },
   keys: { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down' },
+  bag: BAG,
+  stage: createStage,
+  showcase: (api) => new TrenDeLaTardeScene(api, true),
   create: (api) => new TrenDeLaTardeScene(api),
 });

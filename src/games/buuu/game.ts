@@ -6,13 +6,14 @@ export default defineGame({
   title: '¡Buuu!',
   tagline: 'Una película muda. El público, no tanto.',
   description:
-    'El cine Ideal tiene fantasmas y tú tienes que recoger todas las palomitas antes de la próxima sesión. Coge una linterna, dales un susto tú a ellos y cambia de rollo.',
+    'El cine Ideal está encantado y te toca recoger todas las palomitas antes de la próxima sesión. Recorre en 3D el vestíbulo, el patio de butacas y el sótano, esquiva a cuatro fantasmas con manías, coge la linterna y dales un susto tú a ellos.',
   category: 'arcade',
-  tags: ['laberinto', 'fantasmas', 'cine', 'clásico', 'persecución'],
+  tags: ['laberinto', 'fantasmas', 'cine', 'clásico', '3d'],
   publishedAt: '2026-12-26',
-  popularity: 87,
+  popularity: 94,
   accent: '#e33b2e',
   world: { paper: '#0e0d0b', ink: '#e9e3d2', primary: '#e33b2e', onPrimary: '#0e0d0b' },
+  flagship: true,
   status: 'published',
   fullscreen: true,
   mobile: { supported: true, orientation: 'any' },
@@ -27,7 +28,7 @@ export default defineGame({
   },
   score: { label: 'Puntos', order: 'desc', format: 'points' },
   awards: {
-    score: [[150, 'Acomodador novato'], [500, 'Cazafantasmas'], [1500, 'Clásico del cine']],
+    score: [[250, 'Acomodador novato'], [900, 'Cazafantasmas'], [2500, 'Clásico del cine']],
     party: 'Óscar al mejor susto', daily: 'Abonado al cine',
   },
 });

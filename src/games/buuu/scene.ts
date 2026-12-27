@@ -1,58 +1,35 @@
-import { at, BaseScene, circle, clamp, damp, ellipse, fitBoard, line, paint, poly, roundRect, TAU, text } from '@/game-kit';
+import { BaseScene, clamp, damp, roundRect, text } from '@/game-kit';
 import type { PointerInput, SceneApi, View } from '@/game-kit';
-import { COLS, distances, MAZE, open, ROWS, WAYS, wrap } from './maze';
-import type { Cell } from './maze';
+import { Sparks } from '@/game-kit/three';
+import { Cinema, SNACKS } from './cinema';
+import type { CinemaEvent, Walker } from './cinema';
+import { COLS, open, ROWS, WAYS } from './maze';
+import { GHOSTS, Hall, MOODS, ROOMS, Usher } from './models';
 
-const BLACK = '#0e0d0b';
-const SILVER = '#e9e3d2';
-const GREY = '#8d8779';
-const DARK = '#2b2823';
 const RED = '#e33b2e';
-
-interface Walker { x: number; y: number; dir: Cell; t: number }
-interface Ghost extends Walker { name: number; state: 'chase' | 'scared' | 'eyes'; wait: number }
-const HOME: Cell = [8, 9];
+const SILVER = '#f4ecd8';
+const TITLES = ['EL PASILLO MALDITO', 'LA BUTACA VACÍA', 'NO BAJES AL SÓTANO', 'EL REGRESO DEL PASILLO', 'LA BUTACA CONTRAATACA', 'ALGO EN LAS TUBERÍAS'] as const;
+const hash = (n: number) => Math.abs(Math.sin(n * 71.3) * 43758.5) % 1;
 
 /** El cine está encantado: recoge las palomitas y alumbra a los fantasmas. */
 export class BuuuScene extends BaseScene {
-  private hero: Walker = this.enter();
-  private want: Cell | null = null;
-  private ghosts: Ghost[] = [];
-  private corn = new Set<number>();
-  private lamps = new Set<number>();
-  private reel = 1;
-  private lives = 3;
-  private light = 0;
-  private chain = 0;
-  private pause = 1.6;
+  readonly sim: Cinema;
+  readonly world = new Hall();
+  private readonly hero: Usher;
+  private readonly sparks = new Sparks(this.world.scene, { max: 220 });
+  private readonly show: boolean;
   private swipe: { x: number; y: number } | null = null;
-  private face = 1;
-  private eaten = 0;
-  private card = { text: 'Rollo 1', t: 1.6 };
+  private turn = 0;
+  private phase = 0;
+  private eye = { x: 0, z: 3 };
+  private boo = 0;
 
-  constructor(api: SceneApi) {
+  constructor(api: SceneApi, show = false) {
     super(api);
-    this.fill();
-    this.reset();
-  }
-
-  private enter(): Walker {
-    return { x: 8, y: 13, dir: [0, 0], t: 0 };
-  }
-
-  private fill() {
-    MAZE.forEach((row, y) => [...row].forEach((tile, x) => {
-      if (tile === '.') this.corn.add(y * COLS + x);
-      if (tile === 'o') this.lamps.add(y * COLS + x);
-    }));
-  }
-
-  private reset() {
-    this.hero = this.enter();
-    this.want = null;
-    this.light = 0;
-    const many = Math.min(4, 1 + this.reel);
-    this.ghosts = Array.from({ length: many }, (_, i) => ({ x: i === 0 ? 8 : 8, y: i === 0 ? 7 : 9, dir: [0, 0], t: 0, name: i, state: 'chase', wait: i * 3.2 }));
+    this.show = show;
+    this.sim = new Cinema(api.seed, Object.fromEntries(['speed', 'light', 'lives', 'snack', 'tip'].map((id) => [id, api.upgrade(id)])));
+    this.hero = new Usher(api.skin);
+    this.world.scene.add(this.hero.group);
   }
 
   protected pointer({ type, x, y }: PointerInput) {
@@ -60,317 +37,231 @@ export class BuuuScene extends BaseScene {
     else if (type === 'move' && this.swipe) {
       const [dx, dy] = [x - this.swipe.x, y - this.swipe.y];
       if (Math.hypot(dx, dy) < 18) return;
-      this.want = Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)];
+      this.sim.want = Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)];
       this.swipe = { x, y };
     } else if (type !== 'move') this.swipe = null;
   }
 
   protected action(action: string, down: boolean) {
-    if (down && action in WAYS) this.want = WAYS[action as keyof typeof WAYS];
+    if (down && action in WAYS) this.sim.want = WAYS[action as keyof typeof WAYS];
+  }
+
+  /** En la portada pasea sin que le pillen. */
+  private autopilot() {
+    const { sim } = this;
+    const { hero, maze } = sim;
+    sim.lives = 3;
+    for (const ghost of sim.ghosts) ghost.wait = Math.max(ghost.wait, Math.hypot(ghost.x - hero.x, ghost.y - hero.y) < 3 ? 0.4 : 0);
+    if (hero.t > 0.1) return;
+    const ways = Object.values(WAYS).filter(([x, y]) => open(maze, hero.x + x, hero.y + y) && (x !== -hero.dir[0] || y !== -hero.dir[1]) && hero.y + y > 10);
+    if (ways.length > 0) sim.want = ways[Math.floor(this.rng() * ways.length)]!;
   }
 
   protected step(dt: number) {
-    if (this.pause > 0) {
-      this.pause -= dt;
-      return;
-    }
-    if (this.light > 0) {
-      this.light -= dt;
-      if (this.light <= 0) for (const ghost of this.ghosts) if (ghost.state === 'scared') ghost.state = 'chase';
-    }
-    this.walk(this.hero, 5.6 * dt, () => {
-      const { hero, want } = this;
-      if (want && open(hero.x + want[0], hero.y + want[1])) hero.dir = want;
-      else if (!open(hero.x + hero.dir[0], hero.y + hero.dir[1])) hero.dir = [0, 0];
-      this.eat();
-    });
-    // Dar media vuelta se puede en cualquier momento.
-    const { hero, want } = this;
-    if (want && want[0] === -hero.dir[0] && want[1] === -hero.dir[1] && (want[0] || want[1])) {
-      hero.x = wrap(hero.x + hero.dir[0]);
-      hero.y += hero.dir[1];
-      hero.t = 1 - hero.t;
-      hero.dir = want;
-    }
-    if (hero.dir[0]) this.face = hero.dir[0];
-    const map = distances([hero.x, hero.y]);
-    for (const ghost of this.ghosts) {
-      if (ghost.wait > 0) {
-        ghost.wait -= dt;
-        continue;
-      }
-      const speed = ghost.state === 'eyes' ? 11 : ghost.state === 'scared' ? 2.9 : Math.min(5.3, 3.6 + this.reel * 0.25 + ghost.name * 0.08);
-      this.walk(ghost, speed * dt, () => this.think(ghost, map));
-      if (this.near(ghost)) this.meet(ghost);
-      if (this.over || this.pause > 0) return;
-    }
-    if (this.corn.size === 0) {
-      this.reel += 1;
-      this.score += 100;
-      this.api.play('lap');
-      this.fill();
-      this.reset();
-      this.pause = 1.8;
-      this.card = { text: `Rollo ${this.reel}`, t: 1.8 };
-    }
+    const { sim } = this;
+    if (this.show) this.autopilot();
+    sim.step(dt);
+    this.score = sim.score;
+    for (const event of sim.events.splice(0)) this.react(event);
   }
 
-  private walk(who: Walker, distance: number, arrive: () => void) {
-    if (!who.dir[0] && !who.dir[1]) {
-      arrive();
-      if (!who.dir[0] && !who.dir[1]) return;
-    }
-    who.t += distance;
-    while (who.t >= 1) {
-      who.t -= 1;
-      who.x = wrap(who.x + who.dir[0]);
-      who.y += who.dir[1];
-      arrive();
-      if (!who.dir[0] && !who.dir[1]) who.t = 0;
-    }
+  private at(who: { x: number; y: number }) {
+    return { x: who.x - (COLS - 1) / 2, z: who.y - (ROWS - 1) / 2 };
   }
 
-  private eat() {
-    const key = this.hero.y * COLS + this.hero.x;
-    if (this.corn.delete(key)) {
-      this.score += 1;
-      this.eaten += 1;
-      this.api.play('tap', 1.3 + (this.eaten % 2) * 0.25);
-    } else if (this.lamps.delete(key)) {
-      this.light = Math.max(4, 8 - this.reel * 0.5);
-      this.chain = 0;
-      this.api.play('boost');
-      for (const ghost of this.ghosts) if (ghost.state === 'chase') {
-        ghost.state = 'scared';
-        if (ghost.wait <= 0 && (ghost.dir[0] || ghost.dir[1])) {
-          ghost.x = wrap(ghost.x + ghost.dir[0]);
-          ghost.y += ghost.dir[1];
-          ghost.t = 1 - ghost.t;
-          ghost.dir = [-ghost.dir[0], -ghost.dir[1]];
-        }
-      }
-    }
+  private place({ x, y, dir, t }: Walker) {
+    return this.at({ x: x + dir[0] * t, y: y + dir[1] * t });
   }
 
-  /** Cada fantasma tiene su manera: uno persigue, otro se adelanta, otro duda y otro vigila esquinas. */
-  private think(ghost: Ghost, map: Map<number, number>) {
-    if (ghost.state === 'eyes' && ghost.x === HOME[0] && ghost.y === HOME[1]) {
-      ghost.state = 'chase';
-      ghost.wait = 0.8;
-      ghost.dir = [0, 0];
-    }
-    const options = Object.values(WAYS).filter(([dx, dy]) => open(ghost.x + dx, ghost.y + dy, true) && !(dy === 1 && MAZE[ghost.y + 1]?.[ghost.x] === '=' && ghost.state !== 'eyes'));
-    const ahead = options.filter(([dx, dy]) => dx !== -ghost.dir[0] || dy !== -ghost.dir[1] || (!dx && !dy));
-    const list = ahead.length > 0 ? ahead : options;
-    const { hero } = this;
-    const value = ([dx, dy]: Cell) => {
-      const [x, y] = [wrap(ghost.x + dx), ghost.y + dy];
-      const far = map.get(y * COLS + x) ?? 99;
-      if (ghost.state === 'eyes') return Math.hypot(x - HOME[0], y - HOME[1]) + (MAZE[y]?.[x] === '=' ? -9 : 0) + this.rng() * 2;
-      if (ghost.state === 'scared') return -far + this.rng() * 6;
-      const rest = Math.sin(this.time * 0.45 + ghost.name * 1.7) < -0.72;
-      if (rest) return Math.hypot(x - (ghost.name % 2 ? 15 : 1), y - (ghost.name > 1 ? 17 : 1));
-      if (ghost.name === 1) return Math.hypot(x - hero.x - hero.dir[0] * 4, y - hero.y - hero.dir[1] * 4);
-      if (ghost.name === 2) return far + this.rng() * 9;
-      return far + this.rng() * (3 - Math.min(2.5, this.reel * 0.4));
+  private react({ type, x, y, value = 0, name = 0 }: CinemaEvent) {
+    const { api, sparks, sim } = this;
+    const spot = this.at({ x, y });
+    const pop = (message: string, color: string, size: number) => {
+      const point = this.world.project(api.view, spot.x, 1.6, spot.z);
+      this.popups.add(clamp(point.x, 90, api.view.width - 90), point.y, message, color, size);
     };
-    ghost.dir = list.map((way) => ({ way, v: value(way) })).toSorted((a, b) => a.v - b.v)[0]?.way ?? [0, 0];
+    const burst = (count: number, color: string[], speed = 3, up = 4) => sparks.burst(spot.x, 0.7, spot.z, { count, color, speed, size: 0.12, up });
+    if (type === 'corn') api.play('tap', 1.3 + (sim.counts.corn % 2) * 0.25);
+    else if (type === 'light') { api.play('boost'); pop('¡A por ellos!', '#ffe08a', 36); burst(26, ['#ffe08a', '#ffffff'], 6, 5); }
+    else if (type === 'dark') api.play('tap', 0.5);
+    else if (type === 'scare') { api.play('coin', 0.8 + sim.chain * 0.15); pop(`¡Buuu! +${value}`, '#ffffff', 30 + sim.chain * 5); burst(24, [GHOSTS[name]!, '#ffffff'], 5, 6); }
+    else if (type === 'serve') { api.play('jump', 1.4); pop('¡Aperitivo!', '#ffd0e4', 26); }
+    else if (type === 'snack') { api.play('lap'); pop(`¡Ñam! +${value}`, '#ffd0e4', 36); burst(22, ['#ff7ab8', '#ffe08a', '#ffffff'], 5, 6); }
+    else if (type === 'caught') { api.play('hit', 0.6); this.shake.add(17); this.boo = 1.3; burst(34, ['#ffffff', GHOSTS[name]!], 7, 7); }
+    else if (type === 'reel') { api.play('win'); this.popups.add(api.view.width / 2, api.view.height * 0.62, `¡Rollo completo! +${value}`, '#ffe08a', 34); }
+    else this.finale();
   }
 
-  private near(ghost: Ghost) {
-    const pos = (who: Walker) => [who.x + who.dir[0] * who.t, who.y + who.dir[1] * who.t] as const;
-    const [[ax, ay], [bx, by]] = [pos(ghost), pos(this.hero)];
-    return Math.hypot(ax - bx, ay - by) < 0.62;
-  }
-
-  private meet(ghost: Ghost) {
-    const { x, y } = this.grid().at(ghost.x, ghost.y);
-    if (ghost.state === 'eyes') return;
-    if (ghost.state === 'scared') {
-      this.chain += 1;
-      const gain = 10 * 2 ** this.chain;
-      this.score += gain;
-      ghost.state = 'eyes';
-      this.popups.add(x, y, `+${gain}`, RED, 32);
-      this.api.play('coin', 0.8 + this.chain * 0.15);
-      return;
-    }
-    this.lives -= 1;
-    this.shake.add(16);
-    this.api.play('hit', 0.6);
-    this.particles.burst(x, y, { count: 24, color: [SILVER, '#fff', GREY], speed: 260, size: 8 });
-    this.card = { text: this.lives > 0 ? '¡Buuu!' : 'Fin', t: 1.6 };
-    if (this.lives > 0) {
-      this.reset();
-      this.pause = 1.6;
-    } else this.end('Fin de la película', { score: this.score, delay: 1.4, stats: [{ label: 'Rollos', value: String(this.reel) }, { label: 'Palomitas', value: String(this.eaten) }] });
-  }
-
-  private grid() {
-    return fitBoard(this.api.view, COLS, ROWS, { margin: 8, max: 46 });
+  private finale() {
+    const { counts, score, reel } = this.sim;
+    this.end('Fin de la película', {
+      delay: 1.2, score, coins: counts.tickets, counts: { ...counts, reel },
+      detail: counts.scared === 0 ? 'Guarda las linternas para cuando tengas a varios fantasmas cerca.' : undefined,
+      stats: [{ label: 'Rollo', value: String(reel) }, { label: 'Palomitas', value: String(counts.corn) }, { label: 'Fantasmas asustados', value: String(counts.scared) }],
+    });
   }
 
   override update(dt: number) {
     super.update(dt);
-    this.card.t = damp(this.card.t, 0, 0.1, dt) - dt;
+    this.sparks.update(dt);
+    const { hero } = this.sim;
+    this.boo = Math.max(0, this.boo - dt);
+    if (hero.dir[0] || hero.dir[1]) {
+      const goal = Math.atan2(hero.dir[0], hero.dir[1]);
+      this.turn += Math.atan2(Math.sin(goal - this.turn), Math.cos(goal - this.turn)) * Math.min(1, dt * 16);
+      this.phase += dt * 17;
+    }
+    const { x, z } = this.place(hero);
+    // Al cruzar el túnel la cámara no salta: vuelve deprisa.
+    this.eye.x = damp(this.eye.x, x, 5, dt);
+    this.eye.z = damp(this.eye.z, z, 5, dt);
   }
 
   override hud() {
-    return [...this.scoreHud(), { label: 'Rollo', value: String(this.reel) }, { label: 'Vidas', value: '●'.repeat(this.lives) || '–', hot: this.lives === 1 }];
+    const { reel, lives, corn } = this.sim;
+    return [...this.scoreHud(), { label: `Rollo ${reel}`, value: `${corn.size}` }, { label: 'Vidas', value: '●'.repeat(lives) || '–', hot: lives === 1 }];
   }
 
-  protected draw(ctx: CanvasRenderingContext2D, { width, height }: View) {
-    ctx.fillStyle = BLACK;
-    ctx.fillRect(0, 0, width, height);
-    // Tira de película a los lados
-    for (const x of [14, width - 34]) if (width > 700) for (let y = -((this.time * 22) % 44); y < height; y += 44) roundRect(ctx, x, y, 20, 26, 4, DARK);
-    const { cell, left, top, at: spot } = this.grid();
-    ctx.save();
-    // Temblor de proyector viejo
-    if (!this.api.reducedMotion) ctx.translate(0, Math.sin(this.time * 31) * 0.6);
-    this.shake.apply(ctx);
-    ctx.fillStyle = this.light > 0 ? '#3a352c' : '#191713';
-    ctx.fillRect(left, top, cell * COLS, cell * ROWS);
-    MAZE.forEach((row, y) => [...row].forEach((tile, x) => {
-      const { x: cx, y: cy } = spot(x, y);
-      if (tile === '=') line(ctx, [[cx - cell / 2, cy], [cx + cell / 2, cy]], RED, 5);
+  private hall(time: number) {
+    const { bits } = this.world;
+    const { sim } = this;
+    const kind = (sim.reel - 1) % 3;
+    const { floor, wall, top, out } = ROOMS[kind]!;
+    bits.out.put(0, -0.75, 0, { sx: 70, sz: 70, color: out });
+    sim.maze.forEach((row, y) => [...row].forEach((tile, x) => {
+      const { x: px, z } = this.at({ x, y });
+      bits.tile.put(px, 0, z, { color: floor[(x + y) % 2]! });
+      if (tile === '=') bits.door.put(px, 0, z);
       if (tile !== '#') return;
-      const near = (dx: number, dy: number) => MAZE[y + dy]?.[x + dx] === '#';
-      ctx.fillStyle = '#6d675a';
-      const s = cell / 2;
-      const pad = cell * 0.13;
-      ctx.fillRect(cx - (near(-1, 0) ? s : s - pad), cy - (near(0, -1) ? s : s - pad), (near(-1, 0) ? s : s - pad) + (near(1, 0) ? s : s - pad) + 0.5, (near(0, -1) ? s : s - pad) + (near(0, 1) ? s : s - pad) + 0.5);
+      const edge = x === 0 || y === 0 || x === COLS - 1 || y === ROWS - 1;
+      const house = y > 7 && y < 11 && x > 5 && x < 11;
+      if (house || edge || kind === 0) {
+        bits.wall.put(px, 0, z, { color: house ? '#4a3a6a' : wall });
+        bits.top.put(px, 0, z, { color: house ? '#8a6ac8' : edge && kind < 2 ? '#ffc85a' : top });
+      } else if (kind === 1) bits.seat.put(px, 0, z, { color: (x + y) % 5 ? wall : '#e8606a' });
+      else (hash(x * 3 + y * 19) < 0.35 ? bits.pipe : bits.crate).put(px, 0, z, { color: hash(x + y * 7) < 0.5 ? '#b88a58' : '#a87848', sy: 0.85 + hash(x * 9 + y) * 0.35 });
     }));
-    // Luz de canto y ladrillo: da volumen a las paredes
-    MAZE.forEach((row, y) => [...row].forEach((tile, x) => {
-      if (tile !== '#') return;
-      const { x: cx, y: cy } = spot(x, y);
-      if (MAZE[y - 1]?.[x] !== '#') {
-        ctx.fillStyle = '#b9b19c';
-        ctx.fillRect(cx - cell / 2 + (MAZE[y]?.[x - 1] === '#' ? 0 : cell * 0.13), cy - cell * 0.37, cell * (1 - (MAZE[y]?.[x - 1] === '#' ? 0 : 0.13) - (MAZE[y]?.[x + 1] === '#' ? 0 : 0.13)) + 0.5, cell * 0.1);
+    // Al fondo, la pantalla; alrededor, bombillas de marquesina.
+    const back = -(ROWS / 2) - 1.2;
+    const flick = 0.93 + Math.sin(time * 23) * 0.03;
+    const shade = Math.round(232 * flick).toString(16);
+    bits.screen.put(0, 0, back, { color: `#${shade}${shade}${shade}` });
+    for (const k of [-1, 1]) bits.curtain.put(k > 0 ? 4.7 : -6.4, 0, back, { color: RED });
+    for (let i = 0; i < 60; i++) {
+      const along = i / 60;
+      const on = Math.floor(time * 4 + i) % 3 === 0;
+      const long = (COLS + ROWS) * 2;
+      const d = along * long;
+      const [x, z] = d < COLS ? [d - COLS / 2, -ROWS / 2 - 0.3] : d < COLS + ROWS ? [COLS / 2 + 0.3, d - COLS - ROWS / 2] : d < COLS * 2 + ROWS ? [COLS * 1.5 + ROWS - d, ROWS / 2 + 0.3] : [-COLS / 2 - 0.3, COLS * 2 + ROWS * 1.5 - d];
+      bits.bulb.put(x, 0.35, z, { color: on ? '#fff3a0' : '#c87a3a', s: on ? 1.15 : 0.85 });
+    }
+  }
+
+  private treats(time: number) {
+    const { bits } = this.world;
+    const { sim } = this;
+    for (const cell of sim.corn) {
+      const { x, z } = this.at({ x: cell % COLS, y: Math.floor(cell / COLS) });
+      bits.corn.put(x, 0.3 + Math.sin(time * 3 + cell) * 0.03, z, { ry: cell });
+    }
+    for (const cell of sim.lamps) {
+      const { x, z } = this.at({ x: cell % COLS, y: Math.floor(cell / COLS) });
+      bits.lamp.put(x, 0.5 + Math.sin(time * 4) * 0.08, z, { ry: time * 2, rz: 0.35, s: 1.15 });
+      bits.halo.put(x, 0.55, z, { color: '#fff3a0', s: 0.95 + Math.sin(time * 6) * 0.1 });
+      bits.ring.put(x, 0.03, z, { color: '#ffe08a', s: 0.85 });
+    }
+    if (!sim.snack) return;
+    const { x, z } = this.at(sim.snack);
+    if (sim.snack.left < 2.5 && Math.floor(time * 8) % 2) return;
+    bits[SNACKS[sim.snack.kind]!].put(x, 0.55 + Math.sin(time * 5) * 0.08, z, { ry: time * 2, s: 1.35 });
+    bits.halo.put(x, 0.55, z, { color: '#ffb8dc', s: 1.05 });
+  }
+
+  private haunt(time: number) {
+    const { bits } = this.world;
+    const { sim } = this;
+    for (const ghost of sim.ghosts) {
+      const { x, z } = this.place(ghost);
+      const { name, state, dir } = ghost;
+      const y = 0.06 + Math.sin(time * 4 + name * 1.6) * 0.09;
+      const ry = Math.atan2(dir[0] * 0.75, dir[1] * 0.6 + 0.75);
+      if (state !== 'eyes') {
+        const ending = sim.light < 2 && Math.floor(time * 7) % 2 === 0;
+        const color = state === 'scared' ? (ending ? '#ffffff' : '#4a6af0') : GHOSTS[name]!;
+        bits.ghost.put(x + (state === 'scared' ? Math.sin(time * 40) * 0.03 : 0), y, z, { ry, color, s: 1.08, rz: Math.sin(time * 3 + name) * 0.07, sy: 1 + Math.sin(time * 6 + name) * 0.05 });
+        (state === 'scared' ? bits.zig : bits.mouth).put(x, y + 0.02, z, { ry, s: 1.08 });
+        if (state === 'chase' && name !== 2) bits.brow.put(x, y + 0.02, z, { ry, s: 1.08 });
       }
-      if ((x + y) % 2) line(ctx, [[cx - cell * 0.18, cy + cell * 0.1], [cx + cell * 0.18, cy + cell * 0.1]], '#575146', 3);
-    }));
-    for (const key of this.corn) {
-      const { x, y } = spot(key % COLS, Math.floor(key / COLS));
-      const r = cell * 0.075;
-      for (const [dx, dy] of [[-1, 0.3], [1, 0.3], [0, -0.9]] as const) circle(ctx, x + dx * r, y + dy * r, r * 1.15, SILVER);
+      bits.eyes.put(x, y + (state === 'eyes' ? Math.sin(time * 9) * 0.1 : 0.02), z, { ry, s: state === 'eyes' ? 1.3 : 1.08 });
     }
-    for (const key of this.lamps) {
-      const { x, y } = spot(key % COLS, Math.floor(key / COLS));
-      circle(ctx, x, y, cell * (0.36 + Math.sin(this.time * 5) * 0.05), 'rgba(233,227,210,.25)');
-      at(ctx, x, y, () => {
-        poly(ctx, [[-14, -6], [2, -6], [8, -11], [8, 11], [2, 6], [-14, 6]], SILVER, BLACK, 3);
-        poly(ctx, [[10, -9], [22, -15], [22, 15], [10, 9]], '#fff');
-      }, -0.5, cell / 62);
-    }
-    const pos = (who: Walker) => spot(who.x + who.dir[0] * who.t, who.y + who.dir[1] * who.t);
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(left, top, cell * COLS, cell * ROWS);
-    ctx.clip();
-    const me = pos(this.hero);
-    if (!this.over) at(ctx, me.x, me.y, () => usher(ctx, this.time, this.hero.dir[0] !== 0 || this.hero.dir[1] !== 0, this.light > 0), 0, (cell / 52) * this.face, cell / 52);
-    for (const ghost of this.ghosts) {
-      const { x, y } = pos(ghost);
-      const blink = this.light < 2 && Math.sin(this.time * 16) > 0;
-      at(ctx, x, y + Math.sin(this.time * 4 + ghost.name) * 2, () => phantom(ctx, ghost, this.time, blink), 0, cell / 50);
-    }
-    ctx.restore();
-    this.particles.render(ctx);
-    this.popups.render(ctx);
-    ctx.restore();
-    if (this.card.t > 0) {
-      // Cartela de cine mudo
-      const w = Math.min(400, width - 40);
-      ctx.fillStyle = BLACK;
-      ctx.fillRect(width / 2 - w / 2, height / 2 - 70, w, 140);
-      ctx.strokeStyle = SILVER;
-      ctx.lineWidth = 3;
-      ctx.strokeRect(width / 2 - w / 2 + 8, height / 2 - 62, w - 16, 124);
-      ctx.strokeRect(width / 2 - w / 2 + 14, height / 2 - 56, w - 28, 112);
-      text(ctx, this.card.text, width / 2, height / 2, 54, SILVER);
-    }
-    // Grano y rayas del celuloide
-    if (!this.api.reducedMotion) {
-      const f = Math.floor(this.time * 12);
-      for (let i = 0; i < 9; i++) circle(ctx, ((f * 97 + i * 311) % 997) / 997 * width, ((f * 53 + i * 211) % 991) / 991 * height, 1 + (i % 3), 'rgba(255,255,255,.22)');
-      const x = ((Math.floor(f / 5) * 137) % 997) / 997 * width;
-      line(ctx, [[x, 0], [x + 2, height]], 'rgba(255,255,255,.06)', 2);
-    }
-    const shade = ctx.createRadialGradient(width / 2, height / 2, Math.min(width, height) * 0.45, width / 2, height / 2, Math.max(width, height) * 0.72);
-    shade.addColorStop(0, 'rgba(0,0,0,0)');
-    shade.addColorStop(1, 'rgba(0,0,0,.6)');
-    ctx.fillStyle = shade;
-    ctx.fillRect(0, 0, width, height);
   }
-}
 
-/** El acomodador, con gorro de botones y linterna. */
-function usher(ctx: CanvasRenderingContext2D, time: number, moving: boolean, bright: boolean) {
-  const step = moving ? Math.sin(time * 20) * 4 : 0;
-  if (bright) {
-    ctx.globalAlpha = 0.35;
-    poly(ctx, [[14, 2], [74, -26], [74, 32]], '#fff');
+  protected draw(ctx: CanvasRenderingContext2D, view: View) {
+    const { world, sim, time } = this;
+    const kind = (sim.reel - 1) % 3;
+    world.blend(MOODS[kind]!, MOODS[kind]!, 0);
+    const { x, z } = this.place(sim.hero);
+    const { group, beam } = this.hero;
+    group.position.set(x, sim.over ? 0.1 : Math.abs(Math.sin(this.phase)) * 0.05, z);
+    group.rotation.set(sim.over ? -1.4 : 0, this.turn, 0);
+    group.scale.setScalar(1.12);
+    beam.visible = sim.light > 2 || (sim.light > 0 && Math.floor(time * 9) % 2 === 0);
+    if (sim.hero.dir[0] || sim.hero.dir[1]) this.hero.run(this.phase);
+    world.begin();
+    this.hall(time);
+    this.treats(time);
+    this.haunt(time);
+    if (sim.over) for (let i = 0; i < 4; i++) world.bits.star.put(x + Math.cos(time * 5 + i * 1.57) * 0.5, 0.9, z + Math.sin(time * 5 + i * 1.57) * 0.5, { color: '#ffe08a' });
+    world.flush();
+    this.sparks.render();
+    const jolt = this.shake.offset();
+    const [jx, jz] = [jolt.x * 0.015, jolt.y * 0.015];
+    const tall = view.height > view.width;
+    if (this.show) {
+      world.light(x, 0, z);
+      const { eye } = this;
+      if (tall) world.aim(view, 44, [eye.x, 5.4, eye.z + 6.6], [eye.x, 0.5, eye.z - 0.6]);
+      else world.aim(view, 40, [eye.x - 0.8, 4.2, eye.z + 5.8], [eye.x - 1.7, 0.7, eye.z - 0.3]);
+      return;
+    }
+    if (tall) {
+      // En vertical la cámara acompaña: las casillas tienen que verse bien con el dedo.
+      const [cx, cz] = [clamp(this.eye.x, -2.9, 2.9) + jx, clamp(this.eye.z, -3.4, 3.4) + jz];
+      world.light(cx, 0, cz);
+      world.aim(view, 44, [cx, 18.4, cz + 9.2], [cx, 0, cz + 0.2]);
+    } else {
+      const [cx, cz] = [this.eye.x * 0.22 + jx, this.eye.z * 0.3 + jz];
+      world.light(0, 0, cz);
+      world.aim(view, 40, [cx, 20.2, 12.4 + cz], [cx, 0, 0.1 + cz]);
+    }
+    if (sim.light > 0) {
+      const w = Math.min(280, view.width - 60);
+      const y = view.top + 14 + (this.api.party ? 34 : 0);
+      roundRect(ctx, view.width / 2 - w / 2, y, w, 16, 8, '#16121e');
+      roundRect(ctx, view.width / 2 - w / 2 + 3, y + 3, Math.max(10, (w - 6) * clamp(sim.light / sim.shine, 0, 1)), 10, 5, sim.light < 2 ? RED : '#ffe08a');
+    }
+    if (sim.pause > 0) this.card(ctx, view);
+    this.popups.render(ctx);
+  }
+
+  /** Rótulo de película muda entre rollos y sustos. */
+  private card(ctx: CanvasRenderingContext2D, { width, height }: View) {
+    const { sim } = this;
+    const [w, y] = [Math.min(460, width - 36), height * 0.4];
+    ctx.globalAlpha = clamp(sim.pause * 3, 0, 1);
+    roundRect(ctx, width / 2 - w / 2, y - 74, w, 148, 10, '#0e0d0b');
+    ctx.strokeStyle = SILVER;
+    ctx.lineWidth = 3;
+    ctx.strokeRect(width / 2 - w / 2 + 11, y - 63, w - 22, 126);
+    if (this.boo > 0 || sim.lives < 3 && sim.counts.reels === sim.reel - 1 && sim.pause <= 1.7 && sim.time > 3) {
+      text(ctx, '¡BUUU!', width / 2, y - 10, 64, RED);
+      text(ctx, 'Respira y vuelve a empezar', width / 2, y + 38, 19, SILVER);
+    } else {
+      const title = TITLES[(sim.reel - 1) % 6]!;
+      text(ctx, `ROLLO ${sim.reel}: ${ROOMS[(sim.reel - 1) % 3]!.name}`, width / 2, y - 36, 19, '#ffe08a');
+      text(ctx, title, width / 2, y + 4, Math.min(42, (w - 50) / (title.length * 0.5)), SILVER);
+      text(ctx, sim.reel === 1 ? 'Recoge todas las palomitas' : sim.reel < 4 ? 'Hoy hay un fantasma más' : 'Tienen más prisa que nunca', width / 2, y + 42, 18, SILVER);
+    }
     ctx.globalAlpha = 1;
   }
-  for (const s of [-1, 1]) line(ctx, [[s * 5, 12], [s * 6 + step * s, 21]], SILVER, 6);
-  ctx.beginPath();
-  ctx.roundRect(-11, -1, 22, 17, 5);
-  paint(ctx, RED, BLACK, 3);
-  for (const y of [4, 10]) circle(ctx, 0, y, 1.8, SILVER);
-  circle(ctx, 0, -9, 12, BLACK);
-  circle(ctx, 0, -9, 10, '#fff');
-  for (const x of [1, 7]) ellipse(ctx, x, -10, 1.7, 2.6, BLACK);
-  line(ctx, [[2, -4], [6, -4]], BLACK, 2);
-  ctx.beginPath();
-  ctx.roundRect(-9, -24, 18, 9, 3);
-  paint(ctx, RED, BLACK, 3);
-  line(ctx, [[-8, -16], [8, -16]], SILVER, 2.5);
-  roundRect(ctx, 9, 0, 9, 6, 2, SILVER);
-}
-
-function phantom(ctx: CanvasRenderingContext2D, { name, state, dir }: Ghost, time: number, blink: boolean) {
-  if (state !== 'eyes') {
-    const fill = state === 'scared' ? (blink ? SILVER : DARK) : ['#fff', '#cfc8b6', '#a39c8b', '#ded7c4'][name]!;
-    ctx.beginPath();
-    ctx.moveTo(-17, 20);
-    ctx.lineTo(-17, -4);
-    ctx.arc(0, -4, 17, Math.PI, TAU);
-    ctx.lineTo(17, 20);
-    for (let i = 0; i < 4; i++) ctx.quadraticCurveTo(17 - i * 8.5 - 4.2, (i % 2 ? 24 : 12) + Math.sin(time * 9 + i) * 2, 17 - (i + 1) * 8.5, 20);
-    ctx.closePath();
-    paint(ctx, fill, state === 'scared' ? SILVER : BLACK, 3);
-    // Cada uno con su sombrero, para reconocerlos sin color
-    if (state === 'chase') {
-      if (name === 0) {
-        ctx.fillStyle = BLACK;
-        ctx.fillRect(-9, -36, 18, 16);
-        ctx.fillRect(-15, -22, 30, 4);
-        line(ctx, [[-9, -25], [9, -25]], RED, 4);
-      } else if (name === 1) for (const s of [-1, 1]) poly(ctx, [[0, -20], [s * 13, -28], [s * 13, -13]], RED, BLACK, 2.5);
-      else if (name === 2) {
-        circle(ctx, 6, -8, 8, BLACK);
-        circle(ctx, 6, -8, 5.5, '#fff');
-        line(ctx, [[10, -2], [13, 10]], BLACK, 2);
-      } else {
-        ctx.beginPath();
-        ctx.arc(0, -17, 10, Math.PI, 0);
-        paint(ctx, BLACK);
-        line(ctx, [[-16, -17], [16, -17]], BLACK, 4);
-      }
-    }
-  }
-  if (state === 'scared') {
-    const c = blink ? BLACK : SILVER;
-    for (const s of [-1, 1]) circle(ctx, s * 6, -5, 2.6, c);
-    line(ctx, [[-9, 7], [-5, 3], [0, 7], [5, 3], [9, 7]], c, 2.6);
-    return;
-  }
-  const [dx, dy] = dir;
-  for (const s of [-1, 1]) {
-    ellipse(ctx, s * 6.5, -5, 5, 6.5, state === 'eyes' ? '#fff' : BLACK);
-    circle(ctx, s * 6.5 + dx * 2, -5 + dy * 3, 2.3, state === 'eyes' ? BLACK : '#fff');
-  }
-  if (state === 'chase') ellipse(ctx, 0, 6, clamp(4 + Math.sin(time * 3 + name) * 2, 2, 6), 4, BLACK);
 }

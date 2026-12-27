@@ -44,7 +44,7 @@ Cada juego tiene una mecánica, una época gráfica y una letra que no repite ni
 | Gato de Azotea | Correr por tres carriles | Azoteas en 3D, del atardecer a la nieve |
 | Hondo | Submarino en cuevas | Fondo marino en 3D, cuatro zonas |
 | Cabeza Abajo | Plataformas con gravedad | Mansión torcida en 3D |
-| Tren de la Tarde | El tren que crece | Cartel de ferrocarril |
+| Tren de la Tarde | Serpiente por líneas con estación | Maqueta ferroviaria en 3D |
 | Rompehielos | Pala, bola, bloques y jefes | Ártico en 3D |
 | Cruza, Pato | Cruzar calles, vías y ríos | Bloques en 3D y señales de tráfico |
 | Lluvia de Croquetas | Atrapar, apilar y servir | Calle de barrio en 3D |

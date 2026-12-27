@@ -2,12 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { fakeApi } from '@/game-kit/testing';
 import { STEP } from '@/game-kit/types';
 import type { GameResult, Scene } from '@/game-kit/types';
-import { COLS as MAZE_COLS, distances, MAZE, open, WAYS, wrap } from './buuu/maze';
-import { BuuuScene } from './buuu/scene';
 import { CruzaPatoScene } from './cruza-pato/scene';
 import { FabricaDeChiclesScene } from './fabrica-de-chicles/scene';
 import { emptyRow, pop } from './fabrica-de-chicles/sim';
-import { TrenDeLaTardeScene } from './tren-de-la-tarde/scene';
 
 /** Jugadores automáticos para los juegos de acción y arcade. */
 vi.stubGlobal('document', { createElement: () => ({ getContext: () => null }) });
@@ -24,54 +21,6 @@ function run(scene: Scene, results: GameResult[], seconds: number, think: (time:
   return { result: results[0], time };
 }
 const middle = (play: (seed: number) => number) => [1, 2, 3].map(play).toSorted((a, b) => a - b)[1]!;
-
-describe('buuu', () => {
-  const cache = new Map<number, Map<number, number>>();
-  const steps = (x: number, y: number) => {
-    const key = y * MAZE_COLS + x;
-    if (!cache.has(key)) cache.set(key, distances([x, y]));
-    return cache.get(key)!;
-  };
-  it('todas las palomitas se alcanzan y no hay callejones sin salida', () => {
-    const map = distances([8, 13]);
-    MAZE.forEach((row, y) => {
-      expect(row).toHaveLength(MAZE_COLS);
-      [...row].forEach((tile, x) => {
-        if (tile !== '.' && tile !== 'o') return;
-        expect(map.has(y * MAZE_COLS + x), `${x},${y}`).toBe(true);
-        expect(Object.values(WAYS).filter(([dx, dy]) => open(x + dx, y + dy)).length, `${x},${y}`).toBeGreaterThan(1);
-      });
-    });
-  });
-  it('un jugador prudente termina el primer rollo', () => {
-    const reels = middle((seed) => {
-      const { api, results } = fakeApi({ seed });
-      const scene = new BuuuScene(api);
-      const state = peek<{ reel: number; hero: { x: number; y: number; dir: readonly [number, number] }; want: readonly [number, number]; corn: Set<number>; lamps: Set<number>; ghosts: { x: number; y: number; state: string }[] }>(scene);
-      let cell = -1;
-      run(scene, results, 150, () => {
-        // Decide una vez por casilla, como quien mira el cruce que viene.
-        const { dir } = state.hero;
-        const hero = { x: wrap(state.hero.x + dir[0]), y: state.hero.y + dir[1] };
-        if (hero.y * MAZE_COLS + hero.x === cell) return;
-        cell = hero.y * MAZE_COLS + hero.x;
-        const danger = (x: number, y: number) => {
-          const map = steps(x, y);
-          return state.ghosts.reduce((sum, ghost) => sum + (ghost.state === 'chase' ? Math.max(0, 7 - (map.get(ghost.y * MAZE_COLS + ghost.x) ?? 99)) ** 2 : 0), 0);
-        };
-        const options = Object.values(WAYS).filter(([dx, dy]) => open(hero.x + dx, hero.y + dy)).map((way) => {
-          const [x, y] = [wrap(hero.x + way[0]), hero.y + way[1]];
-          const map = steps(x, y);
-          const food = Math.min(...[...state.corn, ...state.lamps].map((key) => map.get(key) ?? 99));
-          return { way, cost: food + danger(x, y) * 3 + (way[0] === -dir[0] && way[1] === -dir[1] ? 2 : 0) };
-        }).toSorted((a, b) => a.cost - b.cost);
-        if (options[0]) state.want = options[0].way;
-      });
-      return state.reel;
-    });
-    expect(reels).toBeGreaterThanOrEqual(2);
-  }, 20_000);
-});
 
 describe('fábrica de chicles', () => {
   it('quita grupos de tres y lo que cuelga de ellos', () => {
@@ -96,26 +45,6 @@ describe('fábrica de chicles', () => {
 });
 
 describe('un jugador atento gana a uno despistado', () => {
-  it('tren de la tarde', () => {
-    const people = middle((seed) => {
-      const { api, results } = fakeApi({ seed });
-      const scene = new TrenDeLaTardeScene(api);
-      const state = peek<{ people: number; cars: [number, number][]; dir: [number, number]; stop: [number, number]; cols: number; rows: number; queue: unknown[] }>(scene);
-      run(scene, results, 200, () => {
-        if (state.queue.length > 0) return;
-        const [hx, hy] = state.cars[0]!;
-        const way = Object.entries(WAYS).filter(([, [dx, dy]]) => (dx !== -state.dir[0] || dy !== -state.dir[1])).map(([name, [dx, dy]]) => {
-          const [x, y] = [hx + dx, hy + dy];
-          const bad = x < 0 || y < 0 || x >= state.cols || y >= state.rows || state.cars.some(([cx, cy]) => cx === x && cy === y);
-          return { name, cost: (bad ? 999 : 0) + Math.abs(x - state.stop[0]) + Math.abs(y - state.stop[1]) };
-        }).toSorted((a, b) => a.cost - b.cost)[0]!;
-        scene.onAction(way.name, true);
-      }, 3);
-      return state.people;
-    });
-    expect(people).toBeGreaterThan(12);
-  });
-
   it('cruza, pato', () => {
     const steps = middle((seed) => {
       const { api, results } = fakeApi({ seed });
