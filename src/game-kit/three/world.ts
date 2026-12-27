@@ -106,7 +106,7 @@ export class World {
         const [y0, y1] = [Math.min(...ys), Math.max(...ys)];
         const off = (y0 + y1) / 2 - (free.top + free.low) / 2;
         shift += (off / (view.height / (2 * distance * Math.tan(MathUtils.degToRad(fov / 2))))) * 0.8;
-        if (y1 - y0 > free.low - free.top || Math.max(...xs) - Math.min(...xs) > view.width - (free.margin ?? 8) || spots.some(({ ahead }) => !ahead)) distance += 0.25;
+        if (y1 - y0 > free.low - free.top || Math.max(...xs) - Math.min(...xs) > view.width - (free.margin ?? 8) || spots.some(({ ahead }) => !ahead)) distance *= 1.025;
         else if (Math.abs(off) < 3) break;
       }
       this.framed = { key, distance, shift };

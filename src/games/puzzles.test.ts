@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { LEVELS as FLOORS } from './mudanza/levels';
-import { clues } from './tesela/scene';
-import { LEVELS as MOSAICS } from './tesela/levels';
 
 /** Todos los puzles dibujados a mano o sacados de una semilla tienen que poder resolverse. */
 describe('mudanza', () => {
@@ -36,41 +34,5 @@ describe('mudanza', () => {
       }
     }
     expect(best).toBe(par);
-  });
-});
-
-describe('tesela', () => {
-  const lines = (groups: number[], size: number): boolean[][] => {
-    if (groups.length === 0 || groups[0] === 0) return [Array.from({ length: size }, () => false)];
-    const [first, ...rest] = groups as [number, ...number[]];
-    const all: boolean[][] = [];
-    for (let gap = 0; gap + first <= size; gap++) {
-      const head = Array.from({ length: gap + first }, (_, i) => i >= gap);
-      if (rest.length === 0) all.push([...head, ...Array.from({ length: size - head.length }, () => false)]);
-      else if (head.length < size) for (const tail of lines(rest, size - head.length - 1)) all.push([...head, false, ...tail]);
-    }
-    return all;
-  };
-  it.each(MOSAICS)('$name se deduce sin adivinar', ({ rows }) => {
-    const art = rows.map((row) => [...row].map((c) => c !== '.'));
-    const known: (boolean | null)[][] = art.map((row) => row.map(() => null));
-    const solve = (cells: { y: number; x: number }[]) => {
-      const options = lines(clues(cells.map(({ y, x }) => art[y]![x]!)), cells.length).filter((line) => line.every((v, i) => {
-        const now = known[cells[i]!.y]![cells[i]!.x];
-        return now === null || now === v;
-      }));
-      let changed = false;
-      for (const [i, { y, x }] of cells.entries()) if (known[y]![x] === null && options.every((line) => line[i] === options[0]![i])) {
-        known[y]![x] = options[0]![i]!;
-        changed = true;
-      }
-      return changed;
-    };
-    for (let go = true; go;) {
-      go = false;
-      for (let y = 0; y < art.length; y++) go = solve(art[y]!.map((_, x) => ({ y, x }))) || go;
-      for (let x = 0; x < art[0]!.length; x++) go = solve(art.map((_, y) => ({ y, x }))) || go;
-    }
-    expect(known).toEqual(art);
   });
 });

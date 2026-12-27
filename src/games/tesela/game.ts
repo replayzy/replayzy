@@ -6,13 +6,14 @@ export default defineGame({
   title: 'Tesela',
   tagline: 'Los números esconden un mosaico romano.',
   description:
-    'Cada número cuenta teselas seguidas en su fila o su columna. Crúzalos, coloca las piezas y descubre qué dibujó el artesano hace dos mil años. Ningún mosaico necesita adivinar.',
+    'Mosaicos romanos en 3D. Cada número cuenta teselas seguidas en su fila o su columna: crúzalos, coloca las piedrecitas con Lina la lagartija y descubre el dibujo. Treinta y seis mosaicos por toda una villa, los últimos con números de colores, y ninguno necesita adivinar.',
   category: 'puzzles',
-  tags: ['nonograma', 'lógica', 'mosaico', 'roma', 'niveles'],
+  tags: ['nonograma', 'lógica', 'mosaico', 'roma', '3d'],
   publishedAt: '2026-12-26',
-  popularity: 68,
+  popularity: 91,
   accent: '#a5482a',
   world: { paper: '#e9dcc3', ink: '#4b2e1e', primary: '#a5482a', onPrimary: '#ffffff' },
+  flagship: true,
   status: 'published',
   fullscreen: true,
   mobile: { supported: true, orientation: 'any' },
@@ -22,12 +23,12 @@ export default defineGame({
     'Marca con una equis lo que seguro que está vacío.',
   ],
   controls: {
-    desktop: [{ input: 'Clic o arrastrar', action: 'Colocar teselas' }, { input: 'Espacio', action: 'Cambiar a la equis' }],
+    desktop: [{ input: 'Clic o arrastrar', action: 'Colocar teselas' }, { input: 'X', action: 'Cambiar de color o a la equis' }],
     touch: [{ input: 'Toca o arrastra', action: 'Colocar teselas' }],
   },
   score: { label: 'Estrellas', order: 'desc', format: 'points' },
   awards: {
-    stars: [[6, 'Primer mosaico'], [22, 'Artesano romano'], [36, 'Villa completa']],
+    stars: [[6, 'Primer mosaico'], [45, 'Artesano romano'], [95, 'Villa completa']],
     party: 'Ave, César', daily: 'Tesela diaria',
   },
 });

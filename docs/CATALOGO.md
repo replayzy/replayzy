@@ -20,12 +20,12 @@ Cada juego tiene una mecánica, una época gráfica y una letra que no repite ni
 | Matrioska | Fusión deslizante con encargos y cajas | Mercado de muñecas 3D |
 | Museo de Noche | Parejas con linterna | Museo a oscuras |
 | Mudanza | Empujar cajas | Manual de montaje |
-| Tesela | Nonograma | Mosaico romano |
+| Tesela | Nonogramas, también de colores | Villa romana 3D |
 | Patio de Vecinos | Apagar todas las luces | Fachada de noche |
 | Constelario | Dibujar de un trazo, 40 láminas | Cielo nocturno de cristal en 3D |
 | Alquimia | Ordenar líquidos en 40 recetas | Botica en 3D |
 | Azulejo | Encajar bloques por encargos | Fachadas de Lisboa en 3D |
-| Panal | Deducir dónde están las avispas | Etiqueta de miel |
+| Panal | Deducción con pistas de fila y polen | Colmena 3D en flor |
 | Canoa Brava | Esquivar, puertas y cascadas | Río en 3D, cuatro tramos |
 | Bajada Blanca | Esquí con piruetas y alud | Montaña en 3D y cartel alpino |
 | Gran Premio Caracol | Ritmo de zancada | Huerto de feria |
