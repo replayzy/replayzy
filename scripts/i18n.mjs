@@ -16,7 +16,7 @@ const WORD = /^[a-z][a-z0-9]*$/;
 const WORD_PROPS = new Set(['tags', 'tag', 'name', 'value', 'detail']);
 const NO_TEXT = /^(Import|ExportAll|TSTypeAlias|TSInterface|TSTypeAnnotation|TSLiteralType|TSTypeParameterInst)/;
 /** Clases de CSS, colores, letras, trazados, sombreadores… */
-const CODE = /--|__|\dpx|rgba?\(|gradient\(|#[0-9a-f]{3}|system-ui|sans-serif|\((pointer|max-width|prefers)|gl_|void main|^[\w-]+\/[\w-]+$|^'.*'$|^[MmLlx\d\s.,-]+$|^(page|party|kit|tag|button|input|row|tiles|icon-button)\b[ -]*[a-z ,-]*(\{\d\})?$/;
+const CODE = /--|__|\dpx|rgba?\(|gradient\(|#[0-9a-f]{3}|system-ui|sans-serif|\((pointer|max-width|prefers)|gl_|void main|#include <|\bvec[234]\(|^[\w-]+\/[\w-]+$|^'.*'$|^[MmLlx\d\s.,-]+$|^(page|party|kit|tag|button|input|row|tiles|icon-button)\b[ -]*[a-z ,-]*(\{\d\})?$/;
 const CODE_PROPS = new Set(['className', 'class', 'font', 'd', 'viewBox', 'transform', 'bass', 'lead', 'drum', 'vertexShader', 'fragmentShader', 'type', 'rel', 'href', 'to', 'src', 'rooms', 'rows', 'map', 'board']);
 
 /** Palabras técnicas, ejemplos e identificadores con tilde, que no se traducen. */

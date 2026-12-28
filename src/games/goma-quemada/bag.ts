@@ -3,18 +3,18 @@ import { TRACKS } from './tracks';
 
 export const BAG: BagConfig = {
   title: 'Garaje',
-  coin: { name: 'tuercas', color: '#ffc21f' },
+  coin: { name: 'tuercas', color: '#d0a24a' },
   skinNoun: 'Coches',
   skins: [
-    { id: 'chispa', name: 'Chispa', price: 0, colors: ['#e63329', '#fff1cf'] },
-    { id: 'mini', name: 'Garbanzo', price: 300, colors: ['#29b6c9', '#ffffff'] },
-    { id: 'abuelo', name: 'El Abuelo', price: 500, colors: ['#f0b429', '#7a3b1e'] },
-    { id: 'taxi', name: 'Taxi 12', price: 750, colors: ['#ffc400', '#1f2430'] },
-    { id: 'muro', name: 'Muro', price: 1100, colors: ['#5a8f3c', '#24303a'] },
-    { id: 'cometa', name: 'Cometa', price: 1600, colors: ['#ff5c9a', '#ffffff'] },
-    { id: 'patrulla', name: 'Patrulla', price: 2200, colors: ['#2446c4', '#ffffff'] },
-    { id: 'rayo', name: 'Rayo', price: 3200, colors: ['#7a4cf0', '#ffe14d'] },
-    { id: 'oro', name: 'Quilates', price: 7000, colors: ['#ffb700', '#fff6c9'] },
+    { id: 'chispa', name: 'Chispa', price: 0, colors: ['#a3241b', '#ece4d2'] },
+    { id: 'mini', name: 'Garbanzo', price: 300, colors: ['#2f6f73', '#ece6d8'] },
+    { id: 'abuelo', name: 'El Abuelo', price: 500, colors: ['#c08a2e', '#4a2a1a'] },
+    { id: 'taxi', name: 'Taxi 12', price: 750, colors: ['#d19a1a', '#1b1c1e'] },
+    { id: 'muro', name: 'Muro', price: 1100, colors: ['#4b5836', '#d8d2c0'] },
+    { id: 'cometa', name: 'Cometa', price: 1600, colors: ['#dcd8cc', '#1f4e80'] },
+    { id: 'patrulla', name: 'Patrulla', price: 2200, colors: ['#1c3358', '#e4e4e0'] },
+    { id: 'rayo', name: 'Rayo', price: 3200, colors: ['#c4521a', '#17191c'] },
+    { id: 'oro', name: 'Quilates', price: 7000, colors: ['#b08228', '#1a1712'] },
   ],
   upgrades: [
     { id: 'engine', name: 'Motor', hint: 'Más velocidad punta', prices: [150, 300, 550, 900, 1500] },

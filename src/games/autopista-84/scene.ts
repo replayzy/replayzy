@@ -1,7 +1,8 @@
 import { BaseScene, clamp, damp, poly, rivalFace } from '@/game-kit';
 import type { PointerInput, SceneApi, View } from '@/game-kit';
 import { Dust, label, meter, Notes } from '@/game-kit/studio';
-import { Ride } from './cars';
+import { Ride } from '@/game-kit/studio/car';
+import { PLAYERS } from './cars';
 import { Drive, PLACES, SEG, STAGE, STAGES } from './drive';
 import type { DriveEvent } from './drive';
 import { Highway, roadside } from './models';
@@ -96,7 +97,7 @@ export class Autopista84Scene extends BaseScene {
   constructor(api: SceneApi) {
     super(api);
     this.drive = new Drive(this.rng, { engine: api.upgrade('engine'), grip: api.upgrade('grip'), nitro: api.upgrade('nitro'), time: api.upgrade('time'), tapes: api.upgrade('tapes') });
-    this.car = new Ride(api.skin);
+    this.car = new Ride(PLAYERS[api.skin] ?? PLAYERS.rayas!);
     this.dust = new Dust(this.world.scene, 320, -0.4, 1.6);
     this.embers = new Dust(this.world.scene, 160, 9, 0.6, true);
     this.world.scene.add(this.car.group);
@@ -121,6 +122,8 @@ export class Autopista84Scene extends BaseScene {
     this.turn += drive.segment(Math.floor(drive.z / SEG)).curve * drive.speed * dt;
     for (const event of drive.events) this.react(event);
     drive.events = [];
+    // Agua que levantan las ruedas.
+    if (this.world.rainfall > 0.2 && drive.y === 0 && drive.speed > 22 && Math.floor(this.time * 50) !== Math.floor((this.time - dt) * 50)) this.puff(1, this.world.night > 0.5 ? '#6f7885' : '#c9d2d9', 0.13 * this.world.rainfall);
     const off = Math.abs(drive.x) > drive.width(drive.z) + 0.4 && drive.y === 0;
     const tick = Math.floor(this.time * 40) !== Math.floor((this.time - dt) * 40);
     if (off && drive.speed > 12) {
@@ -254,6 +257,7 @@ export class Autopista84Scene extends BaseScene {
     world.light(own.x, 0, -8);
     const look = world.at(tall ? 17 : 20, this.eye.x * 0.75);
     world.aim(view, (tall ? 46 : 50) + this.eye.fast * 11, [this.eye.x + jolt.x * 0.03, (tall ? 4 : 2.75) + this.eye.y * 0.7 + jolt.y * 0.03, tall ? 10 : 7.6], [look.x * 0.75 + this.eye.x * 0.25, look.y * 0.8 + 1.15 + this.eye.y * 0.4, look.z]);
+    world.weather(drive.z, drive.speed, time);
     world.flush();
     for (const rival of this.api.rivals()) {
       const ahead = (rival.pos[0] ?? 0) - drive.z;
@@ -344,7 +348,7 @@ export class GarageShowcase extends BaseScene {
   constructor(api: SceneApi) {
     super(api);
     this.drive = new Drive(this.rng);
-    this.car = new Ride(api.skin);
+    this.car = new Ride(PLAYERS[api.skin] ?? PLAYERS.rayas!);
     this.world.scene.add(this.car.group);
   }
 
@@ -368,6 +372,7 @@ export class GarageShowcase extends BaseScene {
     // Se ve de tres cuartos, desde atrás.
     if (view.width > view.height) world.aim(view, 36, [-5.4, 1.45, 7.2], [-1.75, 0.95, 0]);
     else world.aim(view, 38, [-4.2, 2.6, 6.8], [0, -0.35, 0]);
+    world.weather(drive.z, 22, time);
     world.flush();
   }
 }

@@ -1,38 +1,37 @@
-import { BufferAttribute, BufferGeometry, CircleGeometry, Color, DynamicDrawUsage, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, SpotLight } from 'three';
-import type { Material, Texture } from 'three';
+import { BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, SpotLight } from 'three';
+import type { Material } from 'three';
 import { clamp } from '@/game-kit/math';
 import type { Mood } from '@/game-kit/three';
-import { block, dome, fbm, noise, piece, print, Prop, rod, slab, spike, strut, studio, StudioWorld, turned } from '@/game-kit/studio';
-import type { Look, Piece } from '@/game-kit/studio';
+import { block, dome, fbm, Haze, Mirror, noise, piece, print, Prop, Rain, rod, slab, spike, strut, studio, StudioWorld, turned } from '@/game-kit/studio';
+import type { Look } from '@/game-kit/studio';
 import { TRAFFIC, trafficLayers } from './cars';
 import { HALF, SEG } from './drive';
 import type { CarKind, Drive } from './drive';
-import { asphalt, boulders, butte, cottage, facade, foliage, palmTree, pineTree, rockSkin, saguaro, soil, tuft, waves, wood } from './nature';
-import { Sky } from './sky';
-import type { Air } from './sky';
+import { asphalt, boulders, butte, cottage, foliage, palmTree, pineTree, rockSkin, saguaro, soil, tuft, waves, wood } from '@/game-kit/studio/nature';
+import { FACE, glow, lying, makeCity, matte, sheet, smooth, softDisc, steel } from '@/game-kit/studio/city';
+import { Sky } from '@/game-kit/studio/sky';
+import type { Air } from '@/game-kit/studio/sky';
 
 interface Land extends Mood {
   air: Air;
   look: Look;
   /** Terreno, manchas, arcén y tinte del asfalto. */
   a: string; b: string; edge: string; road: string;
+  /** Tiempo: lluvia y suelo mojado de 0 a 1, y niebla. */
+  rain: number; wet: number; fog: number; mist: string;
 }
-const DAY: Look = { exposure: 0.86, bloom: 0.14, threshold: 1, vignette: 0.3, grain: 0.035, contrast: 1.07, saturation: 0.95 };
-const NIGHT: Look = { exposure: 1.2, bloom: 0.26, threshold: 1, vignette: 0.42, grain: 0.05, contrast: 1.05, saturation: 0.92 };
+const DAY: Look = { exposure: 0.86, bloom: 0.14, threshold: 1, vignette: 0.3, grain: 0.035, contrast: 1.07, saturation: 0.95, shades: '#dfe9f2', lights: '#fff6ea' };
+const NIGHT: Look = { exposure: 1.2, bloom: 0.42, threshold: 1, vignette: 0.42, grain: 0.05, contrast: 1.08, saturation: 0.95, shades: '#d3dff5', lights: '#fff3e2' };
 const LANDS: readonly Land[] = [
-  { sky: '#e3b98d', above: '#c9d6e4', below: '#8a6f50', sun: '#ffcf96', ambient: 0.75, power: 3.6, air: { top: '#2f5f8f', middle: '#86a9bd', horizon: '#ecc093', sun: '#ffc98a', ridge: '#6d6a78', tall: 0.32, clouds: 0.62, night: 0, city: 0, high: 0.1 }, look: DAY, a: '#b39a70', b: '#8d8250', edge: '#a08c6c', road: '#8e8a86' },
-  { sky: '#dfbe9c', above: '#c2d4e6', below: '#a0603a', sun: '#ffe2b8', ambient: 0.7, power: 4.1, air: { top: '#2a67a4', middle: '#7fb0d0', horizon: '#e6c7a4', sun: '#ffe6bd', ridge: '#8c5a44', tall: 0.5, clouds: 0.34, night: 0, city: 0, high: 0.4 }, look: DAY, a: '#a5653e', b: '#b9855a', edge: '#a87a56', road: '#97908a' },
-  { sky: '#c4cfcf', above: '#d2dfe6', below: '#4c5638', sun: '#fff0d2', ambient: 0.95, power: 2.7, air: { top: '#5f87a3', middle: '#9fb8c4', horizon: '#cdd6d4', sun: '#fff0d0', ridge: '#3f5450', tall: 0.72, clouds: 0.85, night: 0, city: 0, high: 0.3 }, look: DAY, a: '#5c6636', b: '#7d7844', edge: '#857d68', road: '#7f8182' },
-  { sky: '#2a2a38', above: '#5a6c94', below: '#3a3028', sun: '#9fb4e0', ambient: 1.5, power: 1.1, air: { top: '#060b18', middle: '#131c32', horizon: '#4a3f46', sun: '#cfd8ea', ridge: '#12141c', tall: 0.12, clouds: 0.4, night: 1, city: 1, high: 0.3 }, look: NIGHT, a: '#4c4c4a', b: '#565450', edge: '#5e5c58', road: '#6a6a6c' },
-  { sky: '#d5dde4', above: '#e2ecf6', below: '#a9b4c0', sun: '#fff2e0', ambient: 1.05, power: 2.5, air: { top: '#5c86b0', middle: '#a3bfd4', horizon: '#dde4ea', sun: '#fff2dc', ridge: '#8b9fb4', tall: 0.95, clouds: 0.6, night: 0, city: 0, high: 0.25 }, look: { ...DAY, exposure: 0.76 }, a: '#e4e9ee', b: '#cdd6de', edge: '#a9acae', road: '#77797c' },
-  { sky: '#1c222c', above: '#4a5a78', below: '#30261e', sun: '#8ea6d6', ambient: 1.5, power: 1, air: { top: '#04070e', middle: '#0c1422', horizon: '#3a3230', sun: '#cfd8ea', ridge: '#0c0f16', tall: 0.2, clouds: 0.25, night: 1, city: 0.7, high: 0.5 }, look: NIGHT, a: '#4a423a', b: '#554a40', edge: '#5a544c', road: '#4c4d50' },
+  { sky: '#e3b98d', above: '#c9d6e4', below: '#8a6f50', sun: '#ffcf96', ambient: 0.75, power: 3.6, air: { top: '#2f5f8f', middle: '#86a9bd', horizon: '#ecc093', sun: '#ffc98a', ridge: '#6d6a78', tall: 0.32, clouds: 0.62, night: 0, city: 0, high: 0.1 }, look: DAY, a: '#b39a70', b: '#8d8250', edge: '#a08c6c', road: '#8e8a86', rain: 0.55, wet: 0.85, fog: 0.01, mist: '#b98f72' },
+  { sky: '#dfbe9c', above: '#c2d4e6', below: '#a0603a', sun: '#ffe2b8', ambient: 0.7, power: 4.1, air: { top: '#2a67a4', middle: '#7fb0d0', horizon: '#e6c7a4', sun: '#ffe6bd', ridge: '#8c5a44', tall: 0.5, clouds: 0.34, night: 0, city: 0, high: 0.4 }, look: DAY, a: '#a5653e', b: '#b9855a', edge: '#a87a56', road: '#97908a', rain: 0, wet: 0.35, fog: 0.006, mist: '#c49a78' },
+  { sky: '#c4cfcf', above: '#d2dfe6', below: '#4c5638', sun: '#fff0d2', ambient: 0.95, power: 2.7, air: { top: '#5f87a3', middle: '#9fb8c4', horizon: '#cdd6d4', sun: '#fff0d0', ridge: '#3f5450', tall: 0.72, clouds: 0.85, night: 0, city: 0, high: 0.3 }, look: DAY, a: '#5c6636', b: '#7d7844', edge: '#857d68', road: '#7f8182', rain: 1, wet: 1, fog: 0.02, mist: '#8b9a9c' },
+  { sky: '#2a2a38', above: '#5a6c94', below: '#3a3028', sun: '#9fb4e0', ambient: 1.5, power: 1.1, air: { top: '#060b18', middle: '#131c32', horizon: '#4a3f46', sun: '#cfd8ea', ridge: '#12141c', tall: 0.12, clouds: 0.4, night: 1, city: 1, high: 0.3 }, look: NIGHT, a: '#4c4c4a', b: '#565450', edge: '#5e5c58', road: '#6a6a6c', rain: 1, wet: 1, fog: 0.018, mist: '#232838' },
+  { sky: '#d5dde4', above: '#e2ecf6', below: '#a9b4c0', sun: '#fff2e0', ambient: 1.05, power: 2.5, air: { top: '#5c86b0', middle: '#a3bfd4', horizon: '#dde4ea', sun: '#fff2dc', ridge: '#8b9fb4', tall: 0.95, clouds: 0.6, night: 0, city: 0, high: 0.25 }, look: { ...DAY, exposure: 0.76 }, a: '#e4e9ee', b: '#cdd6de', edge: '#a9acae', road: '#77797c', rain: 0, wet: 0.6, fog: 0.014, mist: '#b9c6d2' },
+  { sky: '#1c222c', above: '#4a5a78', below: '#30261e', sun: '#8ea6d6', ambient: 1.5, power: 1, air: { top: '#04070e', middle: '#0c1422', horizon: '#3a3230', sun: '#cfd8ea', ridge: '#0c0f16', tall: 0.2, clouds: 0.25, night: 1, city: 0.7, high: 0.5 }, look: NIGHT, a: '#4a423a', b: '#554a40', edge: '#5a544c', road: '#4c4d50', rain: 1, wet: 1, fog: 0.016, mist: '#1c2230' },
 ];
 export const MOODS: readonly Mood[] = LANDS;
 
-const smooth = (from: number, to: number, x: number) => {
-  const t = clamp((x - from) / (to - from), 0, 1);
-  return t * t * (3 - 2 * t);
-};
 /** Metros más allá del asfalto en los que el terreno tiene un vértice. */
 const OUT = [0.5, 2.6, 5, 8.5, 13, 19, 27, 38, 54, 78, 112] as const;
 /** Altura del terreno sobre la carretera. */
@@ -92,19 +91,7 @@ class Ribbon {
 const ROWS = 84;
 const BACK = 4;
 const LINE = 0.13;
-const steel = (color: string, roughness = 0.5) => new MeshStandardMaterial({ color, metalness: 0.85, roughness, vertexColors: true });
-const matte = (color: string, roughness = 0.85) => new MeshStandardMaterial({ color, roughness, vertexColors: true });
-const glow = (power: number, opacity = 1) => new MeshBasicMaterial({ color: new Color(power, power, power), vertexColors: true, transparent: opacity < 1, opacity, depthWrite: opacity >= 1 });
-const sheet = (w: number, h: number, at: [number, number, number] = [0, 0, 0], turn: [number, number, number] = [0, 0, 0]) => piece(new PlaneGeometry(w, h), { at, turn }, true);
-const lying = (radius: number) => piece(new CircleGeometry(radius, 32), { turn: [-Math.PI / 2, 0, 0] }, true);
-const FACE = "'Barlow Condensed'";
 
-const softDisc = (name: string, power: number) => print(name, 128, 128, (ctx) => {
-  const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 64);
-  for (let i = 0; i <= 8; i++) g.addColorStop(i / 8, `rgb(255 255 255 / ${(1 - smooth(0, 1, i / 8)) * power})`);
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 128, 128);
-});
 /** Vallas publicitarias de carretera. */
 const POSTERS = [
   { id: 'radio', back: '#8f2a20', ink: '#f0e4cc', title: 'RADIO 84', line: '98.4 FM' },
@@ -123,21 +110,6 @@ const poster = ({ id, back, ink, title, line }: (typeof POSTERS)[number]) => pri
   ctx.globalAlpha = 0.12;
   for (let i = 0; i < 400; i++) ctx.fillRect((i * 97) % 512, (i * 61) % 256, 2, 8 + (i % 30));
 }, `700 146px ${FACE}`);
-/** Rótulos de neón del bulevar. */
-const NEONS = [['HOTEL', '#ff5a3c', '#ffd9a0'], ['BAR', '#ffb03a', '#ff6a4a'], ['CINE', '#4ad0d8', '#f4f0e0'], ['24 H', '#f4e6c8', '#ff5a3c']] as const;
-const neon = ([word, ink, frame]: (typeof NEONS)[number]) => print(`neon-${word}`, 128, 512, (ctx) => {
-  ctx.fillStyle = '#0c0d10';
-  ctx.fillRect(0, 0, 128, 512);
-  ctx.strokeStyle = frame;
-  ctx.lineWidth = 6;
-  ctx.strokeRect(10, 10, 108, 492);
-  ctx.fillStyle = ink;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  const letters = [...word].filter((c) => c !== ' ');
-  ctx.font = `700 ${Math.min(130, 450 / letters.length)}px ${FACE}, Arial Narrow, sans-serif`;
-  letters.forEach((c, i) => ctx.fillText(c, 64, 256 + (i - (letters.length - 1) / 2) * (460 / letters.length)));
-}, `700 130px ${FACE}`);
 const cassette = () => print('cinta', 256, 160, (ctx) => {
   ctx.fillStyle = '#1d1e20';
   ctx.fillRect(0, 0, 256, 160);
@@ -166,6 +138,11 @@ export class Highway extends StudioWorld {
   readonly boards: Prop[];
   /** De 0 (día) a 1 (noche). */
   night = 0;
+  /** Lluvia que cae ahora mismo, de 0 a 1. */
+  rainfall = 0;
+  override readonly mirror = new Mirror();
+  override readonly haze = new Haze();
+  private readonly rain: Rain;
   private readonly all: Prop[];
   private readonly heaven = new Sky(395);
   private readonly road: Ribbon;
@@ -187,12 +164,14 @@ export class Highway extends StudioWorld {
     const s = this.scene;
     s.add(this.heaven.mesh);
     const [tar, dirt, foam, cliff] = [asphalt(), soil(), waves(), rockSkin()];
-    this.road = new Ribbon(ROWS + 1, 5, new MeshStandardMaterial({ map: tar.map, normalMap: tar.normalMap, roughnessMap: tar.roughnessMap, vertexColors: true, side: 2 }));
+    this.road = new Ribbon(ROWS + 1, 5, this.mirror.wet(new MeshStandardMaterial({ map: tar.map, normalMap: tar.normalMap, roughnessMap: tar.roughnessMap, vertexColors: true, side: 2 }), [0.27, 0.2]));
     this.land = new Ribbon(ROWS + 1, OUT.length * 2, new MeshStandardMaterial({ map: dirt.map, normalMap: dirt.normalMap, roughness: 1, vertexColors: true, side: 2 }));
     const white = () => new MeshStandardMaterial({ roughness: 0.7, vertexColors: true, side: 2, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     this.marks = [new Ribbon(ROWS + 1, 2, white()), new Ribbon(ROWS + 1, 2, white())];
     this.sea = new Ribbon(ROWS + 1, 6, new MeshPhysicalMaterial({ normalMap: foam.normalMap, roughness: 0.12, metalness: 0, envMapIntensity: 1.3, vertexColors: true, side: 2 }));
     for (const ribbon of [this.road, this.land, this.sea, ...this.marks]) s.add(ribbon.mesh);
+    this.rain = new Rain(s);
+    this.mirror.hidden.push(this.road.mesh, ...this.marks.map((mark) => mark.mesh), ...this.rain.meshes);
     this.beams = [-1, 1].map((side) => {
       const beam = new SpotLight('#ffe9c4', 0, 95, 0.36, 0.75, 1.1);
       beam.position.set(side * 0.6, 0.85, -2);
@@ -206,24 +185,10 @@ export class Highway extends StudioWorld {
       this.cars[kind] = new Prop(s, layers, kind === 'police' ? 3 : 14);
       this.lit.push({ material: lights[0], day: 0.35, night: 2.4 }, { material: lights[1], day: 0.3, night: 1.6 });
     }
-    const building = (name: string, wall: string, glass: string, band: boolean) => {
-      const skin = facade(name, wall, glass, band);
-      for (const map of Object.values(skin) as Texture[]) map.repeat.set(1 / 26, 1 / 27);
-      const material = new MeshStandardMaterial({ map: skin.map, emissiveMap: skin.lights, emissive: '#ffffff', emissiveIntensity: 0, roughnessMap: skin.shine, roughness: 1, vertexColors: true });
-      this.lit.push({ material, day: 0, night: 0.6 });
-      return material;
-    };
-    const roof = matte('#55534f');
-    const top = (w: number, h: number, d: number): Piece[] => [slab(w + 0.5, 0.7, d + 0.5, 0.05, { at: [0, h, 0] }), slab(2.6, 1.9, 2.2, 0.05, { at: [w * 0.16, h + 1.1, 0] }), rod(0.04, 0.06, 5, { at: [-w * 0.3, h + 2.5, 0] }, 6), rod(0.8, 0.8, 1.5, { at: [-w * 0.2, h + 1.3, d * 0.2] }, 14)];
-    this.towers = [
-      new Prop(s, [{ pieces: [block(13, 28, 12, { at: [0, 14, 0] })], material: building('ladrillo', '#8a5a44', '#1a2226', false), tint: true }, { pieces: top(13, 28, 12), material: roof }], 44),
-      new Prop(s, [{ pieces: [block(14, 44, 13, { at: [0, 22, 0] }), block(17, 9, 16, { at: [0, 4.5, 0] })], material: building('oficinas', '#8c8a84', '#1c2a34', true), tint: true }, { pieces: top(14, 44, 13), material: roof }], 44),
-      new Prop(s, [{ pieces: [block(18, 15, 12, { at: [0, 7.5, 0] })], material: building('bloque', '#cfc4ae', '#26343a', false), tint: true }, { pieces: [...top(18, 15, 12), ...[1, 2, 3, 4].map((i) => slab(18.6, 0.18, 1.5, 0.04, { at: [0, i * 3.38 - 0.2, 6.6] }))], material: matte('#c8bfae') }], 44),
-    ];
-    this.signs = NEONS.map((kind) => new Prop(s, [
-      { pieces: [sheet(1.9, 7.6, [0, 7.4, 0.27]), sheet(1.9, 7.6, [0, 7.4, -0.27], [0, Math.PI, 0])], material: new MeshBasicMaterial({ map: neon(kind), color: new Color(1.7, 1.7, 1.7) }), shadow: false },
-      { pieces: [slab(2.1, 7.8, 0.5, 0.05, { at: [0, 7.4, 0] }), rod(0.14, 0.18, 4, { at: [0, 1.8, 0] })], material: steel('#2b2d31') },
-    ], 14));
+    const city = makeCity(s, 44);
+    this.towers = city.towers;
+    this.signs = city.signs;
+    this.lit.push(...city.lit);
     this.boards = POSTERS.map((art) => {
       const print0 = new MeshStandardMaterial({ map: poster(art), roughness: 0.8, emissiveMap: poster(art), emissive: '#ffffff', emissiveIntensity: 0 });
       this.lit.push({ material: print0, day: 0, night: 0.5 });
@@ -251,7 +216,7 @@ export class Highway extends StudioWorld {
       mesa: new Prop(s, [{ pieces: butte(), material: arid, tint: true }], 14),
       boulder: new Prop(s, [{ pieces: boulders(), material: arid, tint: true }], 60),
       lamp: new Prop(s, [{ pieces: [rod(0.07, 0.12, 8.4, { at: [0, 4.2, 0] }, 10), strut([0, 8.35, 0], [2.3, 8.75, 0], 0.045), slab(0.85, 0.12, 0.3, 0.05, { at: [2.5, 8.75, 0] })], material: steel('#6c7074', 0.55) }, { pieces: [slab(0.62, 0.05, 0.22, 0.02, { at: [2.5, 8.68, 0], color: '#ffc27a' })], material: lampGlow, shadow: false }], 44),
-      pool: new Prop(s, [{ pieces: [lying(6.5)], material: pool('charco-luz', 0.3, '#ffb066'), shadow: false }], 44),
+      pool: new Prop(s, [{ pieces: [lying(6.5)], material: pool('charco-luz', 0.18, '#ffb066'), shadow: false }], 44),
       shade: new Prop(s, [{ pieces: [piece(new PlaneGeometry(1, 1), { turn: [-Math.PI / 2, 0, 0] }, true)], material: pool('sombra', 0.75, '#000000'), shadow: false }], 60),
       dash: new Prop(s, [{ pieces: [block(0.13, 0.012, 3.2)], material: white(), shadow: false }], 90),
       rail: new Prop(s, [{ pieces: [block(0.03, 0.1, 5.02, { at: [0, 0.76, 0] }), block(0.05, 0.1, 5.02, { at: [0.03, 0.66, 0] }), block(0.03, 0.1, 5.02, { at: [0, 0.56, 0] }), block(0.09, 0.95, 0.12, { at: [0.09, 0.3, 0] })], material: steel('#b4b8bb', 0.48) }], 170),
@@ -288,9 +253,23 @@ export class Highway extends StudioWorld {
     this.blend(a, b, mix);
     this.heaven.set(a.air, b.air, mix, turn * 0.5, time);
     this.night = a.air.night * (1 - mix) + b.air.night * mix;
-    this.look = Object.fromEntries((Object.keys(a.look) as (keyof Look)[]).map((key) => [key, a.look[key] * (1 - mix) + b.look[key] * mix])) as unknown as Look;
+    this.look = Object.fromEntries((Object.keys(a.look) as (keyof Look)[]).map((key) => {
+      const [p, q] = [a.look[key]!, b.look[key]!];
+      return [key, typeof p === 'number' ? p * (1 - mix) + (q as number) * mix : mix < 0.5 ? p : q];
+    })) as unknown as Look;
+    const between = (key: 'rain' | 'wet' | 'fog') => a[key] * (1 - mix) + b[key] * mix;
+    this.rainfall = between('rain');
+    const { uniforms } = this.mirror;
+    uniforms.wetness.value = between('wet');
+    uniforms.rainfall.value = this.rainfall;
+    uniforms.rainTime.value = time % 600;
+    const { haze } = this;
+    haze.density = between('fog');
+    haze.color.set(a.mist).lerp(new Color(b.mist), mix);
+    haze.sun.copy(this.sun.color).multiplyScalar(1 - this.night * 0.92);
+    haze.toSun.set(-0.42, 0.12 + (a.air.high * (1 - mix) + b.air.high * mix) * 0.5, -1).normalize();
     for (const { material, day, night } of this.lit) material.emissiveIntensity = day + (night - day) * this.night;
-    for (const beam of this.beams) beam.intensity = this.night * 26;
+    for (const beam of this.beams) beam.intensity = this.night * 15;
     const now = mix > 0.5 ? to : from;
     if (this.mirrored === now) return;
     this.mirrored = now;
@@ -398,8 +377,15 @@ export class Highway extends StudioWorld {
     for (const ribbon of [this.road, this.land, this.sea, ...this.marks]) ribbon.done();
   }
 
+  /** Lluvia y niebla de este fotograma. `z`: metros recorridos; `speed`: velocidad del coche. */
+  weather(z: number, speed: number, time: number) {
+    this.haze.drift.set(time * 0.6, 0, -z);
+    this.rain.update(this.camera, { amount: this.rainfall, time, speed: [0, 0, speed], travel: [0, 0, z], color: this.night > 0.5 ? '#8d9ab0' : '#dfe6ec' });
+  }
+
   /** Luces de verdad delante del coche propio. */
   headlights(x: number, y: number, turn: number) {
+    for (const side of [-0.6, 0.6]) this.haze.lamp(x + side, y + 0.68, -2.1, '#ffe2b4', this.night * 5, 42, [Math.sin(turn) + side * 0.05, -0.03, -1], 0.955);
     this.beams.forEach((beam, i) => {
       const side = i ? 1 : -1;
       beam.position.set(x + side * 0.6, y + 0.85, -2);
@@ -408,6 +394,7 @@ export class Highway extends StudioWorld {
   }
 
   begin() {
+    this.haze.begin();
     for (const prop of this.all) prop.begin();
   }
   flush() {
@@ -469,6 +456,7 @@ export function roadside(world: Highway, place: number, n: number, ahead: number
         bits.lamp.put(p.x, p.y, p.z, { s: grow, ry: p.ry + (side > 0 ? Math.PI : 0) });
         const q = world.at(ahead, side * (half - 0.8));
         bits.pool.put(q.x, q.y + 0.02, q.z, { s: grow });
+        if (ahead > -8 && ahead < 75) world.haze.lamp(q.x, q.y + 8, q.z, '#ffb468', 11, 15, [0, -1, 0], 0.45);
       }
       const every = place === 3 ? 4 : 6;
       if (n % every === (side > 0 ? 0 : 2)) {
