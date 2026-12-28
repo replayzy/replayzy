@@ -1,4 +1,4 @@
-import { ACESFilmicToneMapping, HalfFloatType, Material, Mesh, PCFShadowMap, PMREMGenerator, Points, ShaderMaterial, Vector2, WebGLRenderer, WebGLRenderTarget } from 'three';
+import { ACESFilmicToneMapping, Color, DepthTexture, HalfFloatType, Material, Mesh, PCFShadowMap, PMREMGenerator, Points, ShaderMaterial, Vector2, WebGLRenderer, WebGLRenderTarget } from 'three';
 import type { Scene } from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
@@ -7,11 +7,16 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import type { Stage } from '../types';
 import { World } from '../three/world';
+import { HazePass } from './haze';
+import type { Haze } from './haze';
+import type { Mirror } from './mirror';
 
 const SLOW_FRAME = 27;
 
 /** Revelado de la imagen, como en una foto: luz, resplandor, viñeta y grano. */
-export interface Look { exposure: number; bloom: number; threshold: number; vignette: number; grain: number; contrast: number; saturation: number }
+export interface Look { exposure: number; bloom: number; threshold: number; vignette: number; grain: number; contrast: number; saturation: number;
+  /** Etalonaje: tinte de las sombras y de las luces. */
+  shades?: string; lights?: string }
 const NEUTRAL: Look = { exposure: 1, bloom: 0.25, threshold: 1, vignette: 0.35, grain: 0.03, contrast: 1.04, saturation: 1 };
 
 /** Mundo con materiales reales. `surroundings` es lo que se refleja en ellos; cambia `reflection` para rehacerlo. */
@@ -19,16 +24,21 @@ export class StudioWorld extends World {
   surroundings: Scene | null = null;
   reflection = 0;
   look: Look = NEUTRAL;
+  /** Suelo mojado que refleja la escena, y niebla con volumen. */
+  mirror: Mirror | null = null;
+  haze: Haze | null = null;
 }
 
 const GRADE = {
-  uniforms: { tDiffuse: { value: null }, vignette: { value: 0 }, grain: { value: 0 }, contrast: { value: 1 }, saturation: { value: 1 }, seed: { value: 0 } },
+  uniforms: { tDiffuse: { value: null }, vignette: { value: 0 }, grain: { value: 0 }, contrast: { value: 1 }, saturation: { value: 1 }, seed: { value: 0 }, shades: { value: new Color('#ffffff') }, lights: { value: new Color('#ffffff') } },
   vertexShader: 'varying vec2 at; void main() { at = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float vignette, grain, contrast, saturation, seed; varying vec2 at;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float vignette, grain, contrast, saturation, seed; uniform vec3 shades, lights; varying vec2 at;
     float speck(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233)) + seed) * 43758.5453); }
     void main() {
       vec3 c = texture2D(tDiffuse, at).rgb;
       c = mix(vec3(dot(c, vec3(.2126, .7152, .0722))), c, saturation);
+      float l = dot(c, vec3(.2126, .7152, .0722));
+      c *= mix(shades, lights, smoothstep(0., .85, l));
       c = (c - .5) * contrast + .5;
       vec2 d = at - .5;
       c *= 1. - vignette * smoothstep(.18, .82, dot(d, d) * 2.2);
@@ -38,6 +48,7 @@ const GRADE = {
 };
 
 function release(world: StudioWorld) {
+  world.mirror?.dispose();
   for (const root of [world.scene, world.surroundings]) root?.traverse((item) => {
     if (!(item instanceof Mesh || item instanceof Points)) return;
     item.geometry.dispose();
@@ -52,11 +63,12 @@ export function createStudioStage(canvas: HTMLCanvasElement): Stage {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
   renderer.toneMapping = ACESFilmicToneMapping;
-  const composer = new EffectComposer(renderer, new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 }));
+  const composer = new EffectComposer(renderer, new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4, depthTexture: new DepthTexture(1, 1) }));
   const bloom = new UnrealBloomPass(new Vector2(1, 1), 0.25, 0.5, 1);
   const grade = new ShaderPass(new ShaderMaterial(GRADE));
   const pass = new RenderPass(new World({ mood: { sky: '#000', above: '#000', below: '#000', sun: '#000', ambient: 0, power: 0 }, near: 1, far: 2 }).scene, null!);
-  for (const step of [pass, bloom, new OutputPass(), grade]) composer.addPass(step);
+  const haze = new HazePass();
+  for (const step of [pass, haze, bloom, new OutputPass(), grade]) composer.addPass(step);
   const pmrem = new PMREMGenerator(renderer);
   let shown: StudioWorld | null = null;
   let mirror: WebGLRenderTarget | null = null;
@@ -95,7 +107,9 @@ export function createStudioStage(canvas: HTMLCanvasElement): Stage {
       world.scene.traverse((item) => {
         if (item instanceof Points && item.material instanceof ShaderMaterial && item.material.uniforms.tall) item.material.uniforms.tall.value = buffer;
       });
+      world.mirror?.render(renderer, world.scene, world.camera, [1, 0.6, 0][quality]!);
       if (quality < 2) {
+        Object.assign(haze, { haze: world.haze, camera: world.camera, enabled: world.haze !== null });
         pass.scene = world.scene;
         pass.camera = world.camera;
         Object.assign(bloom, { strength: look.bloom, threshold: look.threshold });
@@ -104,6 +118,8 @@ export function createStudioStage(canvas: HTMLCanvasElement): Stage {
         uniforms.grain!.value = look.grain;
         uniforms.contrast!.value = look.contrast;
         uniforms.saturation!.value = look.saturation;
+        (uniforms.shades!.value as Color).set(look.shades ?? '#ffffff').convertLinearToSRGB();
+        (uniforms.lights!.value as Color).set(look.lights ?? '#ffffff').convertLinearToSRGB();
         uniforms.seed!.value = (performance.now() % 1000) / 100;
         composer.render();
       } else renderer.render(world.scene, world.camera);
@@ -115,6 +131,7 @@ export function createStudioStage(canvas: HTMLCanvasElement): Stage {
       if (slow > 45 && quality < 2) {
         quality += 1;
         slow = 0;
+        haze.steps(8);
         if (quality === 2) renderer.shadowMap.enabled = false;
         apply();
       }

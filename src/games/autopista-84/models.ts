@@ -2,7 +2,7 @@ import { BufferAttribute, BufferGeometry, CircleGeometry, Color, DynamicDrawUsag
 import type { Material, Texture } from 'three';
 import { clamp } from '@/game-kit/math';
 import type { Mood } from '@/game-kit/three';
-import { block, dome, fbm, noise, piece, print, Prop, rod, slab, spike, strut, studio, StudioWorld, turned } from '@/game-kit/studio';
+import { block, dome, fbm, Haze, Mirror, noise, piece, print, Prop, Rain, rod, slab, spike, strut, studio, StudioWorld, turned } from '@/game-kit/studio';
 import type { Look, Piece } from '@/game-kit/studio';
 import { TRAFFIC, trafficLayers } from './cars';
 import { HALF, SEG } from './drive';
@@ -16,16 +16,18 @@ interface Land extends Mood {
   look: Look;
   /** Terreno, manchas, arcén y tinte del asfalto. */
   a: string; b: string; edge: string; road: string;
+  /** Tiempo: lluvia y suelo mojado de 0 a 1, y niebla. */
+  rain: number; wet: number; fog: number; mist: string;
 }
-const DAY: Look = { exposure: 0.86, bloom: 0.14, threshold: 1, vignette: 0.3, grain: 0.035, contrast: 1.07, saturation: 0.95 };
-const NIGHT: Look = { exposure: 1.2, bloom: 0.26, threshold: 1, vignette: 0.42, grain: 0.05, contrast: 1.05, saturation: 0.92 };
+const DAY: Look = { exposure: 0.86, bloom: 0.14, threshold: 1, vignette: 0.3, grain: 0.035, contrast: 1.07, saturation: 0.95, shades: '#dfe9f2', lights: '#fff6ea' };
+const NIGHT: Look = { exposure: 1.2, bloom: 0.42, threshold: 1, vignette: 0.42, grain: 0.05, contrast: 1.08, saturation: 0.95, shades: '#d3dff5', lights: '#fff3e2' };
 const LANDS: readonly Land[] = [
-  { sky: '#e3b98d', above: '#c9d6e4', below: '#8a6f50', sun: '#ffcf96', ambient: 0.75, power: 3.6, air: { top: '#2f5f8f', middle: '#86a9bd', horizon: '#ecc093', sun: '#ffc98a', ridge: '#6d6a78', tall: 0.32, clouds: 0.62, night: 0, city: 0, high: 0.1 }, look: DAY, a: '#b39a70', b: '#8d8250', edge: '#a08c6c', road: '#8e8a86' },
-  { sky: '#dfbe9c', above: '#c2d4e6', below: '#a0603a', sun: '#ffe2b8', ambient: 0.7, power: 4.1, air: { top: '#2a67a4', middle: '#7fb0d0', horizon: '#e6c7a4', sun: '#ffe6bd', ridge: '#8c5a44', tall: 0.5, clouds: 0.34, night: 0, city: 0, high: 0.4 }, look: DAY, a: '#a5653e', b: '#b9855a', edge: '#a87a56', road: '#97908a' },
-  { sky: '#c4cfcf', above: '#d2dfe6', below: '#4c5638', sun: '#fff0d2', ambient: 0.95, power: 2.7, air: { top: '#5f87a3', middle: '#9fb8c4', horizon: '#cdd6d4', sun: '#fff0d0', ridge: '#3f5450', tall: 0.72, clouds: 0.85, night: 0, city: 0, high: 0.3 }, look: DAY, a: '#5c6636', b: '#7d7844', edge: '#857d68', road: '#7f8182' },
-  { sky: '#2a2a38', above: '#5a6c94', below: '#3a3028', sun: '#9fb4e0', ambient: 1.5, power: 1.1, air: { top: '#060b18', middle: '#131c32', horizon: '#4a3f46', sun: '#cfd8ea', ridge: '#12141c', tall: 0.12, clouds: 0.4, night: 1, city: 1, high: 0.3 }, look: NIGHT, a: '#4c4c4a', b: '#565450', edge: '#5e5c58', road: '#6a6a6c' },
-  { sky: '#d5dde4', above: '#e2ecf6', below: '#a9b4c0', sun: '#fff2e0', ambient: 1.05, power: 2.5, air: { top: '#5c86b0', middle: '#a3bfd4', horizon: '#dde4ea', sun: '#fff2dc', ridge: '#8b9fb4', tall: 0.95, clouds: 0.6, night: 0, city: 0, high: 0.25 }, look: { ...DAY, exposure: 0.76 }, a: '#e4e9ee', b: '#cdd6de', edge: '#a9acae', road: '#77797c' },
-  { sky: '#1c222c', above: '#4a5a78', below: '#30261e', sun: '#8ea6d6', ambient: 1.5, power: 1, air: { top: '#04070e', middle: '#0c1422', horizon: '#3a3230', sun: '#cfd8ea', ridge: '#0c0f16', tall: 0.2, clouds: 0.25, night: 1, city: 0.7, high: 0.5 }, look: NIGHT, a: '#4a423a', b: '#554a40', edge: '#5a544c', road: '#4c4d50' },
+  { sky: '#e3b98d', above: '#c9d6e4', below: '#8a6f50', sun: '#ffcf96', ambient: 0.75, power: 3.6, air: { top: '#2f5f8f', middle: '#86a9bd', horizon: '#ecc093', sun: '#ffc98a', ridge: '#6d6a78', tall: 0.32, clouds: 0.62, night: 0, city: 0, high: 0.1 }, look: DAY, a: '#b39a70', b: '#8d8250', edge: '#a08c6c', road: '#8e8a86', rain: 0.55, wet: 0.85, fog: 0.01, mist: '#b98f72' },
+  { sky: '#dfbe9c', above: '#c2d4e6', below: '#a0603a', sun: '#ffe2b8', ambient: 0.7, power: 4.1, air: { top: '#2a67a4', middle: '#7fb0d0', horizon: '#e6c7a4', sun: '#ffe6bd', ridge: '#8c5a44', tall: 0.5, clouds: 0.34, night: 0, city: 0, high: 0.4 }, look: DAY, a: '#a5653e', b: '#b9855a', edge: '#a87a56', road: '#97908a', rain: 0, wet: 0.35, fog: 0.006, mist: '#c49a78' },
+  { sky: '#c4cfcf', above: '#d2dfe6', below: '#4c5638', sun: '#fff0d2', ambient: 0.95, power: 2.7, air: { top: '#5f87a3', middle: '#9fb8c4', horizon: '#cdd6d4', sun: '#fff0d0', ridge: '#3f5450', tall: 0.72, clouds: 0.85, night: 0, city: 0, high: 0.3 }, look: DAY, a: '#5c6636', b: '#7d7844', edge: '#857d68', road: '#7f8182', rain: 1, wet: 1, fog: 0.02, mist: '#8b9a9c' },
+  { sky: '#2a2a38', above: '#5a6c94', below: '#3a3028', sun: '#9fb4e0', ambient: 1.5, power: 1.1, air: { top: '#060b18', middle: '#131c32', horizon: '#4a3f46', sun: '#cfd8ea', ridge: '#12141c', tall: 0.12, clouds: 0.4, night: 1, city: 1, high: 0.3 }, look: NIGHT, a: '#4c4c4a', b: '#565450', edge: '#5e5c58', road: '#6a6a6c', rain: 1, wet: 1, fog: 0.018, mist: '#232838' },
+  { sky: '#d5dde4', above: '#e2ecf6', below: '#a9b4c0', sun: '#fff2e0', ambient: 1.05, power: 2.5, air: { top: '#5c86b0', middle: '#a3bfd4', horizon: '#dde4ea', sun: '#fff2dc', ridge: '#8b9fb4', tall: 0.95, clouds: 0.6, night: 0, city: 0, high: 0.25 }, look: { ...DAY, exposure: 0.76 }, a: '#e4e9ee', b: '#cdd6de', edge: '#a9acae', road: '#77797c', rain: 0, wet: 0.6, fog: 0.014, mist: '#b9c6d2' },
+  { sky: '#1c222c', above: '#4a5a78', below: '#30261e', sun: '#8ea6d6', ambient: 1.5, power: 1, air: { top: '#04070e', middle: '#0c1422', horizon: '#3a3230', sun: '#cfd8ea', ridge: '#0c0f16', tall: 0.2, clouds: 0.25, night: 1, city: 0.7, high: 0.5 }, look: NIGHT, a: '#4a423a', b: '#554a40', edge: '#5a544c', road: '#4c4d50', rain: 1, wet: 1, fog: 0.016, mist: '#1c2230' },
 ];
 export const MOODS: readonly Mood[] = LANDS;
 
@@ -166,6 +168,11 @@ export class Highway extends StudioWorld {
   readonly boards: Prop[];
   /** De 0 (día) a 1 (noche). */
   night = 0;
+  /** Lluvia que cae ahora mismo, de 0 a 1. */
+  rainfall = 0;
+  override readonly mirror = new Mirror();
+  override readonly haze = new Haze();
+  private readonly rain: Rain;
   private readonly all: Prop[];
   private readonly heaven = new Sky(395);
   private readonly road: Ribbon;
@@ -187,12 +194,14 @@ export class Highway extends StudioWorld {
     const s = this.scene;
     s.add(this.heaven.mesh);
     const [tar, dirt, foam, cliff] = [asphalt(), soil(), waves(), rockSkin()];
-    this.road = new Ribbon(ROWS + 1, 5, new MeshStandardMaterial({ map: tar.map, normalMap: tar.normalMap, roughnessMap: tar.roughnessMap, vertexColors: true, side: 2 }));
+    this.road = new Ribbon(ROWS + 1, 5, this.mirror.wet(new MeshStandardMaterial({ map: tar.map, normalMap: tar.normalMap, roughnessMap: tar.roughnessMap, vertexColors: true, side: 2 }), [0.27, 0.2]));
     this.land = new Ribbon(ROWS + 1, OUT.length * 2, new MeshStandardMaterial({ map: dirt.map, normalMap: dirt.normalMap, roughness: 1, vertexColors: true, side: 2 }));
     const white = () => new MeshStandardMaterial({ roughness: 0.7, vertexColors: true, side: 2, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     this.marks = [new Ribbon(ROWS + 1, 2, white()), new Ribbon(ROWS + 1, 2, white())];
     this.sea = new Ribbon(ROWS + 1, 6, new MeshPhysicalMaterial({ normalMap: foam.normalMap, roughness: 0.12, metalness: 0, envMapIntensity: 1.3, vertexColors: true, side: 2 }));
     for (const ribbon of [this.road, this.land, this.sea, ...this.marks]) s.add(ribbon.mesh);
+    this.rain = new Rain(s);
+    this.mirror.hidden.push(this.road.mesh, ...this.marks.map((mark) => mark.mesh), ...this.rain.meshes);
     this.beams = [-1, 1].map((side) => {
       const beam = new SpotLight('#ffe9c4', 0, 95, 0.36, 0.75, 1.1);
       beam.position.set(side * 0.6, 0.85, -2);
@@ -251,7 +260,7 @@ export class Highway extends StudioWorld {
       mesa: new Prop(s, [{ pieces: butte(), material: arid, tint: true }], 14),
       boulder: new Prop(s, [{ pieces: boulders(), material: arid, tint: true }], 60),
       lamp: new Prop(s, [{ pieces: [rod(0.07, 0.12, 8.4, { at: [0, 4.2, 0] }, 10), strut([0, 8.35, 0], [2.3, 8.75, 0], 0.045), slab(0.85, 0.12, 0.3, 0.05, { at: [2.5, 8.75, 0] })], material: steel('#6c7074', 0.55) }, { pieces: [slab(0.62, 0.05, 0.22, 0.02, { at: [2.5, 8.68, 0], color: '#ffc27a' })], material: lampGlow, shadow: false }], 44),
-      pool: new Prop(s, [{ pieces: [lying(6.5)], material: pool('charco-luz', 0.3, '#ffb066'), shadow: false }], 44),
+      pool: new Prop(s, [{ pieces: [lying(6.5)], material: pool('charco-luz', 0.18, '#ffb066'), shadow: false }], 44),
       shade: new Prop(s, [{ pieces: [piece(new PlaneGeometry(1, 1), { turn: [-Math.PI / 2, 0, 0] }, true)], material: pool('sombra', 0.75, '#000000'), shadow: false }], 60),
       dash: new Prop(s, [{ pieces: [block(0.13, 0.012, 3.2)], material: white(), shadow: false }], 90),
       rail: new Prop(s, [{ pieces: [block(0.03, 0.1, 5.02, { at: [0, 0.76, 0] }), block(0.05, 0.1, 5.02, { at: [0.03, 0.66, 0] }), block(0.03, 0.1, 5.02, { at: [0, 0.56, 0] }), block(0.09, 0.95, 0.12, { at: [0.09, 0.3, 0] })], material: steel('#b4b8bb', 0.48) }], 170),
@@ -288,9 +297,23 @@ export class Highway extends StudioWorld {
     this.blend(a, b, mix);
     this.heaven.set(a.air, b.air, mix, turn * 0.5, time);
     this.night = a.air.night * (1 - mix) + b.air.night * mix;
-    this.look = Object.fromEntries((Object.keys(a.look) as (keyof Look)[]).map((key) => [key, a.look[key] * (1 - mix) + b.look[key] * mix])) as unknown as Look;
+    this.look = Object.fromEntries((Object.keys(a.look) as (keyof Look)[]).map((key) => {
+      const [p, q] = [a.look[key]!, b.look[key]!];
+      return [key, typeof p === 'number' ? p * (1 - mix) + (q as number) * mix : mix < 0.5 ? p : q];
+    })) as unknown as Look;
+    const between = (key: 'rain' | 'wet' | 'fog') => a[key] * (1 - mix) + b[key] * mix;
+    this.rainfall = between('rain');
+    const { uniforms } = this.mirror;
+    uniforms.wetness.value = between('wet');
+    uniforms.rainfall.value = this.rainfall;
+    uniforms.rainTime.value = time % 600;
+    const { haze } = this;
+    haze.density = between('fog');
+    haze.color.set(a.mist).lerp(new Color(b.mist), mix);
+    haze.sun.copy(this.sun.color).multiplyScalar(1 - this.night * 0.92);
+    haze.toSun.set(-0.42, 0.12 + (a.air.high * (1 - mix) + b.air.high * mix) * 0.5, -1).normalize();
     for (const { material, day, night } of this.lit) material.emissiveIntensity = day + (night - day) * this.night;
-    for (const beam of this.beams) beam.intensity = this.night * 26;
+    for (const beam of this.beams) beam.intensity = this.night * 15;
     const now = mix > 0.5 ? to : from;
     if (this.mirrored === now) return;
     this.mirrored = now;
@@ -398,8 +421,15 @@ export class Highway extends StudioWorld {
     for (const ribbon of [this.road, this.land, this.sea, ...this.marks]) ribbon.done();
   }
 
+  /** Lluvia y niebla de este fotograma. `z`: metros recorridos; `speed`: velocidad del coche. */
+  weather(z: number, speed: number, time: number) {
+    this.haze.drift.set(time * 0.6, 0, -z);
+    this.rain.update(this.camera, { amount: this.rainfall, time, speed: [0, 0, speed], travel: [0, 0, z], color: this.night > 0.5 ? '#8d9ab0' : '#dfe6ec' });
+  }
+
   /** Luces de verdad delante del coche propio. */
   headlights(x: number, y: number, turn: number) {
+    for (const side of [-0.6, 0.6]) this.haze.lamp(x + side, y + 0.68, -2.1, '#ffe2b4', this.night * 5, 42, [Math.sin(turn) + side * 0.05, -0.03, -1], 0.955);
     this.beams.forEach((beam, i) => {
       const side = i ? 1 : -1;
       beam.position.set(x + side * 0.6, y + 0.85, -2);
@@ -408,6 +438,7 @@ export class Highway extends StudioWorld {
   }
 
   begin() {
+    this.haze.begin();
     for (const prop of this.all) prop.begin();
   }
   flush() {
@@ -469,6 +500,7 @@ export function roadside(world: Highway, place: number, n: number, ahead: number
         bits.lamp.put(p.x, p.y, p.z, { s: grow, ry: p.ry + (side > 0 ? Math.PI : 0) });
         const q = world.at(ahead, side * (half - 0.8));
         bits.pool.put(q.x, q.y + 0.02, q.z, { s: grow });
+        if (ahead > -8 && ahead < 75) world.haze.lamp(q.x, q.y + 8, q.z, '#ffb468', 11, 15, [0, -1, 0], 0.45);
       }
       const every = place === 3 ? 4 : 6;
       if (n % every === (side > 0 ? 0 : 2)) {
