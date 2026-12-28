@@ -1,7 +1,8 @@
 import { BaseScene, clamp, damp, poly, rivalFace } from '@/game-kit';
 import type { PointerInput, SceneApi, View } from '@/game-kit';
 import { Dust, label, meter, Notes } from '@/game-kit/studio';
-import { Ride } from './cars';
+import { Ride } from '@/game-kit/studio/car';
+import { PLAYERS } from './cars';
 import { Drive, PLACES, SEG, STAGE, STAGES } from './drive';
 import type { DriveEvent } from './drive';
 import { Highway, roadside } from './models';
@@ -96,7 +97,7 @@ export class Autopista84Scene extends BaseScene {
   constructor(api: SceneApi) {
     super(api);
     this.drive = new Drive(this.rng, { engine: api.upgrade('engine'), grip: api.upgrade('grip'), nitro: api.upgrade('nitro'), time: api.upgrade('time'), tapes: api.upgrade('tapes') });
-    this.car = new Ride(api.skin);
+    this.car = new Ride(PLAYERS[api.skin] ?? PLAYERS.rayas!);
     this.dust = new Dust(this.world.scene, 320, -0.4, 1.6);
     this.embers = new Dust(this.world.scene, 160, 9, 0.6, true);
     this.world.scene.add(this.car.group);
@@ -347,7 +348,7 @@ export class GarageShowcase extends BaseScene {
   constructor(api: SceneApi) {
     super(api);
     this.drive = new Drive(this.rng);
-    this.car = new Ride(api.skin);
+    this.car = new Ride(PLAYERS[api.skin] ?? PLAYERS.rayas!);
     this.world.scene.add(this.car.group);
   }
 

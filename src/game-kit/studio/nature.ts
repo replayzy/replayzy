@@ -1,8 +1,10 @@
 import { BufferAttribute, Color, DoubleSide, MeshStandardMaterial, PlaneGeometry, ShaderChunk, SRGBColorSpace } from 'three';
 import type { Texture } from 'three';
-import { clamp } from '@/game-kit/math';
-import { blendTone, cable, data, fbm, noise, piece, print, ridge, rod, slab, stone, surface, tone, turned } from '@/game-kit/studio';
-import type { Piece, Triple } from '@/game-kit/studio';
+import { clamp } from '../math';
+import { cable, piece, rod, slab, stone, turned } from './model';
+import type { Piece, Triple } from './model';
+import { fbm, noise, ridge } from './noise';
+import { blendTone, data, print, surface, tone } from './surface';
 
 const gray = (v: number) => [v, v, v] as const;
 
@@ -95,6 +97,14 @@ const branch = (name: string, needle: (r: () => number) => string) => print(name
   });
   twig(128, 254, 128, 14, rnd(3));
 });
+const clump = (name: string, hue: number, spread: number, sat: number) => print(name, 256, 256, (ctx) => strokes(ctx, 31, 900, (r) => {
+  const [a, d] = [r() * Math.PI * 2, Math.sqrt(r()) * 104];
+  const [x, y] = [128 + Math.cos(a) * d * 1.1, 146 + Math.sin(a) * d * 0.95];
+  ctx.fillStyle = shade(18 + r() * 26 + (146 - y) * 0.09, hue + r() * spread, sat);
+  ctx.beginPath();
+  ctx.ellipse(x, y, 4 + r() * 6, 2.4 + r() * 3, r() * 3, 0, Math.PI * 2);
+  ctx.fill();
+}));
 const LEAVES = {
   palm: () => print('hoja-palmera', 128, 512, (ctx) => {
     strokes(ctx, 11, 150, (r, i) => {
@@ -113,14 +123,8 @@ const LEAVES = {
     const tall = 40 + r() * 82;
     line(ctx, x, 130, x + (r() - 0.5) * 12, 128 - tall * 0.6, x + (r() - 0.5) * 64, 128 - tall, 1.6 + r() * 1.6, shade(52 + r() * 32, 46 + r() * 12, 26));
   })),
-  bush: () => print('mata', 256, 256, (ctx) => strokes(ctx, 31, 900, (r) => {
-    const [a, d] = [r() * Math.PI * 2, Math.sqrt(r()) * 104];
-    const [x, y] = [128 + Math.cos(a) * d * 1.1, 146 + Math.sin(a) * d * 0.95];
-    ctx.fillStyle = shade(18 + r() * 26 + (146 - y) * 0.09, 78 + r() * 24, 24);
-    ctx.beginPath();
-    ctx.ellipse(x, y, 4 + r() * 6, 2.4 + r() * 3, r() * 3, 0, Math.PI * 2);
-    ctx.fill();
-  })),
+  bush: () => clump('mata', 78, 24, 24),
+  autumn: () => clump('mata-otono', 18, 26, 62),
 } as const;
 export type Leaf = keyof typeof LEAVES;
 
@@ -177,6 +181,24 @@ export function pineTree(snow: boolean) {
   }
   leaves.push(leaf(0.7, 1.4, [0, 0, 0], [0, 8.7, 0], [0, 8, 0]), leaf(0.7, 1.4, [0, Math.PI / 2, 0], [0, 8.7, 0], [0, 8, 0]));
   return { trunk: [turned([[0.24, -0.4], [0.2, 1.4], [0.07, 9]], {}, 9)], leaves };
+}
+/** Árbol de hoja ancha: ramas y copa redonda. El color de las hojas lo pone quien lo coloca. */
+export function broadTree() {
+  const r = rnd(29);
+  const crown: Triple = [0.1, 4.6, 0];
+  const limbs = Array.from({ length: 6 }, (_, i) => {
+    const a = i * 1.05 + r();
+    return cable([[0.05, 1.7 + i * 0.2, 0], [Math.cos(a) * 0.7, 2.9 + i * 0.2, Math.sin(a) * 0.7], [Math.cos(a) * 1.5, 4 + r(), Math.sin(a) * 1.5]], 0.06);
+  });
+  return {
+    trunk: [cable([[0, -0.4, 0], [0.06, 1.5, 0.03], [0.02, 3.2, -0.04], [0.1, 5, 0]], 0.17), ...limbs],
+    leaves: Array.from({ length: 34 }, (_, i) => {
+      const [a, up] = [i * 2.399, 1 - (2 * (i + 0.5)) / 34];
+      const wide = Math.sqrt(1 - up * up);
+      const size = 1.7 + r() * 0.8;
+      return leaf(size, size, [r() * 1.2 - 0.6, a + r(), 0], [crown[0] + Math.cos(a) * wide * 1.75, crown[1] + up * 1.5 - size / 2, crown[2] + Math.sin(a) * wide * 1.75], crown, 0, up < -0.3 ? '#a8a8a8' : '#ffffff');
+    }),
+  };
 }
 export const tuft = (kind: 'grass' | 'bush') => Array.from({ length: 3 }, (_, i) => (kind === 'grass' ? leaf(1.5, 0.7, [0, (i * Math.PI) / 3, 0], [0, -0.04, 0], [0, -0.6, 0]) : leaf(2.4, 2.2, [0, (i * Math.PI) / 3 + 0.4, 0], [0, -0.5, 0], [0, 0, 0])));
 

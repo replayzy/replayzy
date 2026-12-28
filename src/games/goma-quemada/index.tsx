@@ -1,5 +1,5 @@
 import { createCanvasGame } from '@/game-kit';
-import { createStage } from '@/game-kit/three';
+import { createStudioStage } from '@/game-kit/studio';
 import { BAG } from './bag';
 import { CarShowcase, RaceScene } from './scene';
 import { TRACKS } from './tracks';
@@ -19,8 +19,9 @@ function outline(line: Track['line']) {
 
 export default createCanvasGame({
   view: { landscape: { width: 900, height: 600 }, portrait: { width: 600, height: 800 } },
-  background: '#8cc152',
-  font: "'Racing Sans One'",
+  background: '#14161a',
+  look: 'studio',
+  font: "'Barlow Condensed'",
   gesture: 'steer',
   voice: { wave: 'sawtooth', pitch: 0.8 },
   music: {
@@ -39,7 +40,7 @@ export default createCanvasGame({
     { action: 'fire', label: 'Usar el objeto', icon: 'bolt', side: 'right' },
   ],
   bag: BAG,
-  stage: createStage,
+  stage: createStudioStage,
   showcase: (api) => new CarShowcase(api),
   levels: {
     noun: 'Circuito',
