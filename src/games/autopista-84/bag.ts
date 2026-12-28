@@ -2,17 +2,17 @@ import type { BagConfig } from '@/game-kit';
 
 export const BAG: BagConfig = {
   title: 'El garaje',
-  coin: { name: 'cintas', color: '#f9c632' },
+  coin: { name: 'cintas', color: '#f0b429' },
   skinNoun: 'Coches',
   skins: [
-    { id: 'rayas', name: 'Rayas', hint: 'Cinco franjas y cero prisa', price: 0, colors: ['#f7ead2', '#e8413c'] },
-    { id: 'furgo', name: 'La Furgo', hint: 'Con la tabla en el techo', price: 150, colors: ['#3fb6b0', '#f7ead2'] },
-    { id: 'huevo', name: 'El Huevo', hint: 'Cabe en cualquier hueco', price: 350, colors: ['#ffb3c7', '#ffffff'] },
-    { id: 'musculo', name: 'Trueno', hint: 'Se le oye venir', price: 650, colors: ['#22262f', '#f58a2c'] },
-    { id: 'helados', name: 'Los Helados', hint: 'Reparte a 200 por hora', price: 1000, colors: ['#ffffff', '#ff8fc4'] },
-    { id: 'cuna', name: 'La Cuña', hint: 'El futuro, según 1984', price: 1500, colors: ['#c3cbd8', '#28d7ff'] },
-    { id: 'formula', name: 'Fórmula 84', hint: 'Sin techo y sin miedo', price: 2300, colors: ['#e8413c', '#ffffff'] },
-    { id: 'neon', name: 'Medianoche', hint: 'Brilla solo', price: 4000, colors: ['#3a1470', '#ff4fd8'] },
+    { id: 'rayas', name: 'Rayas', hint: 'Cinco franjas y cero prisa', price: 0, colors: ['#e4dcc8', '#b23a24'] },
+    { id: 'furgo', name: 'La Furgo', hint: 'Con la tabla en el techo', price: 150, colors: ['#4d7f7c', '#e6dfcc'] },
+    { id: 'huevo', name: 'El Huevo', hint: 'Cabe en cualquier hueco', price: 350, colors: ['#b9c9b4', '#e9e4d6'] },
+    { id: 'musculo', name: 'Trueno', hint: 'Se le oye venir', price: 650, colors: ['#16181c', '#b4541c'] },
+    { id: 'helados', name: 'Los Helados', hint: 'Reparte a 200 por hora', price: 1000, colors: ['#e9e4d8', '#a94a52'] },
+    { id: 'cuna', name: 'La Cuña', hint: 'El futuro, según 1984', price: 1500, colors: ['#a9adb0', '#26282b'] },
+    { id: 'formula', name: 'Fórmula 84', hint: 'Sin techo y sin miedo', price: 2300, colors: ['#a3201b', '#e6e0d2'] },
+    { id: 'neon', name: 'Medianoche', hint: 'Azul noche y luz trasera de lado a lado', price: 4000, colors: ['#11172c', '#c63a2c'] },
   ],
   upgrades: [
     { id: 'engine', name: 'Motor', hint: 'Más velocidad punta', prices: [120, 260, 480, 800, 1300] },

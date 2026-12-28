@@ -1,14 +1,15 @@
 import { createCanvasGame } from '@/game-kit';
 import { LEVELS } from './levels';
-import { createStage } from '@/game-kit/three';
+import { createStudioStage } from '@/game-kit/studio';
 import { BAG } from './bag';
 import { ChapasScene } from './scene';
 import './theme.css';
 
 export default createCanvasGame({
   view: { landscape: { width: 960, height: 600 }, portrait: { width: 460, height: 780 } },
-  background: '#d08c50',
-  font: '\'Lobster\'',
+  background: '#1c1511',
+  look: 'studio',
+  font: '\'Bevan\'',
   gesture: 'drag',
   calm: false,
   voice: { wave: 'triangle', pitch: 1.2 },
@@ -20,7 +21,7 @@ export default createCanvasGame({
   },
   levels: { noun: 'Rival', unlock: 'sequential', scoring: 'stars', items: LEVELS.map(({ id, name }) => ({ id, name })) },
   bag: BAG,
-  stage: createStage,
+  stage: createStudioStage,
   showcase: (api) => new ChapasScene(api, true),
   create: (api) => new ChapasScene(api),
 });

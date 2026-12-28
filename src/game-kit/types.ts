@@ -152,6 +152,8 @@ export interface CanvasGameConfig {
   /** Tamaño mínimo garantizado, en unidades del juego. El lienzo llena siempre todo el hueco. */
   view: { landscape: { width: number; height: number }; portrait: { width: number; height: number } };
   background: string;
+  /** `studio`: menús y marcador sobrios, sin cajas ni manos animadas. */
+  look?: 'studio';
   /** Letra de los textos dibujados en el lienzo. Cárgala en `theme.css`. */
   font?: string;
   /** Gesto que se enseña con un dibujo al empezar la primera partida. */

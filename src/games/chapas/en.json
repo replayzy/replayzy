@@ -83,17 +83,16 @@
   "El bar de siempre": "The usual bar",
   "La terraza": "The terrace",
   "La gran final": "The grand final",
-  "¡Tiro con gas listo!": "Fizzy shot ready!",
-  "¡Gol de {0}!": "{0} scores!",
-  "¡GOOOL!": "GOOOAL!",
   "Gol de {0}": "Goal for {0}",
   "Fin del partido": "Full time",
-  "¡Partidazo!": "What a match!",
-  "Pide la revancha": "Ask for a rematch",
   "Tapa tu portería con una chapa antes de lanzarte al ataque.": "Cover your goal with a cap before you attack.",
   "Resultado": "Score",
   "Tus tiros": "Your shots",
   "Gana con": "Win with",
-  "¡Próximo tiro, con gas!": "Next shot, with fizz!",
-  "Burbujas: toca el garbanzo": "Bubbles: touch the chickpea"
+  "Tiro con gas listo": "Fizzy shot ready",
+  "Gol": "Goal",
+  "Partido ganado": "Match won",
+  "Partido perdido": "Match lost",
+  "Próximo tiro, con gas": "Next shot is fizzy",
+  "Tiro con gas": "Fizzy shot"
 }

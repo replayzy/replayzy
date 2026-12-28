@@ -259,7 +259,7 @@ function CanvasGame({ config, game, session }: GameProps & { config: CanvasGameC
   const inRound = phase === 'party' && (round.stage === 'live' || round.stage === 'sent' || round.stage === 'hold');
 
   return (
-    <div className="kit" data-phase={phase}>
+    <div className="kit" data-phase={phase} data-look={config.look}>
       {config.stage && <canvas ref={stageRef} className="kit-stage" aria-hidden />}
       <canvas ref={canvasRef} className="kit-canvas" aria-label={`Partida de ${game.title}`} role="img" />
       {(phase === 'playing' || phase === 'paused' || phase === 'over' || inRound) && (
@@ -282,7 +282,7 @@ function CanvasGame({ config, game, session }: GameProps & { config: CanvasGameC
           </div>
         </div>
       )}
-      {phase === 'playing' && firstRun && config.gesture && <GestureHint gesture={config.gesture} touch={window.matchMedia('(pointer: coarse)').matches} />}
+      {phase === 'playing' && firstRun && config.gesture && <GestureHint words={config.look === 'studio' ? game.howToPlay[0] : undefined} gesture={config.gesture} touch={window.matchMedia('(pointer: coarse)').matches} />}
       {running && config.touchButtons && <TouchControls buttons={config.touchButtons} onAction={setAction} />}
       {phase === 'menu' && shop && config.bag && (
         <ShopScreen

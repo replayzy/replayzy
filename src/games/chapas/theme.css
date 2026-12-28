@@ -1,16 +1,13 @@
-/* Mesa de bar: madera, chapas y rótulo de refresco. */
-@import '@fontsource/lobster/latin-400.css';
+/* Taberna: rótulo de imprenta antiguo, nogal oscuro y rojo de tapón. */
+@import '@fontsource/bevan/latin-400.css';
+@import '@fontsource/barlow-condensed/latin-500.css';
+@import '@fontsource/barlow-condensed/latin-600.css';
 
 :is(.stage, .game-page)[data-game='chapas'] {
-  --kit-display: 'Lobster', serif;
-  --kit-panel: #fff4dd;
-  --kit-hud: #fff4dd;
-  --kit-hot: #ffc72c;
-  --kit-on-hot: #2a1a10;
-  --kit-radius: 40px;
-
-  & .kit-play { border-radius: 60px; border: 5px solid #fff4dd; box-shadow: 0 0 0 5px #a82318, 0 9px 0 5px #2a1a10; font-size: 2.1rem; }
-  & .kit-panel { border: 6px solid #a82318; border-radius: 44px; outline: 6px dotted #a82318; outline-offset: 6px; }
-  & .kit-title { font-size: 2.3rem; color: #a82318; }
-  & .kit-hud dd { font-size: 1.3rem; }
+  --kit-display: 'Bevan', serif;
+  --kit-text: 'Barlow Condensed', sans-serif;
+  --kit-panel: #1c1511;
+  --kit-line: #f1e6d2;
+  --kit-hot: #e8b34a;
+  --kit-on-hot: #1c1511;
 }

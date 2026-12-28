@@ -2,17 +2,17 @@ import type { BagConfig } from '@/game-kit';
 
 export const BAG: BagConfig = {
   title: 'Hangar',
-  coin: { name: 'créditos', color: '#5dff8f' },
+  coin: { name: 'créditos', color: '#d9a441' },
   skinNoun: 'Naves',
   skins: [
-    { id: 'aguila', name: 'Águila', hint: 'La de los libros de historia', price: 0, colors: ['#f0ece0', '#f0b52b'] },
-    { id: 'platillo', name: 'Platillo', hint: 'Prestado, no robado', price: 120, colors: ['#8ad8c8', '#7a4cf0'] },
-    { id: 'tetera', name: 'La Tetera', hint: 'Silba al despegar', price: 280, colors: ['#e8606a', '#fff0e0'] },
-    { id: 'abeja', name: 'Abejorro', hint: 'Zumba un poquito', price: 480, colors: ['#ffc82e', '#2a2430'] },
-    { id: 'submarino', name: 'Amarillo 4', hint: 'Se equivocó de océano', price: 800, colors: ['#ffb02e', '#3a8ae0'] },
-    { id: 'calabaza', name: 'Carroza', hint: 'Vuelve antes de medianoche', price: 1200, colors: ['#ff8a2a', '#4a9a4a'] },
-    { id: 'cohete', name: 'Cohete Pepe', hint: 'Dibujado por un niño de seis años', price: 1800, colors: ['#e8404a', '#ffffff'] },
-    { id: 'corona', name: 'Sol Naciente', hint: 'Solo para comandantes', price: 2800, colors: ['#ffc82e', '#fff3c0'] },
+    { id: 'aguila', name: 'Águila', hint: 'Aluminio y lámina dorada', price: 0, colors: ['#b4b2ac', '#d9a441'] },
+    { id: 'platillo', name: 'Cóndor', hint: 'Blanco polar y cobre', price: 120, colors: ['#e6e4de', '#b8683a'] },
+    { id: 'tetera', name: 'Halcón', hint: 'Rojo de rescate', price: 280, colors: ['#a8392b', '#c9c6be'] },
+    { id: 'abeja', name: 'Milano', hint: 'Amarillo de obra y grafito', price: 480, colors: ['#d8a52a', '#4b4a48'] },
+    { id: 'submarino', name: 'Albatros', hint: 'Azul de la primera tripulación', price: 800, colors: ['#2f557d', '#cfcdc6'] },
+    { id: 'calabaza', name: 'Gavilán', hint: 'Naranja de alta visibilidad', price: 1200, colors: ['#cf6426', '#d9a441'] },
+    { id: 'cohete', name: 'Cuervo', hint: 'Recubrimiento térmico negro', price: 1800, colors: ['#2b2c2f', '#9a6a3a'] },
+    { id: 'corona', name: 'Fénix', hint: 'Chapada en oro, para comandantes', price: 2800, colors: ['#d6a848', '#e8bb52'] },
   ],
   upgrades: [
     { id: 'fuel', name: 'Depósito', hint: 'El combustible dura más', prices: [80, 180, 360, 650] },

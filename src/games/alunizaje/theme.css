@@ -1,18 +1,12 @@
-/* Terminal de fósforo verde: una sola tinta y líneas de barrido. */
-@import '@fontsource/vt323/latin-400.css';
+/* Documentación técnica de los años sesenta: negro, blanco hueso, una letra geométrica y el ámbar de los instrumentos. */
+@import '@fontsource/josefin-sans/latin-400.css';
+@import '@fontsource/josefin-sans/latin-600.css';
 
 :is(.stage, .game-page)[data-game='alunizaje'] {
-  --kit-display: 'VT323', serif;
-  --kit-panel: #04140a;
-  --kit-line: #5dff8f;
-  --kit-hud: #04140ae6;
-  --kit-hot: #5dff8f;
-  --kit-on-hot: #04140a;
-  --kit-radius: 0px;
-
-  & .kit-play { border-radius: 0; background: #04140a; color: #5dff8f; border: 3px solid #5dff8f; box-shadow: 0 0 22px #5dff8f66, inset 0 0 22px #5dff8f33; font-size: 2.2rem; text-transform: uppercase; }
-  & .kit-play:hover { background: #5dff8f; color: #04140a; }
-  & .kit-panel { border-width: 3px; border-radius: 0; box-shadow: 0 0 40px #5dff8f55; background-image: repeating-linear-gradient(0deg, #0000 0 3px, #5dff8f0d 3px 5px); }
-  & .kit-title { font-size: 2.6rem; }
-  & .kit-hud dd { font-size: 1.7rem; }
+  --kit-display: 'Josefin Sans', sans-serif;
+  --kit-text: 'Josefin Sans', sans-serif;
+  --kit-panel: #131415;
+  --kit-line: #ece7da;
+  --kit-hot: #e8b04c;
+  --kit-on-hot: #131415;
 }

@@ -5,4 +5,5 @@
 @import './components.css' layer(components);
 @import './pages.css' layer(pages);
 @import './game-kit.css' layer(kit);
+@import './kit-studio.css';
 @import './party.css' layer(kit);
