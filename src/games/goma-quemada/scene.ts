@@ -516,8 +516,8 @@ export class CarShowcase extends BaseScene {
     world.items.shade.put(cx, 0.055, cz, { sx: 2.4, sz: 4.9, ry: face(heading) });
     world.light(cx, 0, cz);
     const sway = Math.sin(time * 0.16) * 0.7;
-    if (view.width > view.height) world.aim(view, 36, at(6.6, 5.2 + sway, 1.35), at(-0.1, 1.9, 0.75));
-    else world.aim(view, 40, at(6.4, 3.4 + sway, 2), at(0, 0, -0.5));
+    if (view.width > view.height) world.aim(view, 36, at(6.4, -5 + sway, 1.35), at(1.3, 1.5, 0.75));
+    else world.aim(view, 40, at(6.8, -4 + sway, 2), at(0, 0, 0.15));
     world.weather(time, cx, cz, heading);
   }
 }

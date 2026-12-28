@@ -52,7 +52,7 @@ const boostArrows = () => print('turbo-suelo', 128, 256, (ctx) => {
 const magma = () => surface('magma', {
   size: 512, depth: 9, height: (u, v) => 1 - ridge(u * 7, v * 7, 4) * 0.8,
   color: (u, v) => {
-    const vein = smooth(0.6, 0.8, ridge(u * 7, v * 7, 4)) * smooth(0.4, 0.6, noise(u * 5, v * 5, 4));
+    const vein = smooth(0.68, 0.84, ridge(u * 5, v * 5, 3)) * smooth(0.52, 0.72, noise(u * 4, v * 4, 4, 4));
     return [vein, vein * vein * 0.42, vein ** 4 * 0.1];
   },
 });
@@ -288,7 +288,9 @@ export class Arena extends StudioWorld {
     }));
     const urban = look.prop === 'tower' || look.prop === 'house';
     const [dirt, lava] = [urban ? asphalt() : soil(), look.prop === 'lava' ? magma() : null];
-    const material = new MeshStandardMaterial({ map: dirt.map, normalMap: lava?.normalMap ?? dirt.normalMap, roughness: 0.95, vertexColors: true, side: 2, ...(lava ? { emissiveMap: lava.map, emissive: '#ff8a4a', emissiveIntensity: 6 } : {}) });
+    lava?.map?.repeat.set(0.4, 0.4);
+    lava?.normalMap.repeat.set(0.4, 0.4);
+    const material = new MeshStandardMaterial({ map: dirt.map, normalMap: lava?.normalMap ?? dirt.normalMap, roughness: 0.95, vertexColors: true, side: 2, ...(lava ? { emissiveMap: lava.map, emissive: '#ff8a4a', emissiveIntensity: 4 } : {}) });
     this.scene.add(strip(rows, urban ? this.mirror.wet(material, [0.21, 0.21], 0.85) : material));
     if (look.prop !== 'palm') return;
     const foam = waves();
