@@ -1,7 +1,7 @@
 import { BaseScene, clamp, damp } from '@/game-kit';
 import type { PointerInput, SceneApi, View } from '@/game-kit';
-import { Dust, label, Notes } from '@/game-kit/studio';
-import { Boat, LOOKS, MOODS, Ocean, TIP, WALLS } from './models';
+import { Dust, label, Notes, Spring } from '@/game-kit/studio';
+import { Boat, LOOKS, MOODS, Ocean, WALLS } from './models';
 import { FISH, Fishing, WIDE, ZONE } from './sea';
 import type { SeaEvent } from './sea';
 
@@ -17,7 +17,12 @@ export class LaGranPescaScene extends BaseScene {
   private readonly boat: Boat;
   private readonly dust = new Dust(this.world.scene, 260, 5, 1.2);
   private readonly notes = new Notes();
-  private pull = 0;
+  /** Lo que le falta al sedal para llegar a su sitio al cambiar de fase. */
+  private slack = { x: 0, y: 0 };
+  private hook: [number, number] | null = null;
+  private hung = true;
+  private seen = 0;
+  private readonly sway = new Spring(4.2, 0.3);
   private readonly show: boolean;
   private eye = 1.6;
   private dive = 0;
@@ -55,6 +60,9 @@ export class LaGranPescaScene extends BaseScene {
     /** Salpicadura al aire, o una nube de burbujas si es bajo el agua. */
     const splash = (count: number) => { dust.burst(X(x), 0.1, 0.2, { count, color: ['#dcecec', '#a8c8cc'], speed: 1.8, size: 0.13, grow: 0.25, life: 0.8, up: 5, alpha: 0.7, spread: 0.3 }); dust.burst(X(x), 0.05, 0.2, { count: 8, color: '#e4f0f0', speed: 1.4, size: 0.4, grow: 1.4, life: 0.9, up: 0.6, alpha: 0.35, spread: 0.4 }); };
     const cloud = (count: number, color: string) => dust.burst(X(x), -y, 0.4, { count, color, speed: 1.6, size: 0.1, grow: 0.5, life: 0.6, up: 2.4, alpha: 0.5, spread: 0.25 });
+    if (type === 'cast') this.boat.angler.cast();
+    else if (type === 'land') this.boat.angler.land();
+    else if (type === 'sold') this.boat.angler.sold();
     if (type === 'cast' || type === 'land') { api.play(type === 'cast' ? 'jump' : 'boost', 0.75); splash(type === 'cast' ? 22 : 34); }
     else if (type === 'bump') { api.play('hit', 1.3); this.shake.add(4); cloud(12, '#d8e8e4'); this.notes.say('Ha tocado, pero el sedal aguanta', '#f0c88c'); }
     else if (type === 'turn') { api.play('lap'); this.shake.add(5); this.notes.say('Recoge: ahora engánchalos', '#ffffff', 1.2); }
@@ -153,7 +161,6 @@ export class LaGranPescaScene extends BaseScene {
     world.look = LOOKS[under < 0.5 ? 0 : 1 + zone + (mix > 0.5 && zone < 3 ? 1 : 0)]!;
     world.begin(time, this.eye);
     this.scenery(time);
-    const [hx, hy] = [X(sea.x), sea.phase === 'ready' ? 0.8 + Math.sin(time * 2) * 0.06 : sea.phase === 'count' ? 1.2 : -sea.depth];
     for (const fish of sea.fish) {
       if (fish.hooked || Math.abs(-fish.y - this.eye) > 13) continue;
       const { size } = FISH[fish.kind];
@@ -164,16 +171,17 @@ export class LaGranPescaScene extends BaseScene {
       if (fish.kind === 'farol') bits.halo.put(x + fish.dir * 0.96, y + 0.72, 0.1, { s: 0.9, color: '#3c7468' });
     }
     // Sedal, anzuelo y lo que cuelga de él.
-    this.pull = damp(this.pull, sea.phase === 'up' ? 0.5 + Math.min(sea.bag.length, 12) / 24 : 0, 4, 1 / 60);
-    this.boat.pose(time, this.pull);
-    this.boat.group.position.set(BOAT, 0.02 + Math.sin(time * 1.3) * 0.05, -0.6);
-    this.boat.group.rotation.set(Math.sin(time * 0.9) * 0.02, 0.1, Math.sin(time * 1.1) * 0.025);
+    const tip = this.boat.pose(time, sea.phase, Math.min(sea.bag.length, 12) / 12, BOAT);
     this.boat.group.visible = this.eye > -9;
-    const [tipX, tipY] = [BOAT + TIP[0], TIP[1] + 0.02];
+    const [tipX, tipY] = [tip.x, tip.y];
+    const hung = sea.phase === 'ready' || sea.phase === 'count';
+    const [goX, goY] = [hung ? tipX : X(sea.x), sea.phase === 'ready' ? 0.8 : sea.phase === 'count' ? 1.2 : -sea.depth];
+    const [lead, hy] = this.trail(goX, goY, hung);
     const rope = (ax: number, ay: number, bx: number, by: number) => bits.line.put((ax + bx) / 2, (ay + by) / 2, 0, { sy: Math.hypot(ax - bx, ay - by), rz: Math.atan2(ax - bx, by - ay) });
-    const lead = sea.phase === 'ready' || sea.phase === 'count' ? tipX : hx;
-    rope(tipX, tipY, lead, 0.2);
-    rope(lead, 0.2, lead, hy + 1.15);
+    // Fuera del agua va derecho al plomo; dentro, entra en vertical.
+    const wet = Math.min(0.2, hy + 1.15);
+    rope(tipX, tipY, lead, hy > -0.95 ? hy + 1.15 : wet);
+    if (hy <= -0.95) rope(lead, wet, lead, hy + 1.15);
     if (sea.safe <= 0 || Math.floor(time * 10) % 2 === 0) bits.hook.put(lead, hy, 0, { s: 1.25 });
     world.lamp.position.set(lead, hy + 0.4, 6);
     world.lamp.intensity = clamp((-this.eye - 12) / 60, 0, 1) * 22;
@@ -213,6 +221,19 @@ export class LaGranPescaScene extends BaseScene {
       ctx.globalAlpha = 1;
     }
     this.notes.render(ctx, middle, view.height * 0.3, tall ? 22 : 26, TYPE, true);
+  }
+
+  /** El anzuelo cuelga como un péndulo y, al lanzar o recoger, va a su sitio sin saltos. */
+  private trail(goX: number, goY: number, hung: boolean): [number, number] {
+    const dt = clamp(this.time - this.seen, 0, 0.05);
+    this.seen = this.time;
+    if (hung !== this.hung && this.hook) this.slack = { x: this.hook[0] - goX, y: this.hook[1] - goY };
+    this.hung = hung;
+    this.slack.x = damp(this.slack.x, 0, 9, dt);
+    this.slack.y = damp(this.slack.y, 0, 9, dt);
+    const swing = this.sway.to(hung ? goX : 0, dt);
+    this.hook = [goX + this.slack.x + (hung ? clamp((swing - goX) * 0.9, -0.3, 0.3) : 0), goY + this.slack.y];
+    return this.hook;
   }
 
   private plate(ctx: CanvasRenderingContext2D, value: string, x: number, y: number, size: number) {

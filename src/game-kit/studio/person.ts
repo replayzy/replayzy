@@ -18,8 +18,14 @@ export interface Wear {
   race?: boolean;
   jacket: Print; trousers: Print;
   skin: string; hair: string; beard?: string; tail?: boolean; bun?: boolean;
-  head: 'helmet' | 'beanie' | 'band'; cap: string; trim: string; bobble?: boolean;
-  lens: string; strap: string; gloves: string; boots: string; buckles?: string; buff: string; pack?: string; bulk?: number;
+  head: 'helmet' | 'beanie' | 'band' | 'cap' | 'bare'; cap: string; trim: string; bobble?: boolean;
+  /** Gafas de ventisca. Sin ellas se le ven los ojos. */
+  lens?: string; strap?: string;
+  /** Impermeable: la tela brilla como la goma. */
+  oilskin?: boolean;
+  /** Botas de agua, lisas y altas, en vez de botas de esquí. */
+  wellies?: boolean;
+  gloves: string; boots: string; buckles?: string; buff: string; pack?: string; bulk?: number;
 }
 
 // Postura de reposo: brazos y piernas algo abiertos. Todo en metros, con los pies en y = 0.
@@ -98,7 +104,7 @@ function weigh(geometry: BufferGeometry, skirt: boolean): BufferGeometry {
 
 const WIDE = 1.3;
 /** Tela con el dibujo proyectado por delante y por detrás. */
-function cloth(name: string, low: number, high: number, race: boolean, draw: Print) {
+function cloth(name: string, low: number, high: number, race: boolean, draw: Print, oilskin = false) {
   const [w, h] = [768, Math.round((768 * (high - low)) / WIDE)];
   const map = print(`ropa-${name}`, w * 2, h, (ctx) => {
     for (const back of [false, true]) {
@@ -113,7 +119,7 @@ function cloth(name: string, low: number, high: number, race: boolean, draw: Pri
       ctx.restore();
     }
   });
-  const material = new MeshPhysicalMaterial({ map, roughness: race ? 0.42 : 0.74, sheen: race ? 0 : 0.35, sheenRoughness: 0.5, clearcoat: race ? 0.25 : 0, clearcoatRoughness: 0.4, vertexColors: true });
+  const material = new MeshPhysicalMaterial({ map, roughness: race ? 0.42 : oilskin ? 0.5 : 0.74, sheen: race || oilskin ? 0 : 0.35, sheenRoughness: 0.5, clearcoat: race ? 0.25 : oilskin ? 0.45 : 0, clearcoatRoughness: 0.4, vertexColors: true });
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 restAt; varying float restWay;').replace('#include <begin_vertex>', '#include <begin_vertex>\nrestAt = position; restWay = normal.z;');
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 restAt; varying float restWay;').replace('#include <map_fragment>', `
@@ -129,18 +135,20 @@ function cloth(name: string, low: number, high: number, race: boolean, draw: Pri
 const flat = (css: string) => { const c = tone(css); return () => c; };
 const skull = egg([0, 0.028, 0.014], [0.077, 0.09, 0.096]);
 /** Cara: cráneo, mandíbula, pómulos, nariz, labios y orejas. */
-const face = () => {
+const face = (eyes = false) => {
   const bulk = melt(0.05, skull, egg([0, -0.03, -0.022], [0.062, 0.085, 0.066]), tube([-0.034, -0.078, -0.014], [0.034, -0.078, -0.014], 0.026), egg([0, -0.1, -0.058], [0.022, 0.018, 0.02]));
   const cheeks = [-1, 1].map((k) => egg([k * 0.036, -0.03, -0.06], [0.022, 0.018, 0.018]));
   const nose = melt(0.012, tube([0, 0.012, -0.08], [0, -0.032, -0.1], 0.008, 0.0115), egg([-0.011, -0.036, -0.09], [0.008, 0.007, 0.009]), egg([0.011, -0.036, -0.09], [0.008, 0.007, 0.009]));
   const lips = melt(0.004, egg([0, -0.0615, -0.0835], [0.023, 0.0055, 0.009]), egg([0, -0.0725, -0.0815], [0.02, 0.0062, 0.0095]));
   const ears = [-1, 1].map((k) => egg([k * 0.08, -0.008, 0.014], [0.009, 0.03, 0.018]));
   const neck = tube([0, -0.07, 0.022], [0, -0.11, 0.022], 0.05);
-  return sculpt('cara', (x, y, z) => {
+  const socket = egg([0.033, 0.006, -0.094], [0.0185, 0.0115, 0.0135]);
+  return sculpt(`cara-${eyes}`, (x, y, z) => {
     let d = blendMin(bulk(x, y, z), cheeks[x < 0 ? 0 : 1]!(x, y, z), 0.03);
     d = blendMin(d, neck(x, y, z), 0.03);
     d = blendMin(d, nose(x, y, z), 0.016);
     d = blendMin(d, lips(x, y, z), 0.01);
+    if (eyes) d = blendMax(d, -socket(Math.abs(x), y, z), 0.007);
     return blendMin(d, ears[x < 0 ? 0 : 1]!(x, y, z), 0.01);
   }, [-0.1, -0.2, -0.125], [0.1, 0.13, 0.12], 0.005);
 };
@@ -155,7 +163,7 @@ const faceTone = (skin: string) => {
 /** Capa que sigue la forma de la cabeza y se corta por un plano inclinado. */
 const shell = (name: string, size: Triple, at: Triple, rim: number, slant: number, extra?: (d: number, x: number, y: number, z: number) => number) => {
   const form = egg(at, size);
-  return sculpt(name, (x, y, z) => { const d = blendMax(form(x, y, z), rim - z * slant - y, 0.012); return extra ? extra(d, x, y, z) : d; }, [-0.135, -0.13, -0.15], [0.135, 0.2, 0.165], 0.0055);
+  return sculpt(name, (x, y, z) => { const d = blendMax(form(x, y, z), rim - z * slant - y, 0.012); return extra ? extra(d, x, y, z) : d; }, [-0.135, -0.13, -0.18], [0.135, 0.2, 0.165], 0.0055);
 };
 /** Casco de esquí con sus rejillas y orejeras. */
 export const helmet = () => shell('casco', [0.1, 0.112, 0.124], [0, 0.036, 0.014], -0.002, 0.42, (d, x, y, z) => {
@@ -170,6 +178,20 @@ const beanie = () => shell('gorro', [0.091, 0.112, 0.108], [0, 0.036, 0.016], 0.
   const cuff = blendMax(egg([0, 0.036, 0.016], [0.097, 0.118, 0.114])(x, y, z), Math.abs(rim - 0.016) - 0.021, 0.01);
   return blendMin(d, cuff, 0.006) - Math.abs(Math.sin(turn * 21)) * 0.0024;
 });
+/** Gorra de visera, algo calada. */
+const peaked = () => {
+  const brim = visor();
+  return shell('gorra', [0.093, 0.104, 0.111], [0, 0.034, 0.015], 0.036, 0.12, (d, x, y, z) => blendMin(d, brim(x, y, z), 0.008));
+};
+const visor = (): Field => { const disc = egg([0, 0.05, -0.085], [0.08, 0.04, 0.082]); return (x, y, z) => blendMax(blendMax(disc(x, y, z), Math.abs(y - 0.056 - z * 0.12 + x * x * 3) - 0.004, 0.003), z + 0.07, 0.004); };
+/** Ojos, y por encima párpados y cejas. */
+const gaze = () => sculpt('ojos', (x, y, z) => egg([Math.sign(x) * 0.033, 0.006, -0.0715], [0.0155, 0.013, 0.0125])(x, y, z), [-0.055, -0.015, -0.09], [0.055, 0.028, -0.055], 0.0022);
+const lids = () => sculpt('cejas', (x, y, z) => {
+  const k = Math.sign(x) || 1;
+  const lid = blendMax(egg([k * 0.033, 0.006, -0.0715], [0.0172, 0.0146, 0.0142])(x, y, z), 0.0098 - y - (z + 0.084) * 0.4, 0.002);
+  const brow = Math.min(tube([k * 0.017, 0.0265, -0.0885], [k * 0.036, 0.0305, -0.0835], 0.0036, 0.0042)(x, y, z), tube([k * 0.036, 0.0305, -0.0835], [k * 0.053, 0.026, -0.0705], 0.0042, 0.0026)(x, y, z));
+  return Math.min(lid, brow);
+}, [-0.065, -0.02, -0.1], [0.065, 0.045, -0.04], 0.0024);
 /** Gafas de ventisca: marco, cristal y cinta. */
 const goggleForm = (grow: number, tall: number, wide: number): Field => {
   const form = egg([0, 0.012, 0.004], [0.088 + grow, 0.17, 0.112 + grow]);
@@ -179,15 +201,17 @@ const goggleForm = (grow: number, tall: number, wide: number): Field => {
 const frame = () => sculpt('gafas-marco', goggleForm(0.006, 0.041, 0.082), [-0.1, -0.05, -0.14], [0.1, 0.075, 0], 0.005);
 const lens = () => sculpt('gafas-cristal', goggleForm(0.0125, 0.032, 0.074), [-0.1, -0.05, -0.14], [0.1, 0.075, 0], 0.005);
 const strap = (wide: number) => sculpt(`gafas-cinta-${wide}`, (x, y, z) => blendMax(blendMax(egg([0, 0.034, 0.014], [wide, wide * 1.12, wide * 1.21])(x, y, z), Math.abs(y - 0.016 - z * 0.12) - 0.0155, 0.004), -0.055 - z, 0.004), [-0.125, -0.03, -0.08], [0.125, 0.07, 0.155], 0.0055);
-const locks = (bun: boolean) => {
-  const cap = egg([0, 0.018, 0.02], [0.084, 0.1, 0.1]);
+const locks = (bun: boolean, full = false) => {
+  const cap = full ? egg([0, 0.02, 0.02], [0.089, 0.11, 0.1125]) : egg([0, 0.018, 0.02], [0.084, 0.1, 0.1]);
   const nape = egg([0, -0.06, 0.062], [0.066, 0.05, 0.05]);
   const knot = egg([0, -0.045, 0.125], [0.042, 0.038, 0.034]);
-  return sculpt(`pelo-${bun}`, (x, y, z) => {
-    let d = blendMin(blendMax(cap(x, y, z), 0.05 - y - (z + 0.05) * 1.5, 0.01), nape(x, y, z), 0.03);
+  return sculpt(`pelo-${bun}-${full}`, (x, y, z) => {
+    let d = blendMin(blendMax(cap(x, y, z), full ? 0.053 - y - (z + 0.05) * 0.75 - Math.abs(x) * 0.22 - noise(x * 90, z * 40, 5) * 0.006 : 0.05 - y - (z + 0.05) * 1.5, 0.01), nape(x, y, z), 0.03);
     if (bun) d = blendMin(d, knot(x, y, z), 0.01);
+    // Raya en medio.
+    if (full && z < 0.05) d += 0.005 * Math.exp(-((x / 0.004) ** 2));
     return d - noise(Math.atan2(x, z) * 16, y * 9, 2) * 0.005;
-  }, [-0.11, -0.13, -0.1], [0.11, 0.13, 0.18], 0.0058);
+  }, [-0.11, -0.13, -0.11], [0.11, 0.14, 0.18], 0.0058);
 };
 /** Coleta, colgada de su goma. */
 const ponytail = () => {
@@ -214,14 +238,15 @@ const glove = () => {
   }, [-0.075, -0.15, -0.075], [0.075, 0.07, 0.075], 0.0052);
 };
 /** Bota de esquí: carcasa, caña y hebillas. */
-const boot = (tall: number) => {
+const boot = (tall: number, plain = false) => {
   const foot = melt(0.035, tube([0, 0.02, 0.055], [0, 0.012, -0.12], 0.05, 0.042), egg([0, 0.045, -0.03], [0.044, 0.045, 0.085]));
-  const cuff = tube([0, 0.05, 0.03], [0, 0.23, -0.03], 0.055, 0.062);
-  return sculpt(`bota-${tall}`, (x, y, z) => {
+  const cuff = plain ? tube([0, 0.05, 0.03], [0, 0.23, 0.01], 0.05, 0.058) : tube([0, 0.05, 0.03], [0, 0.23, -0.03], 0.055, 0.062);
+  return sculpt(`bota-${tall}-${plain}`, (x, y, z) => {
     const upper = blendMax(cuff(x, y, z), y - tall, 0.012);
     const d = blendMax(blendMin(foot(x, y, z), upper, 0.02), -0.022 - y, 0.008);
-    const sole = brick([0, -0.026, -0.03], [0.036, 0.011, 0.158], 0.006)(x, y, z);
+    const sole = plain ? Math.min(blendMax(foot(x, y, z) - 0.004, y + 0.008, 0.004), brick([0, -0.024, 0.062], [0.04, 0.018, 0.036], 0.012)(x, y, z)) : brick([0, -0.026, -0.03], [0.036, 0.011, 0.158], 0.006)(x, y, z);
     const clips = Math.min(...[[0.045, -0.075], [0.07, -0.048], [0.125, -0.05], [0.175, -0.062]].filter(([h]) => h! < tall - 0.02).map(([h, f], i) => brick([0.012, h!, f!], [0.036, 0.007, i < 2 ? 0.02 : 0.013], 0.004)(x, y, z)));
+    if (plain) return Math.max(Math.min(d, sole), -0.036 - y);
     return Math.min(d, sole, clips);
   }, [-0.08, -0.045, -0.2], [0.08, 0.245, 0.14], 0.0062);
 };
@@ -286,8 +311,8 @@ export class Person {
       this.group.add(mesh);
       mesh.bind(skeleton, new Matrix4());
     };
-    dress(sculpt(`cuerpo-${race}`, upperBody(race), [-0.68, 0.76, -0.2], [0.68, 1.5, 0.2], 0.0115), cloth(`${wear.id}-arriba`, 0.76, 1.5, race, wear.jacket), !race);
-    dress(sculpt(`piernas-${race}`, lowerBody(race), [-0.3, 0.07, -0.2], [0.3, 1.09, 0.2], 0.0115), cloth(`${wear.id}-abajo`, 0.06, 1.1, race, wear.trousers));
+    dress(sculpt(`cuerpo-${race}`, upperBody(race), [-0.68, 0.76, -0.2], [0.68, 1.5, 0.2], 0.0115), cloth(`${wear.id}-arriba`, 0.76, 1.5, race, wear.jacket, wear.oilskin), !race);
+    dress(sculpt(`piernas-${race}`, lowerBody(race), [-0.3, 0.07, -0.2], [0.3, 1.09, 0.2], 0.0115), cloth(`${wear.id}-abajo`, 0.06, 1.1, race, wear.trousers, wear.oilskin));
 
     const add = (parent: Object3D, geometry: BufferGeometry, tint: (x: number, y: number, z: number) => Tone, material: Material) => {
       const mesh = new Mesh(tinted(geometry, tint), material);
@@ -300,10 +325,17 @@ export class Person {
     const hard = new MeshPhysicalMaterial({ roughness: 0.3, clearcoat: 0.9, clearcoatRoughness: 0.12, vertexColors: true });
     const glass = new MeshPhysicalMaterial({ roughness: 0.06, metalness: 0.75, clearcoat: 1, clearcoatRoughness: 0.02, iridescence: 0.7, iridescenceIOR: 1.6, vertexColors: true });
     const [cap, trim] = [tone(wear.cap), tone(wear.trim)];
-    add(this.head, face(), faceTone(wear.skin), flesh);
-    add(this.head, frame(), flat('#1c1e20'), matte);
-    add(this.head, lens(), flat(wear.lens), glass);
-    add(this.head, strap(wear.head === 'helmet' ? 0.105 : wear.head === 'beanie' ? 0.104 : 0.092), (_, y) => (Math.abs(y - 0.016) < 0.004 ? tone('#e4e4e0') : tone(wear.strap)), matte);
+    add(this.head, face(!wear.lens), faceTone(wear.skin), flesh);
+    if (wear.lens) {
+      add(this.head, frame(), flat('#1c1e20'), matte);
+      add(this.head, lens(), flat(wear.lens), glass);
+      add(this.head, strap(wear.head === 'helmet' ? 0.105 : wear.head === 'beanie' ? 0.104 : 0.092), (_, y) => (Math.abs(y - 0.016) < 0.004 ? tone('#e4e4e0') : tone(wear.strap ?? '#1c1e20')), matte);
+    } else {
+      add(this.head, gaze(), (x, y) => { const r = Math.hypot(Math.abs(x) - 0.0325, y - 0.0055); return r < 0.003 ? [0.02, 0.02, 0.02] : r < 0.0066 ? [0.16, 0.1, 0.06] : [0.78, 0.76, 0.72]; }, flesh);
+      const brow = blendTone(tone(wear.hair), [0.05, 0.04, 0.04], 0.35);
+      add(this.head, lids(), (_, y) => (y > 0.0212 ? brow : tone(wear.skin)), flesh);
+    }
+    if (wear.head === 'cap') add(this.hat, peaked(), (_, y, z) => (z < -0.1 || y < 0.064 - z * 0.12 ? trim : cap), matte);
     if (wear.head === 'helmet') add(this.hat, helmet(), (x, y, z) => {
       if (Math.abs(x) > 0.076 && y < 0.012 && z > -0.03 && z < 0.055) return [0.11, 0.115, 0.12];
       if (egg([0, 0.036, 0.014], [0.0955, 0.107, 0.119])(x, y, z) < 0) return [0.07, 0.07, 0.08];
@@ -313,8 +345,8 @@ export class Person {
     if (wear.bobble) add(this.hat, sculpt('borla', (x, y, z) => Math.hypot(x, y - 0.165, z - 0.022) - 0.026 - noise(x * 130, y * 130, z * 130) * 0.012, [-0.05, 0.12, -0.03], [0.05, 0.215, 0.075], 0.005), () => trim, matte);
     if (wear.head === 'band') add(this.hat, sculpt('cinta', (x, y, z) => blendMax(egg([0, 0.03, 0.018], [0.097, 0.114, 0.114])(x, y, z), Math.abs(y - 0.052 + z * 0.25) - 0.026, 0.008), [-0.11, -0.03, -0.12], [0.11, 0.13, 0.15], 0.0055), (_, y, z) => (Math.abs(y - 0.052 + z * 0.25) < 0.008 ? trim : cap), matte);
     const strand = tone(wear.hair);
-const hair = (x: number, y: number, z: number): Tone => { const k = 0.72 + noise(Math.atan2(x, z) * 22, y * 10, 4) * 0.5; return [strand[0] * k, strand[1] * k, strand[2] * k]; };
-    add(this.head, locks(Boolean(wear.bun)), hair, matte);
+    const hair = (x: number, y: number, z: number): Tone => { const k = 0.72 + noise(Math.atan2(x, z) * 22, y * 10, 4) * 0.5; return [strand[0] * k, strand[1] * k, strand[2] * k]; };
+    add(this.head, locks(Boolean(wear.bun), !wear.lens && (wear.head === 'bare' || wear.head === 'band')), hair, matte);
     if (wear.tail) add(this.mane, ponytail(), hair, matte);
     this.mane.position.set(0, -0.045, 0.1);
     if (wear.beard) { const c = tone(wear.beard); add(this.head, beard(), (x, y) => { const k = 0.7 + noise(x * 90, y * 45, 3) * 0.55; return [c[0] * k, c[1] * k, c[2] * k]; }, matte); }
@@ -328,7 +360,7 @@ const hair = (x: number, y: number, z: number): Tone => { const k = 0.72 + noise
     const [grip, cuff, plastic, metal, sole] = [tone(wear.gloves), blendTone(tone(wear.gloves), [0.08, 0.09, 0.1], 0.6), tone(wear.boots), tone(wear.buckles ?? '#b4b8bc'), tone('#1c1e20')];
     const place = (geometry: BufferGeometry, tint: (x: number, y: number, z: number) => Tone, material: Material) => [-1, 1].map((k) => { const at = new Group(); add(at, geometry, tint, material).scale.x = k; this.group.add(at); return at; });
     this.hands = place(glove(), (_, y) => (y < -0.066 ? cuff : grip), matte);
-    this.feet = place(boot(race ? 0.21 : 0.155), (x, y, z) => (y < -0.014 ? sole : z < -0.02 && x > -0.022 && x < 0.046 && [0.045, 0.07, 0.125, race ? 0.175 : 0.07].some((h) => Math.abs(y - h) < 0.0085) ? metal : Math.abs(y - 0.1) < 0.006 ? sole : plastic), hard);
+    this.feet = place(boot(race ? 0.21 : wear.wellies ? 0.2 : 0.155, wear.wellies), (x, y, z) => (y < -0.014 ? sole : wear.wellies ? plastic : z < -0.02 && x > -0.022 && x < 0.046 && [0.045, 0.07, 0.125, race ? 0.175 : 0.07].some((h) => Math.abs(y - h) < 0.0085) ? metal : Math.abs(y - 0.1) < 0.006 ? sole : plastic), hard);
     this.torso.scale.set(bulk, 1, bulk);
     this.head.scale.set(1.06 / bulk, 1.06, 1.06 / bulk);
     for (const bone of this.bones) bone.scale.set(bulk, 1, bulk);

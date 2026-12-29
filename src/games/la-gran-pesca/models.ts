@@ -1,9 +1,11 @@
-import { AdditiveBlending, BackSide, BufferAttribute, BufferGeometry, Color, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, PointLight, ShaderMaterial } from 'three';
+import { AdditiveBlending, BackSide, BufferAttribute, BufferGeometry, Color, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, PointLight, ShaderMaterial, Vector3 } from 'three';
 import type { Material, Object3D } from 'three';
 import { clamp } from '@/game-kit/math';
 import type { Mood } from '@/game-kit/three';
-import { block, bubbleSkin, cable, dive, dome, fan, fbm, Figure, fin, halo, Heaven, join, kelp, Mirror, murk, noise, orb, piece, pill, Prop, reef, ring, rod, slab, sponge, staghorn, stone, strut, studio, StudioWorld, submerged, surface, tone, turned, undersea, Water, wreck } from '@/game-kit/studio';
-import type { Look, Outfit, Piece, Tone, Triple } from '@/game-kit/studio';
+import { block, bubbleSkin, cable, dive, dome, fan, fbm, fin, halo, Heaven, join, kelp, Mirror, murk, noise, orb, piece, pill, Prop, reef, ring, rod, slab, sponge, staghorn, stone, strut, studio, StudioWorld, submerged, surface, tone, turned, undersea, Water, wreck } from '@/game-kit/studio';
+import type { Look, Piece, Tone, Triple } from '@/game-kit/studio';
+import { Angler } from './angler';
+import type { Watch } from './angler';
 import { BODIES, GLOWS } from './fauna';
 import type { Species } from './sea';
 
@@ -68,23 +70,14 @@ function hull(long: number, beam: number): Piece {
   return made;
 }
 
-const CREW: Record<string, Outfit> = {
-  abuelo: { top: '#c89428', trousers: '#b88420', boots: '#1c2424', coat: '#5c4418', head: 'beanie', headColor: '#24384c', hair: '#c4c0b8', skin: '#b88464', bulk: 1.12 },
-  gato: { top: '#c45c28', trousers: '#24282c', boots: '#c8c4b4', coat: '#e0dccc', head: 'hair', hair: '#3c2418', skin: '#c49070' },
-  pirata: { top: '#20303c', trousers: '#2c3034', boots: '#141618', coat: '#8c949c', head: 'beanie', headColor: '#7c2c24', hair: '#1c1814', skin: '#8c5c40', bulk: 1.08 },
-  oso: { top: '#7c2c28', trousers: '#4c4434', boots: '#3c2c1c', vest: '#3c4430', head: 'cap', headColor: '#4c4434', hair: '#6c4424', skin: '#c49474', bulk: 1.18 },
-  pinguino: { top: '#e0dcd0', trousers: '#1c2838', boots: '#141618', vest: '#1c2838', head: 'cap', headColor: '#e4e0d4', hair: '#20180f', skin: '#a87450' },
-  pulpo: { top: '#5c3040', trousers: '#3c4c4c', boots: '#2c4434', vest: '#8c7c54', head: 'hair', hair: '#58301c', skin: '#c89878' },
-  robot: { top: '#4c5458', trousers: '#4c5458', boots: '#141618', coat: '#d8dc7c', head: 'helmet', headColor: '#d0d4d4', hair: '#1c1814', skin: '#b07c5c', bulk: 1.06 },
-  rey: { top: '#2c4c40', trousers: '#2c4c40', boots: '#141c18', coat: '#c0a45c', head: 'beanie', headColor: '#c0a45c', hair: '#8c8880', skin: '#a87858', bulk: 1.16 },
-};
 const std = (color: string, roughness: number, metalness = 0) => new MeshStandardMaterial({ color, roughness, metalness, vertexColors: true });
 
-/** Barca de bajura con quien pesca. La punta de la caña queda en `TIP`. */
-export const TIP: Triple = [2.95, 2.45, 0.6];
+/** Barca de bajura con quien pesca. */
 export class Boat {
   readonly group = new Group();
-  private readonly angler: Figure;
+  readonly angler: Angler;
+  private readonly tip = new Vector3();
+  private dip = 0;
   constructor(id: string) {
     const [deck, coat] = [planks(), paint()];
     const add = (pieces: Piece[], material: Material, parent: Object3D = this.group) => { const mesh = new Mesh(join(pieces), material); mesh.castShadow = mesh.receiveShadow = true; parent.add(mesh); };
@@ -106,19 +99,22 @@ export class Boat {
     add([ring(0.17, 0.05, { at: [-1.35, 0.72, 0.56], color: '#c05028' }), ...[0, 1, 2, 3].map((i) => slab(0.05, 0.115, 0.11, 0.02, { at: [-1.35 + Math.cos(i * 1.571 + 0.785) * 0.17, 0.72 + Math.sin(i * 1.571 + 0.785) * 0.17, 0.56], turn: [0, 0, i * 1.571 + 0.785 - Math.PI / 2], color: '#e4e0d4' })), ...[-1.9, -0.3, 0.9].map((x) => pill(0.09, 0.2, { at: [x, 0.36, 0.99], color: '#c8642c' }))], std('#ffffff', 0.55));
     add([...[0, 1].map((i) => slab(0.5, 0.2, 0.36, 0.02, { at: [-0.25, 0.55 + i * 0.21, -0.42], turn: [0, i * 0.12, 0], color: i ? '#3c6c7c' : '#a8a898' })), ...Array.from({ length: 5 }, (_, i) => ring(0.17 - i * 0.018, 0.022, { at: [1.35, 0.55 + i * 0.035, -0.35], turn: [Math.PI / 2, 0, i], color: '#b89c60' }))], std('#ffffff', 0.85));
     add([stone(0.34, 0.5, 4, 6, { at: [-0.35, 0.55, 0.38], scale: [1.1, 0.6, 0.8], color: '#3c5c4c' }), ...Array.from({ length: 6 }, (_, i) => orb(0.055, { at: [-0.62 + i * 0.11, 0.71 + (i % 2) * 0.04, 0.42 + (i % 3) * 0.07], color: '#c87c34' }, 12))], std('#ffffff', 0.95));
-    this.angler = new Figure(CREW[id] ?? CREW.abuelo!);
+    this.angler = new Angler(id);
     this.angler.group.position.set(0.62, 0.45, 0.1);
     this.angler.group.rotation.y = -Math.PI / 2;
     this.group.add(this.angler.group);
-    // La caña se curva hacia la punta; el carrete va bajo la empuñadura.
-    const from: Triple = [0.78, 1.28, 0.2];
-    add([cable([from, [1.5, 1.86, 0.32], [2.2, 2.3, 0.46], [2.68, 2.49, 0.55], TIP], 0.017, { color: '#241c18' }), strut(from, [1.08, 1.53, 0.25], 0.028, '#7c6444'), ...[0.4, 0.65, 0.85].map((t) => ring(0.026, 0.005, { at: [from[0] + (TIP[0] - from[0]) * t, 1.28 + 1.16 * t + Math.sin(t * Math.PI) * 0.16 - 0.04, 0.2 + 0.4 * t], turn: [0, Math.PI / 2, 0], color: '#b0b4b4' }))], std('#ffffff', 0.4));
-    add([rod(0.075, 0.075, 0.07, { at: [1.02, 1.41, 0.26], turn: [Math.PI / 2, 0, 0] }), rod(0.09, 0.09, 0.012, { at: [1.02, 1.41, 0.3], turn: [Math.PI / 2, 0, 0] }), strut([1.02, 1.41, 0.31], [1.08, 1.33, 0.32], 0.008), orb(0.018, { at: [1.08, 1.33, 0.34] }, 10)], steel);
   }
-  /** `pull` de 0 a 1: cuánto tira de la caña. */
-  pose(time: number, pull: number) {
-    const sway = Math.sin(time * 1.4) * 0.012;
-    this.angler.pose({ hip: [0, 0.86 - pull * 0.05, 0.04 + pull * 0.1], lean: [0.1 - pull * 0.28, 0, sway], hands: [[-0.08, 0.98, -0.42], [0.1, 0.83, -0.2]], feet: [[-0.15, 0.07, -0.2], [0.17, 0.07, 0.16]], look: [-0.08, 0], elbows: 0.7 });
+  /** Mece la barca, mueve a quien pesca y deja en `tip` dónde queda la punta de la caña. */
+  pose(time: number, phase: Watch['phase'], load: number, x: number) {
+    const { group, angler } = this;
+    // Dos olas que no van a la vez, y la barca se hunde un poco con el tirón.
+    const [roll, pitch] = [Math.sin(time * 0.9) * 0.018 + Math.sin(time * 1.47 + 1) * 0.011, Math.sin(time * 1.1) * 0.018 + Math.sin(time * 0.63 + 2) * 0.013];
+    this.dip += ((phase === 'up' ? 0.3 + load * 0.7 : 0) - this.dip) * 0.05;
+    group.position.set(x, 0.02 + Math.sin(time * 1.3) * 0.035 + Math.sin(time * 0.71 + 1) * 0.025 - this.dip * 0.03, -0.6);
+    group.rotation.set(roll, 0.1, pitch - this.dip * 0.03);
+    angler.pose({ time, phase, load, roll, pitch: pitch - this.dip * 0.03 });
+    group.updateMatrixWorld();
+    return angler.group.localToWorld(this.tip.copy(angler.tip));
   }
 }
 

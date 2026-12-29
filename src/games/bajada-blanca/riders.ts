@@ -1,9 +1,9 @@
 import { BoxGeometry, Color, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial } from 'three';
 import type { Material } from 'three';
 import { clamp } from '@/game-kit/math';
-import { helmet, join, Person, piece, ring, rod, slab, spike, tinted, tone, turned } from '@/game-kit/studio';
+import { Drag, helmet, join, Person, piece, pulse, ring, rod, slab, smooth, spike, Spring, tinted, tone, turned, waver } from '@/game-kit/studio';
 import type { Piece, Print, Tone, Triple, Wear } from '@/game-kit/studio';
-import { Drag, pulse, smooth, Spring, waver, whirl } from './motion';
+import { whirl } from './motion';
 
 type Pen = CanvasRenderingContext2D;
 type Spots = readonly (readonly [number, number])[];

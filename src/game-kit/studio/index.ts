@@ -23,6 +23,7 @@ export { dive, fin, loft, submerged, undersea } from './creature';
 export type { Slice } from './creature';
 export { dark, deep, ease, eyes, forked, onTop, pair, skin, TROUT } from './fish';
 export { bubbleSkin, chest, fan, halo, kelp, murk, reef, sponge, staghorn, wreck } from './reef';
+export { Drag, pulse, smooth, Spring, waver } from './motion';
 export { helmet, Person } from './person';
 export type { Print, Wear } from './person';
 export { egg, sculpt, tinted, tube } from './sculpt';
