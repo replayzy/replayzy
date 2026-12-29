@@ -44,9 +44,10 @@ function splat(seed: number): HTMLCanvasElement {
   return canvas;
 }
 const made = new Map<number, HTMLCanvasElement>();
+/** Deja hechos los pegotes antes de jugar: calcularlos en pleno tartazo daría un tirón. */
+export const prepare = (seeds: readonly number[]) => seeds.forEach((seed) => made.has(seed) || made.set(seed, splat(seed)));
 /** Pinta un pegote centrado en (x, y); `slip` lo estira hacia abajo según resbala. */
 export function smear(ctx: CanvasRenderingContext2D, seed: number, x: number, y: number, size: number, slip: number) {
-  let image = made.get(seed);
-  if (!image) made.set(seed, (image = splat(seed)));
-  ctx.drawImage(image, x - size, y - size, size * 2, size * 2 * (1 + slip));
+  prepare([seed]);
+  ctx.drawImage(made.get(seed)!, x - size, y - size, size * 2, size * 2 * (1 + slip));
 }

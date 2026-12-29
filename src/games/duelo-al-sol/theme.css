@@ -11,3 +11,6 @@
   --kit-hot: #d08c3c;
   --kit-on-hot: #1c130e;
 }
+
+/* La primera indicación va al pie, sin pisar los rótulos de la partida. */
+.stage[data-game='duelo-al-sol'] .kit-tip { bottom: 10px; }

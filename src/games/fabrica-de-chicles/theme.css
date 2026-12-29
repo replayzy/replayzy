@@ -10,3 +10,6 @@
   --kit-hot: #dcaa4c;
   --kit-on-hot: #1c1210;
 }
+
+/* La primera indicación va al pie, sin tapar el cañón. */
+.stage[data-game='fabrica-de-chicles'] .kit-tip { bottom: 10px; }

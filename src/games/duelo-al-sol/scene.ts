@@ -2,7 +2,7 @@ import { Vector3 } from 'three';
 import { BaseScene, clamp, damp } from '@/game-kit';
 import type { PointerInput, SceneApi, View } from '@/game-kit';
 import { Dust, label, Notes, smooth } from '@/game-kit/studio';
-import { smear } from './cream';
+import { prepare, smear } from './cream';
 import { BOSS, Duel } from './duel';
 import type { DuelEvent, Move } from './duel';
 import { glow, LAND, PLACES, Town } from './models';
@@ -58,6 +58,7 @@ export class DueloAlSolScene extends BaseScene {
     this.tito.group.position.set(HERE, 0, NEAR);
     this.world.scene.add(this.tito.group);
     this.meet();
+    prepare(SPLATS.map(({ seed }) => seed));
   }
 
   private get tall() { return this.api.view.height > this.api.view.width; }

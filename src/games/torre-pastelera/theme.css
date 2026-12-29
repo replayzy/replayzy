@@ -10,3 +10,6 @@
   --kit-hot: #cf9460;
   --kit-on-hot: #191310;
 }
+
+/* La primera indicación va al pie, sin pisar los rótulos de la partida. */
+.stage[data-game='torre-pastelera'] .kit-tip { bottom: 10px; }

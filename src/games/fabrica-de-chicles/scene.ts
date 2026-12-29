@@ -107,7 +107,7 @@ export class FabricaDeChiclesScene extends BaseScene {
     } else if (type === 'bear') { api.play('catch', 1.2); say(value > 1 ? `${value} osos libres` : 'Un oso libre'); }
     else if (type === 'gift') { api.play('boost', 1.2); say('Bomba lista', GOLD); }
     else if (type === 'lower') { api.play('hit', 0.6); this.slide = 1; this.shake.add(7); }
-    else if (type === 'order') { api.play('win'); drop(loose); this.joy = 2.2; this.banner = 3.6; say(`Pedido listo: +${value}`, GOLD); }
+    else if (type === 'order') { api.play('win'); drop(loose); this.joy = 2.2; this.banner = 4.2; say(`Pedido listo: +${value}`, GOLD); }
     else { this.fear = 9; this.finale(); }
   }
 
