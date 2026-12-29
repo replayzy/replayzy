@@ -1,15 +1,12 @@
-/* Madera lacada: rojo, oro y flores pintadas a pincel. */
-@import '@fontsource/ruslan-display/latin-400.css';
+/* Taller de torno: nogal, laca y pan de oro. */
+@import '@fontsource/barlow-condensed/latin-500.css';
+@import '@fontsource/barlow-condensed/latin-600.css';
 
 :is(.stage, .game-page)[data-game='matrioska'] {
-  --kit-display: 'Ruslan Display', serif;
-  --kit-panel: #2b1a2e;
-  --kit-line: #f6c445;
-  --kit-hud: #2b1a2e;
-  --kit-hot: #f6c445;
-  --kit-on-hot: #2b1a2e;
-  --kit-radius: 18px;
-
-  & .kit-play { border-radius: 50% 50% 46% 46% / 70% 70% 40% 40%; padding-inline: 48px; border-color: #2b1a2e; box-shadow: 0 0 0 4px #f6c445; }
-  & .kit-panel { border-radius: 90px 90px 40px 40px; border-width: 7px; padding-top: 38px; }
+  --kit-display: 'Barlow Condensed', sans-serif;
+  --kit-text: 'Barlow Condensed', sans-serif;
+  --kit-panel: #18100d;
+  --kit-line: #f0e6d4;
+  --kit-hot: #d49c54;
+  --kit-on-hot: #18100d;
 }

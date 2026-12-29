@@ -1,16 +1,22 @@
-import { BaseScene, circle, clamp, damp, lerp, roundRect, text } from '@/game-kit';
+import { BaseScene, clamp, damp, lerp } from '@/game-kit';
 import type { PointerInput, SceneApi, View } from '@/game-kit';
-import { Sparks } from '@/game-kit/three';
-import { DOLLS, GUEST_NAMES, Market, MOODS, PLACES } from './models';
+import { Dust, label, Notes, Spring } from '@/game-kit/studio';
+import { DOLLS } from './dolls';
+import { GUEST_NAMES, Market, PLACES } from './models';
+import { Guest } from './people';
+import type { Cast } from './people';
 import { advise, Shop, SIZE } from './shop';
 import type { ShopEvent, Tool } from './shop';
 
-const LINE = '#2b1a2e';
-const GOLD = '#f6c445';
-const CREAM = '#fff3d6';
+const PLATE = 'rgb(24 16 13 / .84)';
+const GOLD = '#e0b468';
+const CREAM = '#f2e8d4';
+const TYPE = { family: "'Barlow Condensed'" };
+/** Donde se para el cliente, al otro lado del mostrador. */
+const [STOP, BACK] = [-1.15, -3.72];
 const GAP = 1.14;
 const X = (x: number) => (x - (SIZE - 1) / 2) * GAP;
-interface Body { x: number; y: number; pop: number; open: number }
+interface Body { x: number; y: number; pop: number; open: number; tip: Spring; roll: Spring }
 interface Leaving { level: number; x: number; y: number; tx: number; ty: number; t: number; sold: boolean }
 const BUTTONS: readonly { id: Tool; label: string }[] = [{ id: 'saw', label: 'Sierra' }, { id: 'undo', label: 'Deshacer' }];
 
@@ -18,16 +24,18 @@ const BUTTONS: readonly { id: Tool; label: string }[] = [{ id: 'saw', label: 'Si
 export class MatrioskaScene extends BaseScene {
   readonly shop: Shop;
   readonly world: Market;
-  private readonly sparks: Sparks;
+  private readonly dust: Dust;
+  private readonly notes = new Notes();
   private readonly show: boolean;
   private readonly bodies = new Map<number, Body>();
   private leaving: Leaving[] = [];
   private from: { x: number; y: number } | null = null;
   private sawing = false;
-  private note = { text: '', t: 0 };
-  /** Cliente: entra por la derecha, espera y se va por la izquierda. */
-  guest = { kind: 0, x: 6, joy: 0 };
-  private going: { kind: number; x: number } | null = null;
+  /** Cliente: entra por la derecha, espera y se va por la izquierda con su muñeca. */
+  private guest: Guest;
+  private going: Guest[] = [];
+  private readonly cast: Cast = new Map();
+  private seen = 0;
   private mood = 0;
   private wait = 0.6;
 
@@ -36,8 +44,15 @@ export class MatrioskaScene extends BaseScene {
     this.show = show;
     this.shop = new Shop(this.rng, { saw: api.upgrade('saw'), undo: api.upgrade('undo'), pine: api.upgrade('pine'), tip: api.upgrade('tip') });
     this.world = new Market(api.skin);
-    this.sparks = new Sparks(this.world.scene, { max: 300 });
-    this.guest.kind = Math.floor(this.rng() * GUEST_NAMES.length);
+    this.dust = new Dust(this.world.scene, 300, 5, 0.8);
+    this.guest = this.greet(Math.floor(this.rng() * GUEST_NAMES.length), 5.5);
+  }
+
+  private greet(kind: number, x: number) {
+    const guest = new Guest(this.cast, kind, x, this.seen);
+    this.seen += 1;
+    this.world.scene.add(guest.person.group);
+    return guest;
   }
 
   private get tall() { return this.api.view.height > this.api.view.width; }
@@ -78,7 +93,7 @@ export class MatrioskaScene extends BaseScene {
     }
   }
 
-  private say(message: string) { this.note = { text: message, t: 1.8 }; }
+  private say(message: string) { if (!this.show) this.notes.say(message, CREAM, 1.9); }
 
   private press(id: Tool) {
     const { shop, api } = this;
@@ -135,18 +150,18 @@ export class MatrioskaScene extends BaseScene {
   }
 
   private react(event: ShopEvent) {
-    const { api, sparks, shop } = this;
+    const { api, dust, shop } = this;
     if (event.type === 'stuck') {
       if (!this.show) this.finale();
       return;
     }
     if (event.type === 'new') {
-      this.say(`¡Muñeca nueva: la ${event.level}!`);
+      this.say(`Muñeca nueva: la ${event.level}`);
       api.play('coin');
       return;
     }
     if (event.type === 'gift') {
-      this.say(event.tool === 'saw' ? '¡Te regalan una sierra!' : '¡Te regalan un deshacer!');
+      this.say(event.tool === 'saw' ? 'Te regalan una sierra' : 'Te regalan un deshacer');
       return;
     }
     const [x, z] = [X(event.x), X(event.y)];
@@ -156,25 +171,29 @@ export class MatrioskaScene extends BaseScene {
       const grown = shop.dolls.find((doll) => doll.x === event.x && doll.y === event.y);
       const target = grown && this.bodies.get(grown.id);
       if (target) [target.pop, target.open] = [1, 1];
-      const [scarf, dress] = DOLLS[event.level - 1]!;
-      sparks.burst(x, 0.6, z, { count: 8 + event.level * 3, color: [scarf, dress, GOLD], speed: 3 + event.level * 0.3, size: 0.13, up: 3 });
+      const [scarf] = DOLLS[event.level - 1]!;
+      // Serrín fino y alguna lasca de pintura.
+      dust.burst(x, 0.55, z, { count: 10 + event.level * 2, color: ['#e0c498', '#c8a06c', scarf], speed: 1.6 + event.level * 0.12, size: 0.05, grow: 0.02, life: 0.7, up: 2, alpha: 0.95, spread: 0.3 });
+      dust.burst(x, 0.45, z, { count: 5, color: '#e4d4b8', speed: 0.8, size: 0.25, grow: 0.8, life: 0.5, up: 0.6, alpha: 0.16, spread: 0.3 });
       api.play('catch', 0.7 + event.level * 0.09);
       if (event.level > 5) this.shake.add(event.level - 3);
     } else if (event.type === 'crate') {
-      sparks.burst(x, 0.5, z, { count: event.broken ? 26 : 9, color: ['#c8925a', '#e8b880', '#8a5a34'], speed: 5, size: 0.17, up: 4 });
+      dust.burst(x, 0.5, z, { count: event.broken ? 44 : 14, color: ['#b88c5c', '#d8b484', '#7c5434'], speed: 3, size: 0.09, grow: 0, life: 0.8, up: 3, alpha: 1, spread: 0.6 });
+      if (event.broken) dust.burst(x, 0.3, z, { count: 12, color: '#d8c4a4', speed: 1.4, size: 0.5, grow: 1.2, life: 0.7, up: 0.6, alpha: 0.2, spread: 0.6 });
       api.play(event.broken ? 'bounce' : 'hit', event.broken ? 0.7 : 1.2);
     } else if (event.type === 'nail') {
-      this.say('¡Una caja! Junta muñecas a su lado');
+      this.say('Una caja: junta muñecas a su lado');
       api.play('bounce', 0.5);
     } else {
       const place = Math.floor(shop.served / 6);
       this.leaving.push({ level: event.level, x: event.x, y: event.y, tx: event.x, ty: event.y, t: 0, sold: true });
-      this.going = { kind: this.guest.kind, x: this.guest.x };
-      this.guest = { kind: (this.guest.kind + 1 + Math.floor(this.rng() * (GUEST_NAMES.length - 1))) % GUEST_NAMES.length, x: 7, joy: 0 };
-      sparks.burst(-1, 1.4, -4, { count: 30, color: [GOLD, '#ff8aa0', CREAM], speed: 5, size: 0.16, up: 5 });
+      const { guest } = this;
+      guest.prize = event.level;
+      guest.gone = 0;
+      this.going.push(guest);
+      this.guest = this.greet((guest.kind + 1 + Math.floor(this.rng() * (GUEST_NAMES.length - 1))) % GUEST_NAMES.length, 6.5);
       api.play('win', 1.2);
-      const { view } = api;
-      if (!this.show) this.popups.add(view.width / 2, view.top + view.height * 0.24, `+${event.gain}`, GOLD, 34);
+      if (!this.show) this.notes.say(`+${event.gain}`, GOLD, 1.5);
       if (shop.served % 6 === 0 && place <= 3) this.say(PLACES[place]!.name);
     }
   }
@@ -191,25 +210,33 @@ export class MatrioskaScene extends BaseScene {
 
   override update(dt: number) {
     super.update(dt);
-    this.sparks.update(dt);
-    this.note.t -= dt;
+    this.dust.update(dt);
+    this.notes.update(dt);
     this.mood = damp(this.mood, this.place, 1.5, dt);
-    this.guest.x = damp(this.guest.x, -1.15, 5, dt);
-    if (this.going) {
-      this.going.x -= dt * 7;
-      if (this.going.x < -9) this.going = null;
+    // Entra a paso vivo y frena al llegar al mostrador.
+    const far = STOP - this.guest.x;
+    this.guest.x += Math.sign(far) * Math.min(Math.abs(far), Math.min(5.6, 0.5 + Math.abs(far) * 3.4) * dt);
+    for (const guest of this.going) {
+      guest.gone += dt;
+      guest.x -= dt * clamp((guest.gone - 0.4) * 5, 0, 3.6);
+      if (guest.x < -10) guest.leave();
     }
+    this.going = this.going.filter(({ x }) => x >= -10);
     for (const doll of this.shop.dolls) {
       let body = this.bodies.get(doll.id);
-      if (!body) this.bodies.set(doll.id, body = { x: doll.x, y: doll.y, pop: -1, open: 0 });
+      if (!body) this.bodies.set(doll.id, body = { x: doll.x, y: doll.y, pop: -1, open: 0, tip: new Spring(13, 0.2), roll: new Spring(13, 0.2) });
+      const [ox, oy] = [body.x, body.y];
       body.x = damp(body.x, doll.x, 20, dt);
       body.y = damp(body.y, doll.y, 20, dt);
+      // Al frenar cabecea como un tentetieso.
+      body.roll.to(clamp((body.x - ox) / Math.max(dt, 1e-3) / 40, -0.3, 0.3), dt);
+      body.tip.to(clamp((body.y - oy) / Math.max(dt, 1e-3) / 40, -0.3, 0.3), dt);
       body.pop = damp(body.pop, 0, 9, dt);
       body.open = Math.max(0, body.open - dt * 3.2);
     }
     for (const id of this.bodies.keys()) if (!this.shop.dolls.some((doll) => doll.id === id)) this.bodies.delete(id);
     for (const item of this.leaving) {
-      item.t += dt * (item.sold ? 2.2 : 6);
+      item.t += dt * (item.sold ? 2.4 : 6);
       if (!item.sold) [item.x, item.y] = [damp(item.x, item.tx, 20, dt), damp(item.y, item.ty, 20, dt)];
     }
     this.leaving = this.leaving.filter(({ t }) => t < 1);
@@ -219,128 +246,120 @@ export class MatrioskaScene extends BaseScene {
     return [{ label: 'Puntos', value: String(this.shop.score) }, { label: 'Encargos', value: String(this.shop.served) }, { label: 'Mayor', value: `n.º ${this.shop.biggest}` }];
   }
 
-  private stall(time: number) {
+  private stall() {
     const { bits } = this.world;
-    const place = PLACES[Math.round(this.mood)]!;
     const wide = SIZE * GAP;
-    bits.slab.put(0, -0.5, 0, { sx: wide + 0.7, sy: 0.7, sz: wide + 0.7, color: '#8a2438' });
-    bits.slab.put(0, -0.2, 0, { sx: wide + 0.45, sy: 0.22, sz: wide + 0.45, color: '#f6c445' });
-    bits.slab.put(0, -0.13, 0, { sx: wide + 0.2, sy: 0.18, sz: wide + 0.2, color: '#5a2a44' });
-    bits.slab.put(0, -1.2, 0.2, { sx: wide + 6, sy: 0.8, sz: wide + 1.6, color: '#b8743c' });
-    for (let i = 0; i < 9; i++) bits.slab.put(0, -0.8, (i - 4) * 0.72 + 0.2, { sx: wide + 6.2, sy: 0.06, sz: 0.68, color: i % 2 ? '#c8844a' : '#d09058' });
-    for (let i = 0; i < SIZE * SIZE; i++) bits.cell.put(X(i % SIZE), 0, X(Math.floor(i / SIZE)), { color: '#74405c' });
-    // Plaza con casas de cúpula de cebolla.
-    bits.slab.put(0, -1.8, -14, { sx: 90, sy: 0.4, sz: 40, color: place.ground });
-    for (let i = 0; i < 9; i++) {
-      const x = (i - 4) * 3.5;
-      const z = -10.5 - (i % 2) * 2.4;
-      const tall = 1 + ((i * 5) % 4) * 0.22;
-      bits.house.put(x, -1.6, z, { s: 1, sy: tall, color: place.wall[i % 2] });
-      bits.dome.put(x, -1.6 + 2.6 * tall, z, { s: 1.15, color: place.dome[i % 2] });
-      if (i % 2 === 0) for (const k of [-1, 1]) bits.dome.put(x + k * 0.95, -1.6 + 2.6 * tall - 0.2, z + 0.3, { s: 0.55, color: place.dome[1 - (i % 2)] });
-      for (const k of [-1, 1]) bits.window.put(x + k * 0.55, -0.2 + (tall - 1) * 1.3, z + 1.04, { color: place.lamp });
+    // Bandeja de nogal con cantos vistos.
+    for (const k of [-1, 1]) {
+      bits.plank.put(0, -0.16, k * (wide / 2 + 0.16), { sx: wide + 0.62, sy: 0.44, sz: 0.3, color: '#6c4028' });
+      bits.plank.put(k * (wide / 2 + 0.16), -0.16, 0, { sx: wide + 0.02, sy: 0.44, sz: 0.3, ry: Math.PI / 2, color: '#6c4028' });
     }
-    for (let i = 0; i < 10; i++) bits.tree.put((i < 5 ? -1 : 1) * (4.6 + (i % 5) * 1.7), -1.6, -5.4 - ((i * 3) % 5) * 0.8, { s: 0.75 + ((i * 7) % 3) * 0.14, color: place.tree });
-    for (let i = 0; i < 26; i++) bits.lamp.put((i - 12.5) * 0.72, 3.1 + Math.abs((i % 9) - 4) * 0.12, -6.6, { color: i % 2 ? place.lamp : '#ffffff', s: 0.85 + Math.sin(time * 3 + i) * 0.14 });
-    // Nieve, pétalos, luces o confeti según el sitio.
-    const color = ['#ffffff', '#ffb0cc', '#ffe27a', '#ffd23f'][this.place]!;
-    for (let i = 0; i < 60; i++) {
-      const t = (time * (0.07 + (i % 5) * 0.012) + i / 60) % 1;
-      bits.flake.put(((i * 7.7) % 20) - 10 + Math.sin(time + i) * 0.5, 6 - t * 8, ((i * 5.3) % 8) - 9, { s: 0.8 + (i % 3) * 0.35, color });
-    }
+    bits.plank.put(0, -0.3, 0, { sx: wide + 0.1, sy: 0.4, sz: wide + 0.1, color: '#4c2c1c' });
+    for (let i = 0; i < SIZE * SIZE; i++) { const [x, y] = [i % SIZE, Math.floor(i / SIZE)]; bits.cell.put(X(x), 0, X(y), { ry: ((x + y) % 2) * (Math.PI / 2), color: (x + y) % 2 ? '#e8dccc' : '#c8b09c' }); }
+    // Mostrador de tablas
+    bits.plank.put(0, -1.25, -0.1, { sx: wide + 6, sy: 0.7, sz: wide + 1.7, color: '#8c6848' });
+    for (let i = 0; i < 9; i++) bits.plank.put(Math.sin(i * 5) * 0.06, -0.62, (i - 4) * 0.74 - 0.1, { sx: wide + 6.3, sy: 0.12, sz: 0.725, color: ['#b08c64', '#a07c58', '#bc9870'][(i * 5) % 3]! });
+    bits.stand.put(1.05, -0.56, -3, { sy: 2 });
+    const side = wide / 2 + 0.95;
+    for (const [x, z, size] of [[side + 0.2, -2.3, 0.95], [side + 0.95, -1.9, 0.8], [side + 0.35, -1.45, 0.62], [-side - 0.1, -2.4, 0.86], [-side - 0.75, -2, 1]] as const) bits.raw.put(x, -0.56, z, { s: size, ry: x * 3, rx: -0.03 });
+    for (const [x, z, color] of [[-side, 0.2, '#a03426'], [-side - 0.42, 0.45, '#c4943c'], [-side - 0.08, 0.72, '#285474'], [-side - 0.6, 0.02, '#2c6656']] as const) bits.jar.put(x, -0.56, z, { ry: z, color });
+    for (const [x, z, rz, rx] of [[-side, 0.2, 0.3, 0.1], [-side - 0.42, 0.45, -0.25, 0.2]] as const) bits.brush.put(x, -0.5, z, { rz, rx });
+    bits.brush.put(-side - 0.6, -0.54, 1.5, { rx: Math.PI / 2, ry: 0.5 });
   }
 
   private people(time: number) {
     const { world, shop, guest, going } = this;
-    const z = -SIZE * GAP / 2 - 1.55;
-    const near = Math.abs(guest.x + 1.15) < 0.4;
+    const [size, low] = [1.55, -1.78];
+    const dt = clamp(time - this.drawn, 0, 0.05);
+    this.drawn = time;
     const ready = shop.dolls.some(({ level }) => level === shop.order);
-    const hop = near ? (ready ? Math.abs(Math.sin(time * 7)) * 0.22 : Math.sin(time * 2) * 0.02) : Math.abs(Math.sin(time * 11)) * 0.25;
-    world.guests[guest.kind]!.put(guest.x, -0.5 + hop, z, { s: 1.25, ry: near ? 0.1 + Math.sin(time * 1.3) * 0.12 : -0.9, rx: -0.12 });
-    if (going) world.guests[going.kind]!.put(going.x, -0.5 + Math.abs(Math.sin(time * 11)) * 0.35, z - 0.4, { s: 1.25, ry: -1, rx: -0.1 });
-    const s = clamp(1 - Math.abs(guest.x + 1.15) * 0.7, 0, 1);
-    if (s <= 0.02) return;
-    world.bits.bubble.put(1.05, 0.95, z - 0.1, { s, rx: -0.5 });
-    world.doll(shop.order, 1.05, 0.25, z + 0.35, s * 1.15, { ry: Math.sin(time * 1.5) * 0.35, rx: -0.4 });
+    for (const one of [...going, guest]) {
+      one.pose(time, dt, ready && one === guest);
+      const { group } = one.person;
+      group.scale.setScalar(size);
+      group.position.set(one.x, low, BACK - (one.gone > 0.4 ? Math.min(0.5, one.gone - 0.4) : 0));
+      if (one.gone < 0.42) continue;
+      // La lleva abrazada contra el pecho.
+      const { y } = group.rotation;
+      world.dolls.put(one.prize, group.position.x - Math.sin(y) * 0.56, low + 1.44, group.position.z - Math.cos(y) * 0.56, 0.72, { ry: y - Math.PI, rx: 0 });
+    }
+    const s = clamp(1 - Math.abs(guest.x - STOP) * 0.7, 0, 1);
+    if (s > 0.02) world.dolls.put(shop.order, 1.05, 0.08, -3, s, { ry: Math.sin(time * 0.9) * 0.3, rx: -0.12 });
   }
+  private drawn = 0;
 
   protected draw(ctx: CanvasRenderingContext2D, view: View) {
     const { world, shop, time, tall, api } = this;
-    const from = Math.floor(this.mood);
-    world.blend(MOODS[from]!, MOODS[Math.min(3, from + 1)]!, this.mood - from);
-    world.begin();
-    this.stall(time);
+    world.begin(this.mood, time);
+    this.stall();
     this.people(time);
     for (const { x, y, hits } of shop.crates) {
-      world.bits.crate.put(X(x), 0, X(y), { ry: Math.sin(x * 3 + y) * 0.08 });
-      for (let i = 0; i < hits; i++) world.bits.nail.put(X(x) + (i - (hits - 1) / 2) * 0.24, 0.77, X(y));
+      world.bits.crate.put(X(x), 0.02, X(y), { ry: Math.sin(x * 3 + y) * 0.08 });
+      for (let i = 0; i < hits; i++) world.bits.nail.put(X(x) + (i - (hits - 1) / 2) * 0.24, 0.81, X(y));
     }
     for (const doll of shop.dolls) {
       const body = this.bodies.get(doll.id);
       if (!body) continue;
       const wanted = doll.level === shop.order;
-      const s = (0.86 + Math.min(doll.level, 12) * 0.022) * (1 + body.pop * (body.pop > 0 ? 0.16 : 0.95));
-      const hop = wanted ? Math.abs(Math.sin(time * 6)) * 0.14 : 0;
-      world.doll(doll.level, X(body.x), 0.03 + hop, X(body.y), s, { ry: Math.sin(time * 1.6 + doll.id) * 0.1 + (doll.x - body.x) * 0.5, rx: -0.24 + (body.y - doll.y) * 0.25, open: Math.sin(clamp(body.open, 0, 1) * Math.PI) });
-      if (wanted || this.sawing) world.bits.ring.put(X(doll.x), 0.07, X(doll.y), { color: this.sawing ? '#ff6a5a' : '#ffe27a', s: 0.98 + Math.sin(time * 6) * 0.04 });
+      const s = (0.85 + Math.min(doll.level, 12) * 0.018) * (1 + body.pop * (body.pop > 0 ? 0.12 : 0.95));
+      // La que piden se mece un poco, como si la hubieran tocado.
+      const rock = wanted ? Math.sin(time * 5) * 0.06 * Math.max(0, Math.sin(time * 1.1)) : 0;
+      world.dolls.put(doll.level, X(body.x), 0.015, X(body.y), s, { ry: Math.sin(doll.id * 2.3) * 0.08, rx: -0.38 + body.tip.value, rz: rock - body.roll.value, open: Math.sin(clamp(body.open, 0, 1) * Math.PI) });
+      if (wanted || this.sawing) world.bits.mark.put(X(doll.x), 0.03, X(doll.y), { color: this.sawing ? '#d8543c' : '#f0c070' });
     }
     for (const { level, x, y, t, sold } of this.leaving) {
-      if (sold) world.doll(level, lerp(X(x), -0.9, t), Math.sin(t * Math.PI) * 2.6, lerp(X(y), -3.8, t), 1.1, { ry: t * 7 });
-      else world.doll(level, X(x), 0.03, X(y), 0.86 * (1 - t * 0.6));
+      const k = t * t * (3 - 2 * t);
+      if (sold) world.dolls.put(level, lerp(X(x), STOP, k), Math.sin(t * Math.PI) * 1.5 - 0.34 * k, lerp(X(y), BACK + 0.56, k), lerp(0.95, 0.72, k), { ry: t * 0.5, rx: -0.24 * (1 - k) });
+      else world.dolls.put(level, X(x), 0.03, X(y), 0.86 * (1 - t * 0.6));
     }
-    if (this.sawing) world.bits.saw.put(Math.sin(time * 8) * 0.3, 1.9, X(3) + 0.7, { rx: -0.6, s: 1.3 });
-    world.flush();
-    this.sparks.render();
+    if (this.sawing) world.bits.saw.put(Math.sin(time * 5) * 0.25, 1.7, X(3) + 0.7, { rx: -0.7, rz: Math.sin(time * 5) * 0.04, s: 1.5 });
     world.light(0, 0, 0);
     const jolt = this.shake.offset();
-    const [jx, jy] = [jolt.x * 0.01, jolt.y * 0.01];
+    const [jx, jy] = [jolt.x * 0.008, jolt.y * 0.008];
     if (this.show) {
       if (tall) world.aim(view, 34, [-1.4, 6.4, 9.4], [0, 0.4, -1], true);
-      else world.aim(view, 32, [-3.6, 4.6, 8.4], [-0.5, 0.45, -1.2], true);
-      return;
+      else world.aim(view, 32, [-3.6, 4.2, 8.4], [-0.7, 0.55, -1.4], true);
+    } else {
+      const half = SIZE * GAP / 2 + 0.25;
+      const free = { top: view.top + (api.party ? 40 : 6), low: view.height - view.bottom - 62 };
+      world.frame(view, 30, free, [[-half, -0.2, half], [half, -0.2, half], [-half, 0, -half], [half, 0, -half], [-1.2, 1.5, -half - 1.3]], (d, s) => [[jx, d * 0.84 + jy, d * 0.545 + s], [jx, jy, s]]);
     }
-    const half = SIZE * GAP / 2 + 0.25;
-    const free = { top: view.top + (api.party ? 40 : 6), low: view.height - view.bottom - 62 };
-    world.frame(view, 30, free, [[-half, -0.2, half], [half, -0.2, half], [-half, 0, -half], [half, 0, -half], [-1.2, 1.75, -half - 1.4]], (d, s) => [[jx, d * 0.76 + jy, d * 0.65 + s], [jx, jy, s]]);
-    this.overlay(ctx, view);
+    world.flush();
+    this.dust.render();
+    if (!this.show) this.overlay(ctx, view);
   }
 
-  /** Números de las muñecas, botones y avisos. */
+  /** Lo que piden, botones y avisos. */
   private overlay(ctx: CanvasRenderingContext2D, view: View) {
-    const { world, shop, time } = this;
-    const unit = world.project(view, 0.5, 0, 0).x - world.project(view, -0.5, 0, 0).x;
-    for (const doll of shop.dolls) {
-      const body = this.bodies.get(doll.id);
-      if (!body || body.open > 0.1 || body.pop < -0.3) continue;
-      const spot = world.project(view, X(body.x), 0.4 + (doll.level === shop.order ? Math.abs(Math.sin(time * 6)) * 0.14 : 0), X(body.y) + 0.3);
-      circle(ctx, spot.x, spot.y, unit * 0.13, LINE);
-      text(ctx, String(doll.level), spot.x, spot.y + 1, unit * 0.18, '#ffffff');
+    const { world, shop, time, tall } = this;
+    const plate = (value: string, x: number, y: number, size: number, color: string, back = PLATE, width = 0) => {
+      ctx.font = `600 ${size}px ${TYPE.family}, system-ui, sans-serif`;
+      const w = width || ctx.measureText(value).width + size * 1.3;
+      ctx.fillStyle = back;
+      ctx.fillRect(x - w / 2, y - size * 0.8, w, size * 1.6);
+      label(ctx, value, x, y + 1, size, color, TYPE);
+    };
+    if (Math.abs(this.guest.x - STOP) < 0.4) {
+      const spot = world.project(view, 1.95, 0.5, -3);
+      plate(`N.º ${shop.order}`, spot.x, spot.y, tall ? 19 : 22, GOLD);
     }
-    if (Math.abs(this.guest.x + 1.15) < 0.3) {
-      const spot = world.project(view, 1.75, 0.55, -SIZE * GAP / 2 - 1.2);
-      circle(ctx, spot.x, spot.y, unit * 0.21, LINE);
-      circle(ctx, spot.x, spot.y, unit * 0.18, GOLD);
-      text(ctx, String(shop.order), spot.x, spot.y + 1, unit * 0.27, LINE);
-    }
-    BUTTONS.forEach(({ id, label }, i) => {
+    BUTTONS.forEach(({ id, label: name }, i) => {
       const { x, y, w } = this.button(i);
       const live = shop.tools[id] > 0;
-      roundRect(ctx, x - w / 2, y - 23, w, 46, 14, LINE);
-      roundRect(ctx, x - w / 2 + 3, y - 20, w - 6, 40, 11, id === 'saw' && this.sawing ? '#ff8a7a' : live ? CREAM : '#8a6a7a');
-      text(ctx, `${label} · ${shop.tools[id]}`, x, y + 1, 17, LINE);
+      const on = id === 'saw' && this.sawing;
+      ctx.fillStyle = on ? '#c8543c' : PLATE;
+      ctx.fillRect(x - w / 2, y - 22, w, 44);
+      ctx.strokeStyle = live ? 'rgb(224 180 104 / .55)' : 'rgb(242 232 212 / .18)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x - w / 2 + 0.5, y - 21.5, w - 1, 43);
+      label(ctx, name, x - w / 2 + 14, y + 1, 18, live ? CREAM : 'rgb(242 232 212 / .5)', TYPE, 'left');
+      label(ctx, String(shop.tools[id]), x + w / 2 - 14, y + 1, 20, on ? '#ffffff' : live ? GOLD : 'rgb(242 232 212 / .5)', TYPE, 'right');
     });
-    const intro = time < 3.4;
-    if (this.note.t > 0 || intro) {
-      const message = this.note.t > 0 ? this.note.text : `${GUEST_NAMES[this.guest.kind]} quiere la muñeca ${shop.order}`;
-      const w = Math.min(view.width - 20, message.length * 10 + 44);
-      const y = this.tall ? view.top + (this.api.party ? 58 : 26) : view.height - view.bottom - 30;
-      ctx.save();
-      ctx.globalAlpha = clamp((this.note.t > 0 ? this.note.t : 3.4 - time) * 4, 0, 1);
-      roundRect(ctx, view.width / 2 - w / 2, y - 21, w, 42, 14, LINE);
-      roundRect(ctx, view.width / 2 - w / 2 + 3, y - 18, w - 6, 36, 11, GOLD);
-      text(ctx, message, view.width / 2, y + 1, 18, LINE, 'center', w - 28);
-      ctx.restore();
-    }
-    this.popups.render(ctx);
+    const y = tall ? view.top + (this.api.party ? 58 : 26) : view.height - view.bottom - 30;
+    if (time < 3.4) {
+      ctx.globalAlpha = clamp((3.4 - time) * 4, 0, 1);
+      plate(`${GUEST_NAMES[this.guest.kind]} quiere la muñeca ${shop.order}`, view.width / 2, y, 20, CREAM);
+      ctx.globalAlpha = 1;
+    } else this.notes.render(ctx, view.width / 2, y, 21, TYPE, true);
   }
 }

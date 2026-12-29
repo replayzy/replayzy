@@ -1,13 +1,14 @@
 import { createCanvasGame } from '@/game-kit';
-import { createStage } from '@/game-kit/three';
+import { createStudioStage } from '@/game-kit/studio';
 import { BAG } from './bag';
 import { MatrioskaScene } from './scene';
 import './theme.css';
 
 export default createCanvasGame({
   view: { landscape: { width: 760, height: 620 }, portrait: { width: 460, height: 700 } },
-  background: '#a81f33',
-  font: '\'Ruslan Display\'',
+  background: '#18100d',
+  look: 'studio',
+  font: "'Barlow Condensed'",
   gesture: 'swipe',
   calm: false,
   voice: { wave: 'triangle', pitch: 1.1 },
@@ -19,7 +20,7 @@ export default createCanvasGame({
   },
   keys: { Space: 'serve', Enter: 'serve', Digit1: 'saw', Digit2: 'undo', Backspace: 'undo', ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', KeyA: 'left', KeyD: 'right', KeyW: 'up', KeyS: 'down' },
   bag: BAG,
-  stage: createStage,
+  stage: createStudioStage,
   showcase: (api) => new MatrioskaScene(api, true),
   create: (api) => new MatrioskaScene(api),
 });
