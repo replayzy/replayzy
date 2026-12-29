@@ -125,7 +125,7 @@ function deckOf(long: number, beam: number, y: number, color: string, { sheer = 
 }
 type Kit = { paint: Piece[]; metal?: Piece[]; glass?: Piece[]; wood?: Piece[]; cloth?: Piece[]; lamp?: Piece[] };
 const windows = (y: number, z: number, xs: readonly number[], w = 0.13, h = 0.12) => xs.map((x) => slab(w, h, 0.03, 0.01, { at: [x, y, z] }));
-const rails = (long: number, z: number, y: number) => [...[-1, 1].flatMap((k) => [strut([-long / 2, y + 0.2, k * z], [long / 2, y + 0.2, k * z], 0.01), ...Array.from({ length: 12 }, (_, i): Piece => strut([-long / 2 + (i * long) / 11, y, k * z], [-long / 2 + (i * long) / 11, y + 0.2, k * z], 0.008))])];
+const rails = (long: number, z: number, y: number) => [-1, 1].flatMap((k) => [strut([-long / 2, y + 0.2, k * z], [long / 2, y + 0.2, k * z], 0.01), ...Array.from({ length: 12 }, (_, i): Piece => strut([-long / 2 + (i * long) / 11, y, k * z], [-long / 2 + (i * long) / 11, y + 0.2, k * z], 0.008))]);
 const SHIPS: Record<string, () => Kit> = {
   polar: () => ({
     paint: [hull(2.9, 1.06, 0.42, ['#5c1712', '#e4e2dc', '#b3261d']), deckOf(2.9, 1.06, 0.4, '#5a6a5c'), slab(1.15, 0.36, 0.74, 0.04, { at: [-0.15, 0.6, 0], color: '#e4e2dc' }), slab(0.8, 0.3, 0.66, 0.04, { at: [-0.05, 0.92, 0], color: '#e4e2dc' }), slab(0.5, 0.24, 0.86, 0.03, { at: [0.12, 1.18, 0], color: '#e4e2dc' }), slab(0.36, 0.46, 0.34, 0.06, { at: [-0.5, 1.12, 0], color: '#b3261d' }), block(0.37, 0.1, 0.35, { at: [-0.5, 1.3, 0], color: '#1c1e20' }), rod(0.26, 0.26, 0.02, { at: [-1.08, 0.47, 0], color: '#3c5c48' })],

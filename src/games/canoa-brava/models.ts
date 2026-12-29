@@ -1,7 +1,7 @@
-import { BufferAttribute, CanvasTexture, Color, DoubleSide, Group, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector2 } from 'three';
+import { BufferAttribute, Color, DoubleSide, Group, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, ShaderMaterial, SphereGeometry, Vector2 } from 'three';
 import { clamp, lerp } from '@/game-kit/math';
 import type { Mood } from '@/game-kit/three';
-import { blendTone, block, cable, cliffSkin, dome, fbm, Figure, Heaven, join, Mirror, noise, orb, piece, pill, Prop, Ribbon, ridge, ring, rod, slab, spike, stone, strut, studio, StudioWorld, surface, terrain, tone, waterSkin } from '@/game-kit/studio';
+import { blendTone, block, cable, cliffSkin, dome, fbm, Figure, Heaven, join, Mirror, noise, orb, piece, pill, print, Prop, Ribbon, ridge, ring, rod, slab, spike, stone, strut, studio, StudioWorld, surface, terrain, tone, waterSkin } from '@/game-kit/studio';
 import type { Look, Outfit, Piece, Spot, Tone } from '@/game-kit/studio';
 import { broadTree, foliage, palmTree, pineTree, soil, tuft, wood } from '@/game-kit/studio/nature';
 import { PLACE } from './river';
@@ -173,9 +173,7 @@ export class Canoe {
   }
 }
 
-const signs = () => {
-  const canvas = Object.assign(document.createElement('canvas'), { width: 128, height: 128 });
-  const ctx = canvas.getContext('2d')!;
+const signs = () => print('flecha-rio', 128, 128, (ctx) => {
   ctx.fillStyle = '#e8e4d8';
   ctx.fillRect(0, 0, 128, 128);
   ctx.fillStyle = '#24282a';
@@ -188,10 +186,7 @@ const signs = () => {
   ctx.lineTo(80, 48);
   ctx.lineTo(102, 48);
   ctx.fill();
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
-  return texture;
-};
+});
 /** Dibujo que corre sobre el agua: remolino o corriente rápida. */
 const drawn = (body: string) => new ShaderMaterial({
   transparent: true, depthWrite: false, uniforms: { time: { value: 0 } }, polygonOffset: true, polygonOffsetFactor: -2,
