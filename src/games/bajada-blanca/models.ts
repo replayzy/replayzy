@@ -189,7 +189,7 @@ export class Mountain extends StudioWorld {
     one.group.visible = true;
     one.group.position.set(x, y, z);
     one.group.rotation.set(slope, swing * 0.5, 0, 'YXZ');
-    one.pose({ lean: swing, air: 0, tuck: 0.3, trick: 0, kind: -1, time, fallen: 0 });
+    one.pose({ lean: swing, tuck: 0.3, time, slope, travel: time * 8, speed: 14, idle: true });
   }
   begin() {
     this.busy = 0;

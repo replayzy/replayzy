@@ -2,6 +2,7 @@ import { BaseScene, clamp, damp, rivalFace } from '@/game-kit';
 import type { PointerInput, SceneApi, View } from '@/game-kit';
 import { Dust, label, meter, Notes } from '@/game-kit/studio';
 import { MOODS, Mountain, snowAt } from './models';
+import { linked } from './motion';
 import { Skier } from './riders';
 import { EDGE, LEAD, Run, ZONE } from './run';
 import type { Power } from './run';
@@ -34,7 +35,7 @@ function paintMountain(world: Mountain, run: Run, d: number, time: number) {
     } else if (item.kind === 'rock') bits.rock.put(item.x, y - 0.1, -ahead, { s: item.s, ry: item.x * 4 });
     else if (item.kind === 'log') bits.log.put(item.x, y, -ahead);
     else if (item.kind === 'snowman') bits.snowman.put(item.x, y, -ahead, { ry: item.d });
-    else if (item.kind === 'skier') world.person(item.x, y, -ahead, item.s, Math.sin(time * 1.6 + item.s) * 0.7, slope, time);
+    else if (item.kind === 'skier') world.person(item.x, y, -ahead, item.s, linked(time, item.s + item.x) * 0.7, slope, time);
     else if (item.kind === 'ramp') bits.ramp.put(item.x, y - 0.05, -ahead + 0.6, { rx: slope });
     else if (item.kind === 'flake' || item.kind === 'big') bits.flake.put(item.x, y + 0.75 + item.y + Math.sin(time * 4 + item.d) * 0.06, -ahead, { ry: time * 2.4 + item.d * 0.2, s: item.kind === 'big' ? 2.1 : 1 });
     else {
@@ -269,12 +270,12 @@ export class BajadaBlancaScene extends BaseScene {
     this.floor = floor;
     const { group } = this.skier;
     const slope = Math.atan2(high(run.d + 0.8, run.x) - high(run.d - 0.8, run.x), 1.6);
-    group.visible = !run.over && (run.safe <= 0 || run.stun > 0 || Math.sin(time * 34) > -0.3);
+    group.visible = !run.over && (run.safe <= 0 || run.stun > 0 || Math.sin(time * 34) > -0.75);
     group.position.set(run.x, floor + run.y, 0);
     group.rotation.set(slope * (run.y > 0.3 ? 0.4 : 1), -this.lean, 0, 'YXZ');
     this.skier.helmet.visible = run.helmet;
     this.skier.jet.visible = run.rocket > 0;
-    this.skier.pose({ lean: -this.lean, air: clamp(run.y / 1.2, 0, 1), tuck: this.tuck, trick: run.trick?.t ?? 0, kind: run.trick?.kind ?? -1, time, fallen: run.stun > 0 ? run.stun / 0.95 : 0 });
+    this.skier.pose({ lean: -this.lean, tuck: this.tuck, time, slope, travel: run.d, speed: run.speed, y: run.y, vy: run.vy, trick: run.trick?.t ?? 0, kind: run.trick?.kind ?? -1, fallen: run.stun > 0 ? run.stun / 0.95 : 0, chased: clamp(1 - run.lead / LEAD, 0, 1) });
     if (run.magnet > 0) bits.halo.put(run.x, floor + 0.12, 0, { color: '#c8503c', s: 1.5, rx: slope });
     this.avalanche(high);
     world.flush();
@@ -342,6 +343,8 @@ export class SkiShowcase extends BaseScene {
   readonly world = new Mountain();
   private readonly skier: Skier;
   private readonly run: Run;
+  private x = 0;
+  private last = 0;
 
   constructor(api: SceneApi) {
     super(api);
@@ -362,13 +365,15 @@ export class SkiShowcase extends BaseScene {
       const [px, away] = [((i * 5.3) % 26) - 14, 5 + ((i * 3.1) % 12)];
       world.bits[i % 2 ? 'fir' : 'pine'].put(px, high(d - away, px) - 0.2, away, { s: 0.65 + (i % 4) * 0.12, ry: i, color: '#dce8e4' });
     }
-    const swing = Math.sin(time * 1.5);
-    const x = swing * 0.35;
+    const lean = linked(time, 3) * 0.6;
+    const dt = clamp(time - this.last, 0, 0.05);
+    this.last = time;
+    this.x += (lean * -1.1 - this.x * 0.7) * dt;
     const { group } = this.skier;
-    group.position.set(x, high(d, x), 0);
+    group.position.set(this.x, high(d, this.x), 0);
     // Mira a la cámara, que está más abajo en la ladera.
-    group.rotation.set(-0.2, 0.25 - swing * 0.35, 0, 'YXZ');
-    this.skier.pose({ lean: swing * 0.5, air: 0, tuck: 0.35, trick: 0, kind: -1, time, fallen: 0 });
+    group.rotation.set(-0.2, 0.25 + lean * 0.5, 0, 'YXZ');
+    this.skier.pose({ lean, tuck: 0.35, time, travel: time * 9, speed: 14, idle: true });
     world.flush();
     world.light(0, 0, 0);
     const y = high(d, 0);

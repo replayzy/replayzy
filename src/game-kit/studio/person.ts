@@ -249,6 +249,9 @@ const aimed = (target: Quaternion, way: Vector3, pole: Vector3) => {
   return target.setFromRotationMatrix(FRAME.makeBasis(X, Y, Z));
 };
 
+type Pair = readonly [number, number];
+/** Como la postura de siempre, pero cada rodilla, codo y bota puede ir por su lado. */
+type Bearing = Omit<Stance, 'knees' | 'elbows'> & { knees?: number | Pair; elbows?: number | Pair; soles?: readonly [Triple, Triple] };
 /** Persona de una pieza: la ropa se dobla con el cuerpo, sin juntas a la vista. Mira a -z y usa las mismas posturas que `Figure`. */
 export class Person {
   readonly group = new Group();
@@ -348,7 +351,7 @@ const hair = (x: number, y: number, z: number): Tone => { const k = 0.72 + noise
   }
 
   /** `grips` es la dirección del bastón en cada mano; `wind`, cuánto levanta el aire la coleta. */
-  pose({ hip, lean, hands, feet, look = [0, 0], knees = 0.25, elbows = 0.5, toes = 0 }: Stance, grips?: readonly [Triple, Triple], wind = 0) {
+  pose({ hip, lean, hands, feet, look = [0, 0], knees = 0.25, elbows = 0.5, toes = 0, soles }: Bearing, grips?: readonly [Triple, Triple], wind = 0) {
     this.torso.position.set(...hip);
     this.torso.rotation.set(-lean[0], lean[1], lean[2], 'YXZ');
     this.torso.updateMatrix();
@@ -369,7 +372,7 @@ const hair = (x: number, y: number, z: number): Tone => { const k = 0.72 + noise
     for (const i of [0, 1] as const) {
       const k = i ? 1 : -1;
       A.set(k * 0.185, 0.41, 0).applyMatrix4(this.torso.matrix);
-      this.bend(2 + i, A, B.set(...hands[i]), C.set(k * elbows, -0.8, 0.45), 0.3, 0.29, this.hands[i]!.position);
+      this.bend(2 + i, A, B.set(...hands[i]), C.set(k * (typeof elbows === 'number' ? elbows : elbows[i]), -0.8, 0.45), 0.3, 0.29, this.hands[i]!.position);
       const fore = this.bones[4 + i]!;
       Y.set(0, 1, 0).applyQuaternion(fore.quaternion);
       X.set(...(grips?.[i] ?? [0, 1, -0.3])).multiplyScalar(k);
@@ -377,8 +380,8 @@ const hair = (x: number, y: number, z: number): Tone => { const k = 0.72 + noise
       Z.crossVectors(X, Y);
       this.hands[i]!.quaternion.setFromRotationMatrix(FRAME.makeBasis(X, Y, Z));
       A.set(k * 0.09, -0.04, 0).applyQuaternion(pelvis.quaternion).add(this.torso.position);
-      this.bend(6 + i, A, B.set(...feet[i]), C.set(k * knees, 0.35, -1), 0.44, 0.44, this.feet[i]!.position);
-      this.feet[i]!.rotation.set(toes, 0, 0);
+      this.bend(6 + i, A, B.set(...feet[i]), C.set(k * (typeof knees === 'number' ? knees : knees[i]), 0.35, -1), 0.44, 0.44, this.feet[i]!.position);
+      this.feet[i]!.rotation.set(...(soles?.[i] ?? [toes, 0, 0]));
       this.bones[10 + i]!.position.copy(this.feet[i]!.position);
       this.bones[10 + i]!.quaternion.copy(this.feet[i]!.quaternion);
     }

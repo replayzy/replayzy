@@ -3,6 +3,7 @@ import type { Material } from 'three';
 import { clamp } from '@/game-kit/math';
 import { helmet, join, Person, piece, ring, rod, slab, spike, tinted, tone, turned } from '@/game-kit/studio';
 import type { Piece, Print, Tone, Triple, Wear } from '@/game-kit/studio';
+import { Drag, pulse, smooth, Spring, waver, whirl } from './motion';
 
 type Pen = CanvasRenderingContext2D;
 type Spots = readonly (readonly [number, number])[];
@@ -177,6 +178,40 @@ function ski({ skis, mark, wear }: Rider): { board: Piece; metal: Piece } {
 }
 const both = <T>(make: (k: -1 | 1) => T): [T, T] => [make(-1), make(1)];
 
+/** Lo que le pasa a quien baja en este momento. */
+export interface Ride {
+  /** Cuánto se inclina a los lados. */
+  lean: number;
+  /** De erguido (0) a encogido por la velocidad (1). */
+  tuck: number;
+  time: number;
+  slope?: number;
+  /** Metros bajados: los baches salen de aquí. */
+  travel?: number;
+  speed?: number;
+  /** Altura sobre la nieve y velocidad con la que sube. */
+  y?: number;
+  vy?: number;
+  /** De 0 a 1 durante la pirueta. */
+  trick?: number;
+  kind?: number;
+  /** De 1 a 0 desde el golpe hasta estar de pie. */
+  fallen?: number;
+  /** De 0 a 1, lo cerca que viene el alud. */
+  chased?: number;
+  /** Baja paseando, sin remar ni mirar atrás. */
+  idle?: boolean;
+}
+
+/** El peso de cada parte del cuerpo. Quien es más grande se mueve más despacio. */
+const weights = (quick: number) => ({
+  edge: new Spring(20 * quick, 0.85), hips: new Spring(13 * quick, 0.62), chest: new Spring(8.5 * quick, 0.55), look: new Spring(15, 0.8), glance: new Spring(9, 0.8),
+  load: new Spring(11.5 * quick, 0.45), nod: new Spring(12 * quick, 0.4), crouch: new Spring(15 * quick, 0.7), pitch: new Spring(12 * quick, 0.6), twist: new Spring(12 * quick, 0.55),
+  air: new Spring(20, 0.9), down: new Spring(17, 0.6), across: new Spring(11, 0.75), row: new Spring(9, 1), hair: new Spring(9, 0.3),
+  feet: [new Drag(30, 0.8), new Drag(27, 0.8)] as const, soles: [new Drag(22, 0.6), new Drag(19, 0.6)] as const,
+  hands: [new Drag(17 * quick, 0.62), new Drag(15 * quick, 0.58)] as const, poles: [new Drag(12, 0.42), new Drag(10.5, 0.4)] as const,
+});
+
 /** Quien baja, de cara a -z. */
 export class Skier {
   readonly group = new Group();
@@ -187,10 +222,33 @@ export class Skier {
   private readonly poles: Group[];
   readonly helmet = new Group();
   readonly jet = new Group();
+  private readonly move: ReturnType<typeof weights>;
+  private readonly seed: number;
+  private readonly race: boolean;
+  /** De 0 a 1: esquía a la antigua, más erguida. */
+  private readonly old: number;
+  private was = { up: false, vy: 0, fallen: 0 };
+  private stunt = { kind: -1, t: 0 };
+  private last = -Infinity;
+  private settling = false;
+  private slope = 0;
+  /** Hacia qué lado carga el giro, y hacia cuál se cae. */
+  private edge = 0;
+  private side = 1;
+  /** Segundos desde el último cambio de canto, y bajando en recto. */
+  private plant = 9;
+  private calm = 0;
+  /** Lo que queda del último aterrizaje, y por dónde va el remo. */
+  private brace = 0;
+  private stroke = 0;
 
   constructor(look: string | Rider) {
     const rider = typeof look === 'string' ? (RIDERS[look] ?? RIDERS.clasico!) : look;
     this.person = new Person(rider.wear);
+    this.race = rider.wear.race ?? false;
+    this.old = rider.wear.id === 'nieves' ? 1 : 0;
+    this.seed = [...rider.wear.id].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % 97;
+    this.move = weights((this.race ? 1.12 : 1) / (rider.wear.bulk ?? 1) ** 2);
     const gloss = new MeshPhysicalMaterial({ roughness: 0.28, clearcoat: 0.9, clearcoatRoughness: 0.15, vertexColors: true });
     const steel = new MeshStandardMaterial({ color: '#c0c4c8', roughness: 0.35, metalness: 0.8, vertexColors: true });
     const add = (parent: Group, geometry: Piece, material: Material) => { const mesh = new Mesh(geometry, material); mesh.castShadow = true; parent.add(mesh); return mesh; };
@@ -201,7 +259,7 @@ export class Skier {
     const grip = join([rod(0.0155, 0.0135, 0.13, { at: [0, 0.01, 0], color: '#16191c' }, 12), rod(0.021, 0.018, 0.022, { at: [0, 0.082, 0], color: rider.skis }, 14), turned([[0.008, -0.955], [0.03, -0.965], [0.042, -0.975], [0.03, -0.97], [0.008, -0.985]], { color: '#16191c' }, 14), ring(0.03, 0.004, { at: [0, 0.035, 0.035], scale: [0.4, 1.3, 1], turn: [0, Math.PI / 2, 0], color: '#16191c' })]);
     this.poles = both(() => { const one = hang(); add(one, shaft, steel); add(one, grip, gloss); return one; });
     // Casco del potenciador, por encima de lo que lleve puesto.
-const [gold, dark]: [Tone, Tone] = [tone('#c89024'), tone('#1c1e20')];
+    const [gold, dark]: [Tone, Tone] = [tone('#c89024'), tone('#1c1e20')];
     add(this.helmet, tinted(helmet(), (x, y, z) => ((Math.abs(x) > 0.076 && y < 0.012 && z > -0.03 && z < 0.055) || Math.abs(x) < 0.012 ? dark : gold)), gloss);
     this.helmet.scale.setScalar(1.02);
     this.person.head.add(this.helmet);
@@ -216,41 +274,176 @@ const [gold, dark]: [Tone, Tone] = [tone('#c89024'), tone('#1c1e20')];
     this.helmet.visible = this.jet.visible = false;
   }
 
-  /** `lean` a los lados, `air` de 0 a 1 en el aire, `trick` de 0 a 1 durante la pirueta. */
-  pose({ lean, air, tuck, trick, kind, time, fallen }: { lean: number; air: number; tuck: number; trick: number; kind: number; time: number; fallen: number }) {
+  /** Coloca el cuerpo según lo que pasa en la bajada. Cada parte llega a su tiempo: mira la cabeza, giran las piernas, y tronco y brazos van detrás. */
+  pose({ lean, tuck, time, slope = 0, travel = 0, speed = 16, y = 0, vy = 0, trick = 0, kind = -1, fallen = 0, chased = 0, idle = false }: Ride) {
     // El casco del potenciador sustituye al gorro, y el cohete a la mochila.
     this.person.hat.visible = !this.helmet.visible;
     this.person.pack.visible = !this.jet.visible;
-    const turn = trick * Math.PI * 2;
-    const swell = Math.sin(trick * Math.PI);
-    const ride = 1 - air;
-    this.spin.position.y = 0.95 + (kind === 0 ? swell * 0.3 : 0);
-    this.spin.rotation.set(kind === 0 ? turn : kind === 3 ? -swell * 1.3 : 0, (kind === 1 || kind === 2 ? turn : 0) + fallen * 7, (kind === 2 ? swell * 1.1 : 0) + lean * 0.62 * ride, 'YXZ');
-    if (fallen > 0) this.spin.rotation.x = -Math.sin(fallen * Math.PI) * 1.3;
-    const grab = kind === 0 ? swell : 0;
-    const flat = kind === 3 ? swell : 0;
-    const hard = Math.min(1, Math.abs(lean));
-    const crouch = clamp((0.34 + tuck * 0.5 - hard * 0.12) * (1 - air * 0.55) + grab * 0.8, 0, 1);
-    const jolt = (Math.sin(time * 15) * 0.006 + Math.sin(time * 23) * 0.004) * ride;
-    const hipY = 0.87 - crouch * 0.3 - hard * 0.07 * ride + flat * 0.06 + jolt;
-    const hipZ = 0.13 + crouch * 0.16 - flat * 0.1;
+    const gap = time - this.last;
+    const fresh = gap < 0 || gap > 0.5;
+    const dt = fresh ? 0 : Math.min(gap, 0.05);
+    this.last = time;
+    const { seed, race, old, move } = this;
+    const flying = this.jet.visible;
+    const up = y > 0.02;
+
+    // Lo que acaba de pasar: despegar, aterrizar, caerse o cambiar de canto.
+    if (!fresh) {
+      if (up && !this.was.up) move.load.speed += 1.5;
+      if (!up && this.was.up && fallen === 0) {
+        const hit = clamp(-this.was.vy / 11, 0.25, 1);
+        move.load.speed -= 1.4 + hit * 4.4;
+        move.nod.speed += 1.5 + hit * 3;
+        this.brace = 0.25 + hit * 0.75;
+      }
+      if (fallen > 0 && this.was.fallen === 0) this.side = lean === 0 ? -this.side : -Math.sign(lean);
+      if (!up && fallen === 0 && Math.abs(lean) > 0.14 && Math.sign(lean) !== this.edge) {
+        this.edge = Math.sign(lean);
+        this.plant = 0;
+      }
+    }
+    this.was = { up, vy: up ? vy : 0, fallen };
+    this.plant += dt;
+    this.brace = Math.max(0, this.brace - dt * 2.2);
+    this.calm = Math.abs(lean) < 0.12 && !up && fallen === 0 ? this.calm + dt : 0;
+
+    // Una pirueta que toca suelo casi hecha se termina, no se corta.
+    if (trick > 0) this.stunt = { kind, t: trick };
+    else if (this.stunt.t > 0) this.stunt.t = this.stunt.t + dt * 4.5 >= 1 ? 0 : this.stunt.t + dt * 4.5;
+    const stunt = this.stunt.t;
+    const doing = (which: number) => stunt > 0 && this.stunt.kind === which;
+    const swell = pulse(stunt, 0.04, 0.45, 0.96);
+    const [flip, full, cork, hero] = [doing(0) ? swell : 0, doing(1) ? swell : 0, doing(2) ? swell : 0, doing(3) ? swell : 0];
+    const turn = stunt > 0 ? whirl(stunt) * Math.PI * 2 : 0;
+    // Los hombros empiezan la vuelta y tiran del resto.
+    const wind = full || cork || doing(1) || doing(2) ? pulse(stunt, 0.05, 0.24, 0.6) * 0.55 - pulse(stunt, 0, 0.07, 0.16) * 0.35 - pulse(stunt, 0.6, 0.84, 1) * 0.3 : 0;
+
+    // Aire: recoge las piernas arriba y las estira para buscar la nieve.
+    const air = move.air.to(up ? clamp(y / 0.7, 0.35, 1) : 0, dt);
+    const land = up && !flying && vy < 0 ? 1 - smooth((vy + Math.sqrt(vy * vy + 34 * y)) / 17 / 0.26) : 0;
+    const float = up && !flying ? clamp(1 - Math.abs(vy) / 7, 0, 1) * (1 - land) : 0;
+    const ride = clamp(1 - air, 0, 1);
+
+    // Giro: cantos, cadera, tronco y cabeza van cada uno a su ritmo.
+    const edge = move.edge.to(lean, dt);
+    const hips = move.hips.to(lean, dt);
+    const chest = move.chest.to(lean, dt);
+    const press = Math.min(1, Math.abs(hips));
+    // Entre giro y giro se estira y se aligera; dentro del arco se hunde.
+    const change = clamp(Math.abs(move.hips.speed) * 0.26 * (1 - press * 0.8), 0, 1) * ride;
+    // Cuanto más aguanta la curva, más se mete en ella y más se vuelve el pecho hacia el valle.
+    const deep = press * smooth(this.plant / 0.8) * ride;
+    // Ni en recto se queda quieto: reparte el peso, sube, baja y corrige.
+    const sway = waver(time * 0.75, seed + 70) * ride * (1 - press * 0.5);
+    const settle = waver(time * 0.55, seed + 71) * ride;
+
+    // La cabeza mira antes a donde va. Bajando recto, a veces mira atrás por si viene el alud.
+    const glance = this.calm > 1.1 && !idle ? pulse((time * 0.17 + seed * 0.37) % 1, 0, 0.055, 0.15) * (0.35 + chased * 0.65) : 0;
+    const back = move.glance.to(glance * (seed % 2 ? -1 : 1), dt);
+    const look = move.look.to(clamp(lean * 1.15 - hips * 0.55, -0.7, 0.7) + waver(time * 0.6, seed + 3) * 0.1 * ride, dt);
+
+    // Caída: se va de lado, resbala con los esquís cruzados, se empuja y se levanta.
+    const gone = fallen > 0 ? 1 - fallen : 1;
+    const drop = fallen > 0 && gone < 0.58 ? 1 : 0;
+    const down = move.down.to(drop, dt);
+    const across = move.across.to(fallen > 0 && gone < 0.74 ? 1 : 0, dt);
+    const flung = fallen > 0 ? pulse(gone, 0, 0.16, 0.6) : 0;
+    const push = fallen > 0 ? pulse(gone, 0.42, 0.66, 1) : 0;
+    const lying = clamp(down, 0, 1);
+
+    // Baches: cada pie va por su lado y las rodillas se lo tragan.
+    const rough = (0.4 + clamp(speed / 24, 0, 1) * 0.6) * ride * (1 - lying);
+    const bumps = both((k) => waver(travel * 0.42 + k * 0.18, seed + k) * 0.6 + waver(travel * 1.1, seed + 20 + k * 3) * 0.4);
+    const climb = dt > 0 ? clamp((slope - this.slope) / dt, -2, 2) : 0;
+    this.slope = slope;
+    const load = move.load.to((-climb * 0.09 + (bumps[0] + bumps[1]) * 0.03 * rough) * ride, dt);
+    const nod = move.nod.to(climb * 0.05 * ride, dt);
+
+    // Despacio y en recto, rema con los dos bastones para coger velocidad.
+    const rowing = move.row.to(!idle && speed < 12.6 && ride > 0.95 && fallen === 0 && Math.abs(lean) < 0.25 ? 1 : 0, dt);
+    this.stroke = rowing > 0.04 ? (this.stroke + dt * 1.25) % 1 : 0;
+    const reach = rowing * (1 - smooth(this.stroke / 0.52) + smooth((this.stroke - 0.56) / 0.44));
+    const shove = rowing * pulse(this.stroke, 0.04, 0.32, 0.72);
+
+    const low = clamp(tuck + (race ? 0.16 : 0) - old * 0.3, 0, 1);
+    const crouch = move.crouch.to(clamp((0.32 + low * 0.5 + deep * 0.26 - change * 0.62 + settle * 0.13) * (1 - air * 0.45) + float * 0.3 - land * 0.3 + (flip + full * 0.8) * 0.75 + cork * 0.35 - hero * 0.5 + shove * 0.22 + lying * 0.25 + push * 0.35, 0, 1.15), dt);
+    const hipY = clamp(0.885 - crouch * 0.31 - deep * 0.05 + hero * 0.06 + load + waver(time * 0.45, seed) * 0.006, 0.42, 0.955);
+    const hipZ = 0.12 + crouch * 0.17 - hero * 0.1 - load * 0.25;
+
+    this.spin.position.y = 0.95 + flip * 0.3 - lying * 0.6 + Math.max(0, down - 1) * 0.5;
+    this.spin.rotation.set(
+      (doing(0) ? turn : 0) - hero * 1.3 + (up && !flying ? clamp(vy * 0.018, -0.16, 0.14) : 0) * (stunt > 0 ? 0 : 1) - flung * 0.55 - (flying ? 0.42 + waver(time * 1.1, seed + 80) * 0.12 : 0) * air,
+      (doing(1) || doing(2) ? turn : 0) + this.side * across * 1.3,
+      cork * 1.05 + hero * waver(time * 3, seed) * 0.12 + (edge * (0.54 + deep * 0.12) + sway * 0.035) * ride * (1 - lying) + this.side * lying * 1.22 + waver(time * 1.7, seed + 5) * (flying ? 0.16 : 0.05) * air, 'YXZ');
+
     // Al girar, el pie de dentro se adelanta y se recoge; el de fuera empuja casi estirado.
-    const inner = (k: number) => Math.max(0, k * -lean);
-    const feet = both((k): Triple => [k * (0.125 + air * 0.03 + flat * 0.12), 0.05 + inner(k) * 0.17 * ride + air * 0.07 + jolt * 0.4, k * lean * 0.14 - air * 0.03]);
-    // Se abre en el aire y al caer; a mucha velocidad junta las manos delante de la cara.
-    const wide = clamp(air * 0.6 + (kind > 0 ? swell * 0.6 : 0) + fallen, 0, 1);
-    const egg = clamp(tuck * 1.5 - 0.6 - hard - wide, 0, 1);
-    const hands = both((k): Triple => [k * (0.27 + hard * 0.05 + wide * 0.26 - egg * 0.19) + lean * 0.03, hipY + 0.1 + crouch * 0.03 + egg * 0.13 + wide * 0.24 + flat * 0.4 + inner(-k) * 0.05 - inner(k) * 0.02, hipZ - 0.5 - crouch * 0.12 - egg * 0.06 + wide * 0.26 - flat * 0.4]);
-    const pitch = 0.46 + crouch * 0.62 - air * 0.16 - flat * 0.3;
-    const swing = both((k): Triple => [-0.72 - crouch * 0.42 - egg * 0.12 + wide * 0.25 + inner(k) * 0.5, 0, k * (0.1 + wide * 0.32 - egg * 0.06)]);
+    const inner = (k: number) => Math.max(0, k * -edge);
+    const kick = (k: number) => waver(time * 2.1, seed + 30 + k * 2);
+    const feet = both((k): Triple => move.feet[k < 0 ? 0 : 1].to([
+      k * (0.122 + change * 0.02 + air * 0.025 + hero * 0.13 + lying * 0.05) + flung * k * 0.08,
+      0.05 + inner(k) * 0.17 * ride + bumps[k < 0 ? 0 : 1] * 0.02 * rough + air * 0.05 + float * (0.14 + k * 0.012) + full * 0.12 + air * kick(k) * 0.03 + lying * (k === this.side ? 0 : 0.16) + flung * (0.1 + kick(k) * 0.16),
+      k * edge * 0.14 + k * sway * 0.045 - air * 0.03 + hero * (0.12 + k * 0.05) + air * kick(-k) * (flying ? 0.13 : 0.05) + (flying ? air * 0.12 : 0) + flung * k * 0.2 - shove * 0.03 + cork * k * 0.12], dt));
+    const soles = both((k): Triple => move.soles[k < 0 ? 0 : 1].to([
+      up && !flying ? clamp(vy * 0.045, -0.24, 0.26) * (1 - swell) * (1 - land * 0.6) + air * 0.05 + flip * 0.25 + kick(k) * 0.06 : flying ? 0.12 + kick(k) * 0.05 : bumps[k < 0 ? 0 : 1] * 0.022 * rough + flung * kick(k) * 0.5,
+      -k * (air * 0.04 + hero * 0.14 + rowing * 0.05) + kick(-k) * 0.05 * air + flung * kick(k + 4) * 0.45,
+      k * cork * 0.12 + kick(k) * 0.05 * air], dt));
+
+    // Se abre en el aire para no perder el equilibrio; a mucha velocidad junta las manos delante de la cara.
+    const wide = clamp(air * 0.45 + this.brace * 0.7 + land * 0.35 + cork * 0.6 + hero * 0.5 - full * 0.45, 0, 1.1);
+    const egg = clamp(low * 1.5 - 0.6 - press - wide - change - Math.abs(back) - rowing, 0, 1);
+    const hands = both((k): Triple => {
+      const i = k < 0 ? 0 : 1;
+      // El bastón de dentro se clava al empezar el giro.
+      const stab = k === -this.edge ? pulse(this.plant, 0, 0.13, 0.42) * ride * (1 - lying) * (race ? 0.4 : 1) : 0;
+      const wave = air * waver(time * 1.5, seed + 40 + k * 2);
+      const goal: Triple = [
+        k * (0.27 + press * 0.05 + wide * 0.26 - egg * 0.19 + change * 0.1) + hips * 0.05 + waver(time * 0.7, seed + 50 + k) * 0.014,
+        hipY + 0.1 + crouch * 0.03 + egg * 0.13 + wide * 0.24 + hero * 0.4 + inner(-k) * 0.07 - inner(k) * 0.03 + stab * 0.08 + wave * 0.12 + reach * 0.16 - shove * 0.24 + k * cork * 0.3 - flip * 0.12 + waver(time * 0.9, seed + 60 + k) * 0.012,
+        hipZ - 0.5 - crouch * 0.12 - egg * 0.06 + wide * 0.26 - hero * 0.45 - stab * 0.14 - reach * 0.08 + shove * 0.8 + wave * 0.1 + k * cork * 0.16 - inner(-k) * 0.05];
+      // En el 360, una mano agarra el esquí y la otra equilibra.
+      const grab = k === 1 ? full : 0;
+      const free = k === -1 ? full : 0;
+      const foot = feet[i];
+      const mix = (from: number, to: number, t: number) => from + (to - from) * t;
+      const arm: Triple = [mix(goal[0], foot[0] + 0.1, grab) - free * 0.22, mix(goal[1], foot[1] + 0.16, grab) + free * 0.3, mix(goal[2], foot[2] - 0.12, grab) + free * 0.22];
+      // En la caída un brazo busca la nieve y el otro sale volando; luego los dos empujan.
+      const under = k === this.side ? -1 : 1;
+      const spill: Triple = [k * (0.46 + flung * 0.1), hipY + 0.28 + under * 0.1 + flung * (0.2 + kick(k) * 0.25), hipZ - 0.28 - flung * 0.2 + kick(k + 8) * 0.14 * flung];
+      const shoveUp: Triple = [k * 0.34, hipY - 0.12, hipZ - 0.34];
+      const loose = Math.max(lying, flung);
+      return move.hands[i].to([0, 1, 2].map((j) => mix(mix(arm[j]!, spill[j]!, loose), shoveUp[j]!, push * 0.7)) as unknown as Triple, dt);
+    });
+    // Los bastones cuelgan: la punta llega siempre después que la mano.
+    const swing = both((k): Triple => {
+      const i = k < 0 ? 0 : 1;
+      const stab = k === -this.edge ? pulse(this.plant, 0, 0.12, 0.34) * ride * (1 - lying) * (race ? 0.35 : 1) : 0;
+      return move.poles[i].to([-0.72 - crouch * 0.42 - egg * 0.12 + wide * 0.25 + inner(k) * 0.3 + stab * 0.95 + reach * 0.75 - shove * 0.45 - hero * 0.3 - (k === 1 ? full * 0.5 : 0) + air * kick(k) * 0.2 + flung * kick(k + 6) * 0.9 + this.brace * 0.2, 0,
+        k * (0.1 + wide * 0.32 - egg * 0.06 + lying * 0.5) + (hips - chest) * 0.25 + flung * kick(k + 9) * 0.5], dt);
+    });
     this.poles.forEach((pole, i) => { pole.position.set(...hands[i]!); pole.rotation.set(...swing[i]!, 'YXZ'); });
     const grips = both((k): Triple => { const [x, , z] = swing[k < 0 ? 0 : 1]!; return [-Math.sin(z), Math.cos(z) * Math.cos(x), Math.cos(z) * Math.sin(x)]; });
-    // El tronco se queda más derecho que las piernas y mira a la bajada.
-    this.person.pose({ hip: [lean * -0.13 * ride, hipY, hipZ], lean: [pitch, lean * 0.34, -lean * 0.4 * ride], hands, feet, look: [crouch * 0.08 - air * 0.1, lean * 0.2], knees: 0.05 - lean * 0.02, elbows: 0.62 }, grips, 0.5 + tuck * 0.7 + Math.sin(time * 11) * 0.09 + air * 0.4);
+
+    const pitch = move.pitch.to(0.44 + crouch * 0.6 - old * 0.1 - change * 0.2 - air * 0.14 - hero * 0.3 + shove * 0.42 - reach * 0.12 + land * 0.1 - flung * 0.3 + push * 0.25, dt) + nod * 0.5;
+    const twist = move.twist.to(chest * (0.42 - deep * 0.7) + wind + back * 0.4 + waver(time * 0.8, seed + 12) * 0.03, dt);
+    this.person.pose({
+      hip: [hips * -0.14 * ride - sway * 0.035, hipY, hipZ],
+      lean: [pitch, twist, -chest * (0.34 + deep * 0.16) * ride - sway * 0.05 - this.side * lying * 0.45 + air * waver(time * 1.3, seed + 16) * 0.08 * (1 - swell)],
+      hands, feet, soles,
+      look: [crouch * 0.08 - air * 0.06 - land * 0.28 + nod * 0.6 + (doing(0) ? pulse(stunt, 0, 0.16, 0.4) * 0.5 : 0) + lying * 0.3 + waver(time * 0.5, seed + 18) * 0.04, look + back * 0.95 + (wind > 0 ? wind * 0.7 : 0)],
+      knees: both((k) => 0.05 + inner(k) * 0.16 - inner(-k) * 0.05 + this.brace * 0.1 + air * 0.06 + lying * 0.2),
+      elbows: both((k) => 0.62 + wide * 0.12 + k * waver(time * 0.6, seed + 24) * 0.06 + reach * 0.1 - shove * 0.4),
+    }, grips, move.hair.to(0.4 + low * 0.6 + waver(time * 2.3, seed + 26) * 0.14 + waver(time * 5.1, seed + 27) * 0.07 + (up ? clamp(-vy * 0.05, -0.25, 0.25) : 0), dt) - load * 1.2);
     this.skis.forEach((one, i) => {
-      const [x, y, z] = feet[i]!;
-      one.position.set(x, y - 0.05, z + 0.02);
-      one.rotation.set(air * 0.14 + grab * 0.2, (i ? -1 : 1) * (air * 0.05 + flat * 0.3), 0);
+      one.rotation.set(...soles[i]!);
+      one.position.set(0, -0.05, 0.02).applyEuler(one.rotation);
+      one.position.x += feet[i]![0];
+      one.position.y += feet[i]![1];
+      one.position.z += feet[i]![2];
     });
+    if (!fresh || this.settling) return;
+    // La primera vez, directamente en su sitio y sin vaivén.
+    this.settling = true;
+    for (let i = 1; i <= 50; i++) this.pose({ lean, tuck, slope, travel, speed: 16, idle, time: time - (50 - i) * 0.03 });
+    this.settling = false;
   }
 }
