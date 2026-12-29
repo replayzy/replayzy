@@ -12,7 +12,7 @@ export default defineGame({
   publishedAt: '2026-12-26',
   popularity: 95,
   accent: '#23478a',
-  world: { paper: '#f7efdf', ink: '#15315f', primary: '#1a4a9c', onPrimary: '#ffffff' },
+  world: { paper: '#161d2b', ink: '#ece6d6', primary: '#d3a545', onPrimary: '#161d2b' },
   flagship: true,
   status: 'published',
   fullscreen: true,

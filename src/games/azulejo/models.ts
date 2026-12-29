@@ -17,11 +17,11 @@ const LOOKS: readonly Look[] = [
   { exposure: 0.95, bloom: 0.08, threshold: 1.1, vignette: 0.42, grain: 0.035, contrast: 1.06, saturation: 0.9 },
 ];
 export const HOUSES = [
-  { name: 'La casa de los limones', wall: '#cfa45c', trim: '#3f5a4c' },
-  { name: 'La pastelería', wall: '#b98a7c', trim: '#5c3a30' },
-  { name: 'La escuela de fado', wall: '#93a294', trim: '#2e4438' },
+  { name: 'La casa de los limones', wall: '#c9b083', trim: '#3f5a4c' },
+  { name: 'La pastelería', wall: '#b89a8e', trim: '#5c3a30' },
+  { name: 'La escuela de fado', wall: '#98a499', trim: '#2e4438' },
   { name: 'La estación', wall: '#d2c8b4', trim: '#2f4a66' },
-  { name: 'El balcón de Amalia', wall: '#b0694a', trim: '#4a3226' },
+  { name: 'El balcón de Amalia', wall: '#ae7d66', trim: '#4a3226' },
   { name: 'El palacete', wall: '#8f9aa6', trim: '#3a3f4c' },
 ] as const;
 
@@ -31,36 +31,40 @@ const TAU = Math.PI * 2;
 /** Cal vieja: brochazos, humedad y desconchados que dejan ver el mortero. */
 const lime = () => {
   const made = surface('azulejo-cal', {
-    size: 1024, depth: 5,
+    size: 1024, depth: 3.2,
     height: (u, v) => {
       const chip = fbm(u * 5, v * 5, 5, { period: 5, z: 3 });
-      return (chip > 0.66 ? 0.25 : 0.6) + fbm(u * 60, v * 60, 3, { period: 60 }) * 0.16 + fbm(u * 9, v * 26, 3, { z: 5 }) * 0.06 * Math.min(1, Math.min(u, 1 - u, v, 1 - v) * 12);
+      return (chip > 0.7 ? 0.25 : 0.6) + fbm(u * 60, v * 60, 3, { period: 60 }) * 0.16 + fbm(u * 9, v * 26, 3, { z: 5 }) * 0.06 * Math.min(1, Math.min(u, 1 - u, v, 1 - v) * 12);
     },
     color: (u, v, h) => {
       const stain = 0.8 + fbm(u * 3, v * 3, 5, { period: 3, z: 9 }) * 0.36;
-      const c = h < 0.46 ? tone('#b3a48e') : tone('#ffffff');
+      const c = h < 0.46 ? tone('#d6cdc0') : tone('#ffffff');
       return [c[0] * stain, c[1] * stain, c[2] * stain];
     },
   });
   for (const map of [made.map, made.normalMap]) map?.repeat.set(1 / 13, 1 / 13);
   return made;
 };
+const edge = (u: number, v: number) => Math.min((u * 4) % 1, 1 - ((u * 4) % 1), (v * 4) % 1, 1 - ((v * 4) % 1));
 /** Mortero peinado con llana dentada; cada casilla mide uno. */
-const mortar = () => surface('azulejo-mortero', {
+const mortar = () => {
+  const made = surface('azulejo-mortero', {
   size: 1024, depth: 7,
   height: (u, v) => {
     const [x, y] = [(u * 4) % 1, (v * 4) % 1];
     const cell = Math.floor(u * 4) + Math.floor(v * 4);
     const comb = Math.abs(Math.sin(((cell % 2 ? x : y) + (noise(u * 8, v * 8, 1, 8) - 0.5) * 0.12) * Math.PI * 7));
-    const edge = Math.min(x, 1 - x, y, 1 - y);
-    return edge < 0.022 ? 0.1 : 0.35 + comb * 0.4 + fbm(u * 60, v * 60, 3, { period: 60 }) * 0.22;
+    return edge(u, v) < 0.022 ? 0.1 : 0.35 + comb * 0.4 + fbm(u * 60, v * 60, 3, { period: 60 }) * 0.22;
   },
   color: (u, v, h) => {
     const dirt = 0.86 + fbm(u * 6, v * 6, 4, { period: 6, z: 4 }) * 0.26;
     const c = blendTone(tone('#77706a'), tone('#c2b9ab'), clamp(h * 1.25, 0, 1));
-    return [c[0] * dirt, c[1] * dirt, c[2] * dirt];
+    return edge(u, v) < 0.03 ? [0.24, 0.22, 0.2] : [c[0] * dirt, c[1] * dirt, c[2] * dirt];
   },
 });
+  for (const map of [made.map, made.normalMap]) map?.repeat.set(0.25, 0.25);
+  return made;
+};
 const granite = () => surface('azulejo-granito', {
   size: 512, depth: 3, height: (u, v) => fbm(u * 40, v * 40, 3, { period: 40 }),
   color: (u, v) => {
@@ -197,15 +201,15 @@ const PATTERNS: readonly ((ctx: Pen, p: Palette) => void)[] = [
     disc(ctx, 0, 0, 8, main);
   },
 ];
-const frame = (ctx: Pen, main: string, light: string) => {
+const frame = (ctx: Pen, main: string) => {
   line(ctx, main, 5, (c) => c.rect(-90, -90, 180, 180));
-  line(ctx, light, 3, (c) => c.arc(0, 0, 79, 0, TAU));
-  quarters(ctx, () => { fill(ctx, main, (c) => { c.moveTo(86, 86); c.lineTo(86, 46); c.quadraticCurveTo(76, 76, 46, 86); }); });
+  quarters(ctx, () => { fill(ctx, main, (c) => { c.moveTo(86, 86); c.lineTo(86, 56); c.quadraticCurveTo(80, 80, 56, 86); }); });
+  ctx.scale(1.16, 1.16);
 };
 /** Figuras de encargo, a trazo, como las sueltas antiguas. */
 const FIGURES: Record<'sol' | 'pez' | 'gallo', (ctx: Pen, p: Palette) => void> = {
-  sol: (ctx, [base, main, light]) => {
-    frame(ctx, main, light);
+  sol: (ctx, [base, main]) => {
+    frame(ctx, main);
     for (let i = 0; i < 16; i++) {
       ctx.save();
       ctx.rotate((i * TAU) / 16);
@@ -218,7 +222,7 @@ const FIGURES: Record<'sol' | 'pez' | 'gallo', (ctx: Pen, p: Palette) => void> =
     line(ctx, main, 2.5, (c) => c.arc(0, 0, 12, 0, TAU));
   },
   pez: (ctx, [base, main, light]) => {
-    frame(ctx, main, light);
+    frame(ctx, main);
     fill(ctx, main, (c) => { c.moveTo(-64, 2); c.bezierCurveTo(-36, -44, 14, -40, 36, -6); c.lineTo(66, -32); c.quadraticCurveTo(54, 2, 66, 34); c.lineTo(36, 10); c.bezierCurveTo(12, 42, -38, 42, -64, 2); });
     fill(ctx, light, (c) => { c.moveTo(-30, -20); c.bezierCurveTo(-6, -30, 14, -22, 28, -2); c.bezierCurveTo(12, 24, -8, 28, -30, 22); c.quadraticCurveTo(-20, 0, -30, -20); });
     for (let i = 0; i < 4; i++) for (let k = -1; k <= 1; k++) line(ctx, main, 2.6, (c) => c.arc(-18 + i * 11, k * 11 + (i % 2) * 5, 7, -1.2, 1.2));
@@ -228,7 +232,7 @@ const FIGURES: Record<'sol' | 'pez' | 'gallo', (ctx: Pen, p: Palette) => void> =
     line(ctx, light, 3, (c) => { for (const x of [-46, -10, 26]) { c.moveTo(x, 56); c.quadraticCurveTo(x + 9, 48, x + 18, 56); } });
   },
   gallo: (ctx, [base, main, light]) => {
-    frame(ctx, main, light);
+    frame(ctx, main);
     for (let i = 0; i < 4; i++) line(ctx, i % 2 ? main : '#a8442f', 8, (c) => { c.moveTo(-12, 16); c.bezierCurveTo(-40 - i * 4, 14 - i * 6, -52 + i * 3, -18 - i * 11, -30 + i * 9, -34 - i * 7); });
     fill(ctx, main, (c) => { c.moveTo(-26, 12); c.bezierCurveTo(-6, 4, 4, -14, 8, -40); c.bezierCurveTo(14, -58, 36, -52, 36, -34); c.bezierCurveTo(48, -2, 40, 38, 6, 40); c.bezierCurveTo(-14, 42, -26, 30, -26, 12); });
     fill(ctx, light, (c) => { c.moveTo(-12, 14); c.quadraticCurveTo(10, 4, 24, 8); c.quadraticCurveTo(18, 30, -4, 30); c.quadraticCurveTo(-12, 26, -12, 14); });
@@ -288,7 +292,7 @@ export class Street extends StudioWorld {
     const tile = (material: MeshPhysicalMaterial, max: number) => new Prop(s, [
       { pieces: [slab(0.965, 0.965, 0.13, 0.012, { at: [0, 0, 0.015] })], material: biscuit },
       { pieces: [slab(0.968, 0.968, 0.09, 0.035, { at: [0, 0, 0.1] })], material: rim() },
-      { pieces: [face(0.915, 0.1465)], material, tint: true },
+      { pieces: [face(0.915, 0.153)], material, tint: true },
     ], max);
     this.tiles = [
       ...PATTERNS.map((draw, i) => tile(enamel(`${skin}-${i}`, palette[0], (ctx) => draw(ctx, palette)), 130)),

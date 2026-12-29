@@ -40,6 +40,7 @@ export class AzulejoScene extends BaseScene {
     this.world = new Street(api.skin);
     this.dust = new Dust(this.world.scene, 260, 0.6, 1.8);
     this.chips = new Dust(this.world.scene, 260, 16, 0.3);
+    if (show) this.dress();
   }
 
   private get wide() { return this.api.view.width > this.api.view.height; }
@@ -116,6 +117,15 @@ export class AzulejoScene extends BaseScene {
       this.grow[slot] = 0.6;
       this.api.play('hit', 1.5);
     }
+  }
+
+  /** La portada empieza con el paño a medio poner. */
+  private dress() {
+    for (let i = 0; i < 40; i++) {
+      this.wait = 0;
+      if (this.sim.grid.filter(Boolean).length < 34) this.autopilot(0);
+    }
+    this.sim.events.length = 0;
   }
 
   /** En la portada coloca sola, siempre donde más luce. */
@@ -253,7 +263,7 @@ export class AzulejoScene extends BaseScene {
       // Las piezas descansan sobre el tablón, apoyadas en la pared.
       this.piece(piece, spot.x, spot.y - (wide ? 1.42 : 1.57) + (piece.rows * s) / 2, 0.45, s * (room ? 1 : 0.86));
     });
-    TOOLS.forEach((tool, i) => {
+    if (!this.show) TOOLS.forEach((tool, i) => {
       const spot = this.tool(i);
       const live = sim.tools[tool] > 0;
       const call = (live && this.stuck > 0) || (tool === 'hammer' && this.armed) ? 1.04 + Math.sin(this.time * 8) * 0.03 : 1;
@@ -295,7 +305,7 @@ export class AzulejoScene extends BaseScene {
     const [jx, jy] = [jolt.x * 0.009, jolt.y * 0.009];
     world.light(0, 0, 0);
     if (this.show) {
-      if (this.wide) world.aim(view, 34, [-8.6, -3.2, 12.5], [-2.7, 0.4, 0]);
+      if (this.wide) world.aim(view, 34, [-9.4, -4.4, 13.5], [-2.6, 0.1, 0]);
       else world.aim(view, 34, [-6, -4, 21], [0.4, 0.2, 0]);
       return;
     }
