@@ -158,7 +158,8 @@ export interface CanvasGameConfig {
   font?: string;
   /** Gesto que se enseña con un dibujo al empezar la primera partida. */
   gesture?: Gesture;
-  music?: Tune;
+  /** Melodía escrita como texto, o una función que arranca un sonido propio y devuelve cómo pararlo. */
+  music?: Tune | (() => () => void);
   /** Timbre de los efectos: así no suenan igual dos juegos. */
   voice?: Voice;
   /** `false` en juegos sin prisa, donde el modo tranquilo no aporta nada. */

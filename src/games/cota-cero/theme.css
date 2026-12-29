@@ -1,0 +1,17 @@
+/* Marcas pintadas con plantilla sobre chapa gris, y ámbar de instrumento. */
+@import '@fontsource/saira-stencil-one/latin-400.css';
+@import '@fontsource/barlow-condensed/latin-500.css';
+@import '@fontsource/barlow-condensed/latin-600.css';
+@import '@fontsource/barlow-condensed/latin-700.css';
+
+:is(.stage, .game-page)[data-game='cota-cero'] {
+  --kit-display: 'Saira Stencil One', sans-serif;
+  --kit-text: 'Barlow Condensed', sans-serif;
+  --kit-panel: #12181d;
+  --kit-line: #f4f1e8;
+  --kit-hot: #f2a33a;
+  --kit-on-hot: #12181d;
+
+  & .kit-title { font-weight: 400; letter-spacing: .01em; }
+  & .kit-tip { inset: 40% 0 auto; }
+}

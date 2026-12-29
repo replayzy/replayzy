@@ -207,6 +207,9 @@ services:
       - type: rewrite
         source: /categories/accion
         destination: /categories/accion/index.html
+      - type: rewrite
+        source: /games/cota-cero
+        destination: /games/cota-cero/index.html
       # Siempre las últimas. Cualquier otra dirección la resuelve React Router.
       # Render conserva las reglas que se borran de aquí: para anular una, cambia su destino.
       # Versión en español: en esta copia la pinta el navegador.
