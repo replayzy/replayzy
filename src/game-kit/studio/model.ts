@@ -105,16 +105,23 @@ export class Prop {
 
 /** Para cajas de lado 1 que `put` estira: la textura se mide después de estirar y no se deforma. */
 export function fitted<T extends MeshStandardMaterial>(material: T, density = 1): T {
-  const maps = ['MAP', 'NORMALMAP', 'ROUGHNESSMAP'].map((name, i) => `#ifdef USE_${name}\n${['vMapUv', 'vNormalMapUv', 'vRoughnessMapUv'][i]} = boxUv;\n#endif`).join('\n');
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
       #ifdef USE_INSTANCING
       vec3 boxAt = position * vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)) * ${density.toFixed(3)};
       vec3 boxWay = abs(normal);
       vec2 boxUv = boxWay.y > .5 ? boxAt.xz : boxWay.x > .5 ? boxAt.zy : boxAt.xy;
-      ${maps}
+      #ifdef USE_MAP
+      vMapUv = boxUv;
+      #endif
+      #ifdef USE_NORMALMAP
+      vNormalMapUv = boxUv;
+      #endif
+      #ifdef USE_ROUGHNESSMAP
+      vRoughnessMapUv = boxUv;
+      #endif
       #endif`);
   };
-  material.customProgramCacheKey = () => `medida ${density}`;
+  material.customProgramCacheKey = () => `medida--${density}`;
   return material;
 }
