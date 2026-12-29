@@ -6,6 +6,8 @@ const LAMPS = 8;
 /** Niebla con volumen: densidad, altura a la que se disipa y luces que la atraviesan. */
 export class Haze {
   density = 0.02;
+  /** Metros delante de la cámara donde no hay niebla: junta las muestras donde importa. */
+  start = 0;
   /** Metros que tarda en aclararse hacia arriba. */
   height = 5;
   readonly color = new Color('#8899aa');
@@ -48,10 +50,10 @@ export class HazePass extends Pass {
     depthTest: false, depthWrite: false, defines: { LAMPS },
     uniforms: {
       depth: { value: null as DepthTexture | null }, back: { value: new Matrix4() }, eye: { value: new Vector3() }, color: { value: new Color() }, sun: { value: new Color() }, toSun: { value: new Vector3() }, drift: { value: new Vector3() },
-      density: { value: 0 }, height: { value: 1 }, level: { value: 0 }, seed: { value: 0 }, count: { value: 0 }, spots: { value: [] as Vector4[] }, ways: { value: [] as Vector4[] }, tints: { value: [] as Color[] },
+      density: { value: 0 }, start: { value: 0 }, height: { value: 1 }, level: { value: 0 }, seed: { value: 0 }, count: { value: 0 }, spots: { value: [] as Vector4[] }, ways: { value: [] as Vector4[] }, tints: { value: [] as Color[] },
     },
     vertexShader: COVER,
-    fragmentShader: `uniform sampler2D depth; uniform mat4 back; uniform vec3 eye, color, sun, toSun, drift; uniform float density, height, level, seed; uniform int count; uniform vec4 spots[LAMPS], ways[LAMPS]; uniform vec3 tints[LAMPS]; varying vec2 at;
+    fragmentShader: `uniform sampler2D depth; uniform mat4 back; uniform vec3 eye, color, sun, toSun, drift; uniform float density, start, height, level, seed; uniform int count; uniform vec4 spots[LAMPS], ways[LAMPS]; uniform vec3 tints[LAMPS]; varying vec2 at;
       float hash(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
       float soft(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
         return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
@@ -62,9 +64,9 @@ export class HazePass extends Pass {
         float jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy + seed * 5.588, vec2(.06711056, .00583715))));
         float mu = dot(ray, toSun);
         float phase = .09 + .5 * pow(max(mu, 0.), 6.) + 1.6 * pow(max(mu, 0.), 48.);
-        vec3 light = vec3(0.); float clear = 1., last = 0.;
+        vec3 light = vec3(0.); float clear = 1., last = min(start, far);
         for (int i = 0; i < STEPS; i++) {
-          float t = (float(i) + jitter) / float(STEPS); t = far * t * t;
+          float t = (float(i) + jitter) / float(STEPS); t = min(start, far) + max(far - start, 0.) * t * t;
           float span = max(t - last, .001); last = t;
           vec3 p = eye + ray * t;
           vec3 q = (p + drift) * vec3(.075, .2, .075);
@@ -106,7 +108,7 @@ export class HazePass extends Pass {
     uniforms.depth!.value = read.depthTexture;
     (uniforms.back!.value as Matrix4).copy(camera.matrixWorld).multiply(camera.projectionMatrixInverse);
     (uniforms.eye!.value as Vector3).copy(camera.position);
-    for (const key of ['color', 'sun', 'toSun', 'drift', 'density', 'height', 'level', 'count', 'spots', 'ways', 'tints'] as const) uniforms[key]!.value = haze[key];
+    for (const key of ['color', 'sun', 'toSun', 'drift', 'density', 'start', 'height', 'level', 'count', 'spots', 'ways', 'tints'] as const) uniforms[key]!.value = haze[key];
     uniforms.seed!.value = Math.floor(performance.now() / 16) % 64;
     quad.material = march;
     renderer.setRenderTarget(this.air);

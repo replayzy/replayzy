@@ -1,16 +1,12 @@
-/* Plano de copia azul: cotas, plantilla y línea blanca. */
-@import '@fontsource/saira-stencil-one/latin-400.css';
+/* Taller de fontanería: chapa oscura, letra de plano y cobre. */
+@import '@fontsource/barlow-condensed/latin-500.css';
+@import '@fontsource/barlow-condensed/latin-600.css';
 
 :is(.stage, .game-page)[data-game='gotera'] {
-  --kit-display: 'Saira Stencil One', serif;
-  --kit-panel: #163f7d;
-  --kit-line: #e8f1ff;
-  --kit-hud: #163f7d;
-  --kit-hot: #ffd84a;
-  --kit-on-hot: #16305c;
-  --kit-radius: 0px;
-
-  & .kit-play { border-style: double; border-width: 7px; text-transform: uppercase; letter-spacing: .08em; }
-  & .kit-panel { outline: 1.5px dashed #e8f1ff; outline-offset: -14px; background-image: linear-gradient(#e8f1ff14 1px, transparent 1px), linear-gradient(90deg, #e8f1ff14 1px, transparent 1px); background-size: 20px 20px; }
-  & .kit-round { border-radius: 50%; }
+  --kit-display: 'Barlow Condensed', sans-serif;
+  --kit-text: 'Barlow Condensed', sans-serif;
+  --kit-panel: #12191c;
+  --kit-line: #e4ecee;
+  --kit-hot: #d08c60;
+  --kit-on-hot: #12191c;
 }

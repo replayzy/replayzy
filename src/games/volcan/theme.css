@@ -1,16 +1,12 @@
-/* Bar tiki: bambú, carta de cócteles y lava. */
-@import '@fontsource/fontdiner-swanky/latin-400.css';
+/* Mesa de pinball: madera oscura, serigrafía y bombillas. */
+@import '@fontsource/barlow-condensed/latin-500.css';
+@import '@fontsource/barlow-condensed/latin-600.css';
 
 :is(.stage, .game-page)[data-game='volcan'] {
-  --kit-display: 'Fontdiner Swanky', serif;
-  --kit-panel: #7a2f4a;
-  --kit-line: #c98a3e;
-  --kit-hud: #2a1410e6;
-  --kit-hot: #ffc145;
-  --kit-on-hot: #2a1410;
-  --kit-radius: 12px;
-
-  & .kit-play { border-radius: 16px 60px 16px 60px; border: 5px solid #2a1410; box-shadow: 0 0 0 5px #ffc145, 0 0 0 10px #2a1410; font-size: 1.9rem; }
-  & .kit-panel { border: 14px solid #c98a3e; border-radius: 26px; outline: 4px solid #2a1410; box-shadow: inset 0 0 0 4px #2a1410; }
-  & .kit-title { font-size: 1.9rem; color: #ffc145; }
+  --kit-display: 'Barlow Condensed', sans-serif;
+  --kit-text: 'Barlow Condensed', sans-serif;
+  --kit-panel: #14100f;
+  --kit-line: #e4ecee;
+  --kit-hot: #e08444;
+  --kit-on-hot: #14100f;
 }

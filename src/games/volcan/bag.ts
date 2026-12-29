@@ -1,21 +1,21 @@
 import type { BagConfig } from '@/game-kit';
 
 export const BAG: BagConfig = {
-  title: 'El chiringuito',
-  coin: { name: 'conchas', color: '#ffb3a0' },
+  title: 'La vitrina',
+  coin: { name: 'conchas', color: '#f0d4c0' },
   skinNoun: 'Bolas',
   skins: [
-    { id: 'acero', name: 'Acero', hint: 'La de toda la vida', price: 0, colors: ['#e9eef0', '#8fa3ad'] },
-    { id: 'coco', name: 'Coco', hint: 'Recién caído', price: 120, colors: ['#7a4a2a', '#fdeccb'] },
-    { id: 'playa', name: 'Balón de playa', hint: 'Bien hinchado', price: 260, colors: ['#ff5a5a', '#ffffff'] },
-    { id: 'pina', name: 'Piña', hint: 'Pincha un poco', price: 450, colors: ['#ffc145', '#3f9c4a'] },
-    { id: 'pez', name: 'Pez globo', hint: 'No le gusta el volcán', price: 750, colors: ['#ffd36e', '#2f9fd8'] },
-    { id: 'lava', name: 'Bola de lava', hint: 'Está en casa', price: 1100, colors: ['#ff5a2a', '#2a1410'] },
-    { id: 'perla', name: 'Perla negra', hint: 'La buscan tres piratas', price: 1700, colors: ['#3a3f6a', '#b9a8ff'] },
-    { id: 'tiki', name: 'Cabeza tiki', hint: 'Lo ve todo dar vueltas', price: 2600, colors: ['#2fae8c', '#ffc145'] },
+    { id: 'acero', name: 'Acero', hint: 'La de toda la vida', price: 0, colors: ['#dce0e4', '#7c848c'] },
+    { id: 'coco', name: 'Nogal', hint: 'Torneada y barnizada', price: 120, colors: ['#7c4c28', '#38200f'] },
+    { id: 'playa', name: 'Billar', hint: 'Se escapó de la mesa de al lado', price: 260, colors: ['#a82420', '#ece4d0'] },
+    { id: 'pina', name: 'Latón', hint: 'Pesa lo suyo', price: 450, colors: ['#d8a848', '#8c6420'] },
+    { id: 'pez', name: 'Vidrio soplado', hint: 'Azul por dentro', price: 750, colors: ['#0c3c6c', '#a8dce8'] },
+    { id: 'lava', name: 'Basalto', hint: 'Aún está caliente', price: 1100, colors: ['#e06020', '#181414'] },
+    { id: 'perla', name: 'Perla negra', hint: 'La buscan tres piratas', price: 1700, colors: ['#1c2028', '#80a0b0'] },
+    { id: 'tiki', name: 'Jade tallado', hint: 'Grabada a mano', price: 2600, colors: ['#1c6048', '#78b08c'] },
   ],
   upgrades: [
-    { id: 'save', name: 'Barca de rescate', hint: 'La bola vuelve durante más tiempo', prices: [100, 220, 420, 750, 1200] },
+    { id: 'save', name: 'Bola a salvo', hint: 'La bola vuelve durante más tiempo', prices: [100, 220, 420, 750, 1200] },
     { id: 'torch', name: 'Mecha seca', hint: 'Empiezas con antorchas encendidas', prices: [250, 700] },
     { id: 'lava', name: 'Lava viva', hint: 'La erupción dura más', prices: [120, 260, 500, 850, 1400] },
     { id: 'ball', name: 'Bola de repuesto', hint: 'Una bola más por partida', prices: [900] },

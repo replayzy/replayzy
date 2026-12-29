@@ -1,13 +1,14 @@
 import { createCanvasGame } from '@/game-kit';
-import { createStage } from '@/game-kit/three';
+import { createStudioStage } from '@/game-kit/studio';
 import { BAG } from './bag';
 import { HondoScene } from './scene';
 import './theme.css';
 
 export default createCanvasGame({
   view: { landscape: { width: 920, height: 600 }, portrait: { width: 470, height: 740 } },
-  background: '#031a2b',
-  font: '\'Baumans\'',
+  background: '#08171c',
+  look: 'studio',
+  font: "'Barlow Condensed'",
   gesture: 'tap',
   voice: { wave: 'sine', pitch: 0.7 },
   music: {
@@ -18,7 +19,7 @@ export default createCanvasGame({
   },
   keys: { Space: 'up', ArrowUp: 'up', KeyW: 'up', Enter: 'up' },
   bag: BAG,
-  stage: createStage,
+  stage: createStudioStage,
   showcase: (api) => new HondoScene(api, true),
   create: (api) => new HondoScene(api),
 });

@@ -4,15 +4,15 @@ export default defineGame({
   id: 'volcan',
   slug: 'volcan',
   title: 'Volcán',
-  tagline: 'Pinball tropical con la mecha corta.',
+  tagline: 'Un pinball de los de antes, con un volcán dentro.',
   description:
-    'Pinball en 3D sobre una isla tiki. Golpea las máscaras, tumba los tótems, enciende las tres antorchas y cuela la bola en el cráter: el volcán entra en erupción, suelta más bolas y todo vale el doble. Ocho bolas por conseguir.',
+    'Una mesa de pinball de los setenta en 3D, con su madera, sus gomas y sus luces. Golpea las máscaras, tumba los tótems, enciende las tres antorchas y cuela la bola en el cráter: el volcán entra en erupción, suelta más bolas y todo vale el doble. Ocho bolas por conseguir.',
   category: 'fisica',
   tags: ['pinball', 'tiki', 'puntuación', '3d', 'multibola'],
   publishedAt: '2026-12-26',
   popularity: 94,
-  accent: '#ff5a2a',
-  world: { paper: '#0b5f5b', ink: '#fdeccb', primary: '#ff5a2a', onPrimary: '#2a1410' },
+  accent: '#c8542c',
+  world: { paper: '#14100f', ink: '#f0e8dc', primary: '#e08444', onPrimary: '#14100f' },
   flagship: true,
   status: 'published',
   fullscreen: true,
@@ -20,7 +20,7 @@ export default defineGame({
   howToPlay: [
     'Toca a cada lado para mover su pala.',
     'Enciende las tres antorchas.',
-    'Mete la bola en el cráter: ¡multibola!',
+    'Mete la bola en el cráter para la multibola.',
     'Tumba los cuatro tótems para multiplicar.',
   ],
   controls: {

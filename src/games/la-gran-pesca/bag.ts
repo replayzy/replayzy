@@ -2,17 +2,17 @@ import type { BagConfig } from '@/game-kit';
 
 export const BAG: BagConfig = {
   title: 'La lonja',
-  coin: { name: 'conchas', color: '#ffb8a0' },
+  coin: { name: 'conchas', color: '#d8b48c' },
   skinNoun: 'Pescadores',
   skins: [
-    { id: 'abuelo', name: 'Abuelo Lobo', hint: 'Ha visto cosas ahí abajo', price: 0, colors: ['#ffc21f', '#ffffff'] },
-    { id: 'gato', name: 'Gata Anchoa', hint: 'Se come la mitad del botín', price: 120, colors: ['#ff9a4a', '#ffffff'] },
-    { id: 'pirata', name: 'Pata de Palo', hint: 'Busca otro tipo de pesca', price: 280, colors: ['#2a2f45', '#e8392f'] },
-    { id: 'oso', name: 'Salmonete', hint: 'Un oso con caña', price: 480, colors: ['#8a5a38', '#ffd9a8'] },
-    { id: 'pinguino', name: 'Capitán Frac', hint: 'Siempre elegante', price: 800, colors: ['#1f2738', '#ffffff'] },
-    { id: 'pulpo', name: 'Doña Tentáculo', hint: 'Ocho cañas a la vez, si quisiera', price: 1200, colors: ['#c04a9a', '#ffc0e0'] },
-    { id: 'robot', name: 'Carrete 3000', hint: 'No se cansa de esperar', price: 1800, colors: ['#8a98a8', '#4affc8'] },
-    { id: 'rey', name: 'Rey del Mar', hint: 'Pesca en sus propios dominios', price: 2800, colors: ['#2fb8a0', '#ffd23f'] },
+    { id: 'abuelo', name: 'Patrón Anselmo', hint: 'Ha visto cosas ahí abajo', price: 0, colors: ['#c89428', '#24384c'] },
+    { id: 'gato', name: 'Nerea', hint: 'Conoce cada caladero de la costa', price: 120, colors: ['#c45c28', '#e0dccc'] },
+    { id: 'pirata', name: 'Contramaestre', hint: 'Busca otro tipo de pesca', price: 280, colors: ['#20303c', '#7c2c24'] },
+    { id: 'oso', name: 'Tomás, de la ría', hint: 'Vino del monte y se quedó en el mar', price: 480, colors: ['#7c2c28', '#3c4430'] },
+    { id: 'pinguino', name: 'Capitana Vidal', hint: 'Siempre impecable', price: 800, colors: ['#1c2838', '#e4e0d4'] },
+    { id: 'pulpo', name: 'Marisquera', hint: 'Ocho cañas a la vez, si quisiera', price: 1200, colors: ['#5c3040', '#8c7c54'] },
+    { id: 'robot', name: 'Turno de noche', hint: 'No se cansa de esperar', price: 1800, colors: ['#4c5458', '#d8dc7c'] },
+    { id: 'rey', name: 'Veterano del Gran Sol', hint: 'Cuarenta campañas a la espalda', price: 2800, colors: ['#2c4c40', '#c0a45c'] },
   ],
   upgrades: [
     { id: 'basket', name: 'Cesta', hint: 'Caben más peces por lance', prices: [80, 160, 300, 520, 850, 1300] },

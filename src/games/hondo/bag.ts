@@ -2,17 +2,17 @@ import type { BagConfig } from '@/game-kit';
 
 export const BAG: BagConfig = {
   title: 'El dique',
-  coin: { name: 'perlas', color: '#fff0f8' },
+  coin: { name: 'perlas', color: '#ece4dc' },
   skinNoun: 'Submarinos',
   skins: [
-    { id: 'limon', name: 'Limón', hint: 'Amarillo, como mandan los clásicos', price: 0, colors: ['#ffc928', '#ff7a4a'] },
-    { id: 'pezglobo', name: 'Pez globo', hint: 'Se hincha si le aprietas', price: 120, colors: ['#ff9a4a', '#fff0c8'] },
-    { id: 'tiburon', name: 'Aleta', hint: 'Sonríe mucho para ser un tiburón', price: 280, colors: ['#6f8fb8', '#ffffff'] },
-    { id: 'tortuga', name: 'Doña Calma', hint: 'Llega tarde, pero llega', price: 480, colors: ['#4fb86a', '#a8733a'] },
-    { id: 'medusa', name: 'Farolillo', hint: 'Da luz y algún calambre', price: 800, colors: ['#ff7ad0', '#a8f0ff'] },
-    { id: 'robot', name: 'Tuercas', hint: 'Resistente al agua, casi seguro', price: 1200, colors: ['#8a98a8', '#4affc8'] },
-    { id: 'narval', name: 'Narval', hint: 'El unicornio que sabe nadar', price: 1800, colors: ['#8fd0f0', '#fff3c8'] },
-    { id: 'dorado', name: 'Nemo de Oro', hint: 'Pesa muchísimo, no preguntes', price: 2800, colors: ['#ffd23f', '#a86a1f'] },
+    { id: 'limon', name: 'Explorador', hint: 'Amarillo, como mandan los clásicos', price: 0, colors: ['#d8a020', '#8c9498'] },
+    { id: 'pezglobo', name: 'Esfera', hint: 'Se ve todo, hasta lo que no quieres', price: 120, colors: ['#c85424', '#a8ccd4'] },
+    { id: 'tiburon', name: 'Aleta', hint: 'Casco fino y alas: vuela bajo el agua', price: 280, colors: ['#4c5c68', '#b0502c'] },
+    { id: 'tortuga', name: 'Remolcador', hint: 'Llega tarde, pero llega', price: 480, colors: ['#34543c', '#8c6c34'] },
+    { id: 'medusa', name: 'Farero', hint: 'Seis focos para lo más oscuro', price: 800, colors: ['#1f4c54', '#dcdcd4'] },
+    { id: 'robot', name: 'Robot de trabajo', hint: 'Resistente al agua, casi seguro', price: 1200, colors: ['#d09424', '#3c4448'] },
+    { id: 'narval', name: 'Narval', hint: 'Con sonda polar en la proa', price: 1800, colors: ['#d8dcd8', '#1c3c5c'] },
+    { id: 'dorado', name: 'Latón', hint: 'Remachado a mano, como hace siglo y medio', price: 2800, colors: ['#a87c3c', '#c89c54'] },
   ],
   upgrades: [
     { id: 'tank', name: 'Bombona grande', hint: 'El aire dura más', prices: [120, 260, 500, 850, 1300] },
