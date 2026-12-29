@@ -12,6 +12,8 @@ export interface Outfit {
   head?: 'helmet' | 'beanie' | 'cap' | 'hair'; headColor?: string;
   goggles?: string;
   bulk?: number;
+  /** Color de los ribetes si lleva chaqueta, y de la mochila. */
+  coat?: string; pack?: string;
 }
 export interface Stance {
   hip: readonly [number, number, number];
@@ -26,7 +28,7 @@ export interface Stance {
 const UP = new Vector3(0, 1, 0);
 const [A, B, C, D, E] = Array.from({ length: 5 }, () => new Vector3()) as [Vector3, Vector3, Vector3, Vector3, Vector3];
 const TURN = new Quaternion();
-const cloth = () => surface('tela', { size: 256, depth: 3, height: (u, v) => fbm(u * 5, v * 5, 4, { period: 5 }) * 0.8 + noise(u * 90, v * 90, 2, 90) * 0.2 });
+const cloth = () => surface('tela', { size: 256, depth: 3, height: (u, v) => (1 - Math.abs(fbm(u * 4, v * 4, 4, { period: 4 }) - 0.5) * 2.6) * 0.85 + noise(u * 90, v * 90, 2, 90) * 0.15 });
 
 /** Tramo de brazo o pierna de largo 1, que se estira entre dos articulaciones. */
 const limb = (r0: number, r1: number, color: string): Piece => turned([[0, -0.1], [r0 * 0.75, -0.08], [r0, 0.04], [(r0 + r1) * 0.52, 0.5], [r1, 0.96], [r1 * 0.75, 1.06], [0, 1.09]], { color }, 16);
@@ -38,7 +40,7 @@ export class Figure {
   readonly head = new Group();
   private readonly arms;
   private readonly legs;
-  constructor({ skin = '#c08a68', hair = '#2c2018', top, trousers, boots = '#1c1e20', gloves = '#24282a', vest, head = 'hair', headColor = '#c8ccd0', goggles, bulk = 1 }: Outfit) {
+  constructor({ skin = '#c08a68', hair = '#2c2018', top, trousers, boots = '#1c1e20', gloves = '#24282a', vest, head = 'hair', headColor = '#c8ccd0', goggles, bulk = 1, coat, pack }: Outfit) {
     const weave = cloth();
     const soft = new MeshStandardMaterial({ normalMap: weave.normalMap, roughness: 0.88, vertexColors: true });
     const shine = new MeshPhysicalMaterial({ roughness: 0.28, clearcoat: 0.8, clearcoatRoughness: 0.2, vertexColors: true });
@@ -48,6 +50,16 @@ export class Figure {
       turned([[0, -0.1], [0.12 * b, -0.09], [0.165 * b, 0], [0.155 * b, 0.12], [0.165 * b, 0.26], [0.195 * b, 0.4], [0.175 * b, 0.47], [0.09, 0.525], [0.055, 0.56]], { scale: [1, 1, 0.68], color: top }, 24),
       orb(0.15 * b, { at: [0, -0.01, 0.015], scale: [1.08, 0.8, 0.86], color: trousers }), ...[-1, 1].map((k) => orb(0.083 * b, { at: [k * 0.185 * b, 0.41, 0], color: top })),
       rod(0.05, 0.056, 0.12, { at: [0, 0.57, 0], color: skin }, 14),
+    ], soft);
+    const thick = coat ? 1.2 : 1;
+    if (coat) add(this.torso, [
+      turned([[0.17 * b, -0.14], [0.2 * b, -0.13], [0.196 * b, 0], [0.183 * b, 0.1], [0.192 * b, 0.24], [0.206 * b, 0.36], [0.184 * b, 0.455], [0.1, 0.52], [0.082, 0.6], [0.07, 0.605]], { scale: [1, 1, 0.76], color: top }, 28),
+      turned([[0.203 * b, -0.142], [0.205 * b, -0.12], [0.2 * b, -0.1]], { scale: [1, 1, 0.76], color: coat }, 28), turned([[0.209 * b, 0.33], [0.2 * b, 0.41]], { scale: [1.005, 1, 0.77], color: coat }, 28), turned([[0.086, 0.565], [0.087, 0.607], [0.07, 0.612]], { scale: [1, 1, 0.77], color: coat }, 24),
+      slab(0.014, 0.6, 0.012, 0.004, { at: [0, 0.18, -0.151 * b], color: '#1c1e20' }), ...[-1, 1].map((k) => slab(0.09, 0.012, 0.012, 0.004, { at: [k * 0.1, 0.03, -0.136 * b], turn: [0, -k * 0.4, k * 0.5], color: '#1c1e20' })),
+    ], soft);
+    if (pack) add(this.torso, [
+      slab(0.27, 0.4, 0.15, 0.055, { at: [0, 0.24, 0.2 * b], color: pack }), slab(0.2, 0.17, 0.06, 0.028, { at: [0, 0.14, 0.285 * b], color: pack }), slab(0.24, 0.05, 0.16, 0.022, { at: [0, 0.435, 0.2 * b], color: '#1c1e20' }),
+      ...[0.13, 0.33].map((y) => slab(0.278, 0.018, 0.155, 0.006, { at: [0, y, 0.202 * b], color: '#1c1e20' })), ...[-1, 1].map((k) => slab(0.045, 0.36, 0.33, 0.016, { at: [k * 0.115, 0.28, 0], color: '#1c1e20' })),
     ], soft);
     if (vest) add(this.torso, [
       turned([[0.17 * b, 0.05], [0.2 * b, 0.07], [0.205 * b, 0.2], [0.215 * b, 0.38], [0.17 * b, 0.47], [0.1, 0.5]], { scale: [0.98, 1, 0.84], color: vest }, 24),
@@ -67,8 +79,8 @@ export class Figure {
     if (goggles) gloss.push(slab(0.158, 0.062, 0.05, 0.022, { at: [0, 0.014, -0.082], color: goggles }), slab(0.205, 0.024, 0.2, 0.01, { at: [0, 0.014, 0.012], color: '#1c1e20' }));
     if (gloss.length) add(this.head, gloss, shine);
     this.torso.add(this.head);
-    this.arms = [-1, 1].map(() => ({ upper: add(this.group, [limb(0.062 * b, 0.05 * b, top)], soft), fore: add(this.group, [limb(0.05 * b, 0.038 * b, top)], soft), hand: add(this.group, [orb(0.05, { scale: [0.85, 1.1, 0.95], color: gloves })], soft) }));
-    this.legs = [-1, 1].map(() => ({ upper: add(this.group, [limb(0.092 * b, 0.068 * b, trousers)], soft), fore: add(this.group, [limb(0.07 * b, 0.052 * b, trousers)], soft), hand: add(this.group, [slab(0.1, 0.11, 0.27, 0.04, { at: [0, 0.02, -0.055], color: boots }), rod(0.06, 0.066, 0.18, { at: [0, 0.11, 0.02], color: boots }, 16)], soft) }));
+    this.arms = [-1, 1].map(() => ({ upper: add(this.group, [limb(0.062 * b * thick, 0.05 * b * thick, top)], soft), fore: add(this.group, [limb(0.05 * b * thick, 0.038 * b * thick, top)], soft), hand: add(this.group, [orb(0.05 * thick, { scale: [0.85, 1.1, 0.95], color: gloves }), ...(coat ? [rod(0.05, 0.056, 0.05, { at: [0, 0.045, 0.02], color: gloves }, 14)] : [])], soft) }));
+    this.legs = [-1, 1].map(() => ({ upper: add(this.group, [limb(0.092 * b * (coat ? 1.1 : 1), 0.068 * b * thick, trousers)], soft), fore: add(this.group, [limb(0.07 * b * thick, 0.06 * b * thick, trousers)], soft), hand: add(this.group, [slab(0.1, 0.11, 0.27, 0.04, { at: [0, 0.02, -0.055], color: boots }), rod(0.06, 0.066, 0.18, { at: [0, 0.11, 0.02], color: boots }, 16)], soft) }));
     this.group.add(this.torso);
   }
 

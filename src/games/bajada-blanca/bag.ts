@@ -2,17 +2,17 @@ import type { BagConfig } from '@/game-kit';
 
 export const BAG: BagConfig = {
   title: 'El refugio',
-  coin: { name: 'copos', color: '#8fdcff' },
+  coin: { name: 'copos', color: '#a8d0e0' },
   skinNoun: 'Esquiadores',
   skins: [
-    { id: 'clasico', name: 'Lola', hint: 'Gorro rojo, cero miedo', price: 0, colors: ['#f3b63a', '#d5372c'] },
-    { id: 'pinguino', name: 'Pingu', hint: 'Baja de tripa si le dejan', price: 150, colors: ['#22262f', '#ff9a1f'] },
-    { id: 'yeti', name: 'Yeti', hint: 'Es de aquí de toda la vida', price: 350, colors: ['#dff1fb', '#5aa0d8'] },
-    { id: 'oso', name: 'Oso', hint: 'Debería estar hibernando', price: 650, colors: ['#9a6236', '#2f9e6a'] },
-    { id: 'abuela', name: 'Abuela Nieves', hint: 'Campeona del 64', price: 1000, colors: ['#9a56d8', '#f4f4f8'] },
-    { id: 'reno', name: 'Reno', hint: 'Hoy no trabaja', price: 1500, colors: ['#b5774a', '#d5372c'] },
-    { id: 'astronauta', name: 'Comandante', hint: 'Salta como en la Luna', price: 2300, colors: ['#ffffff', '#ff7a1f'] },
-    { id: 'dorado', name: 'Campeón', hint: 'El oro, de la cabeza a los pies', price: 4000, colors: ['#ffc93a', '#ffffff'] },
+    { id: 'clasico', name: 'Lola', hint: 'Gorro rojo, cero miedo', price: 0, colors: ['#d09c34', '#a82c20'] },
+    { id: 'pinguino', name: 'Marc', hint: 'Del equipo de velocidad', price: 150, colors: ['#1c1e22', '#3c4c5c'] },
+    { id: 'yeti', name: 'Aitor', hint: 'Es de aquí de toda la vida', price: 350, colors: ['#c4d4dc', '#3c6c8c'] },
+    { id: 'oso', name: 'Tomás', hint: 'Patrulla de pistas', price: 650, colors: ['#2c6c4c', '#c89c2c'] },
+    { id: 'abuela', name: 'Nieves', hint: 'Campeona del 64', price: 1000, colors: ['#7c4c70', '#d8dadc'] },
+    { id: 'reno', name: 'Iker', hint: 'Solo pisa nieve virgen', price: 1500, colors: ['#9c3424', '#4c3828'] },
+    { id: 'astronauta', name: 'Sofía', hint: 'Prueba trajes para la alta montaña', price: 2300, colors: ['#e4e4e0', '#c85c24'] },
+    { id: 'dorado', name: 'Campeón', hint: 'El oro, de la cabeza a los pies', price: 4000, colors: ['#b88c34', '#24282a'] },
   ],
   upgrades: [
     { id: 'helmet', name: 'Casco', hint: 'Más veces empiezas con casco', prices: [150, 350, 700, 1200] },

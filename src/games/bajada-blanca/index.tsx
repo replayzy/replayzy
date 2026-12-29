@@ -1,13 +1,14 @@
 import { createCanvasGame } from '@/game-kit';
-import { createStage } from '@/game-kit/three';
+import { createStudioStage } from '@/game-kit/studio';
 import { BAG } from './bag';
 import { BajadaBlancaScene, SkiShowcase } from './scene';
 import './theme.css';
 
 export default createCanvasGame({
   view: { landscape: { width: 760, height: 620 }, portrait: { width: 460, height: 760 } },
-  background: '#fbf6ea',
-  font: '\'Fugaz One\'',
+  background: '#101820',
+  look: 'studio',
+  font: "'Barlow Condensed'",
   gesture: 'drag',
   voice: { wave: 'sine', pitch: 1.2 },
   music: {
@@ -18,7 +19,7 @@ export default createCanvasGame({
   },
   keys: { Space: 'jump', ArrowUp: 'jump', KeyW: 'jump', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' },
   bag: BAG,
-  stage: createStage,
+  stage: createStudioStage,
   showcase: (api) => new SkiShowcase(api),
   create: (api) => new BajadaBlancaScene(api),
 });

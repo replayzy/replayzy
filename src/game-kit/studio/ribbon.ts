@@ -83,24 +83,26 @@ export const cliffSkin = () => surface('acantilado', {
   color: (u, v, h) => { const k = 0.55 + (h - 0.5) * 0.9 + (fbm(u * 0.7 + 3, v * 11, 3) - 0.5) * 0.55; return [k, k * 0.98, k * 0.95]; },
 });
 
-/** Suelo con dos texturas: la suya donde es llano y roca donde se empina. `m` dice cuánta nieve hay, que alisa y aclara. */
+/** Suelo con dos texturas: la suya donde es llano y roca donde se empina. `m` dice cuánta nieve hay, que alisa y aclara; `n`, si está pisada por la máquina. */
 export function terrain(ground: Surface, cliff: Surface, { scale = 0.25, steep = [0.18, 0.42], roughness = 1 }: { scale?: number; steep?: readonly [number, number]; roughness?: number } = {}) {
   const material = new MeshStandardMaterial({ map: ground.map, normalMap: ground.normalMap, roughness, vertexColors: true });
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, { cliffMap: { value: cliff.map }, cliffBump: { value: cliff.normalMap } });
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 brew; varying vec3 landAt; varying vec3 landUp; varying float snowed;')
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 brew; varying vec3 landAt; varying vec3 landUp; varying vec2 snowed;')
       .replace('#include <uv_vertex>', `#include <uv_vertex>\nvMapUv = uv * ${scale.toFixed(3)}; vNormalMapUv = vMapUv;`)
-      .replace('#include <project_vertex>', '#include <project_vertex>\nlandAt = position; landUp = normal; snowed = brew.x;');
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 landAt; varying vec3 landUp; varying float snowed; uniform sampler2D cliffMap, cliffBump;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nlandAt = position; landUp = normal; snowed = brew;');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 landAt; varying vec3 landUp; varying vec2 snowed; uniform sampler2D cliffMap, cliffBump;')
       .replace('#include <map_fragment>', `
         vec2 wall = vec2(landAt.z + landAt.x * .5, landAt.y * 1.6) * .19;
         float sheer = smoothstep(${steep[0].toFixed(3)}, ${steep[1].toFixed(3)}, 1. - normalize(landUp).y + (texture2D(map, vMapUv * .37).r - .5) * .25);
         vec3 flat0 = texture2D(map, vMapUv).rgb * mix(vec3(1.), texture2D(map, vMapUv * .21).rgb * 1.35, .6);
-        flat0 = mix(flat0, vec3(.9) + (texture2D(map, vMapUv * .5).rgb - .72) * .2, snowed);
+        flat0 = mix(flat0, vec3(.9) + (texture2D(map, vMapUv * .5).rgb - .72) * .2, snowed.x);
         vec3 rock0 = texture2D(cliffMap, wall).rgb * mix(vec3(1.), texture2D(cliffMap, wall * vec2(3.7, 2.9) + .3).rgb * 1.7, .7);
         diffuseColor.rgb *= mix(flat0, rock0, sheer);`)
       .replace('#include <normal_fragment_maps>', `
-        vec3 bump = mix(mix(texture2D(normalMap, vNormalMapUv).xyz, vec3(.5, .5, 1.), snowed * .72), mix(texture2D(cliffBump, wall).xyz, texture2D(cliffBump, wall * vec2(3.7, 2.9) + .3).xyz, .5), sheer) * 2. - 1.;
+        vec3 bump = mix(mix(texture2D(normalMap, vNormalMapUv).xyz, vec3(.5, .5, 1.), snowed.x * .72), mix(texture2D(cliffBump, wall).xyz, texture2D(cliffBump, wall * vec2(3.7, 2.9) + .3).xyz, .5), sheer) * 2. - 1.;
+        float comb = landAt.x * 30.;
+        bump.x += sin(comb) * .27 * snowed.y * smoothstep(1.4, .3, fwidth(comb));
         normal = normalize(tbn * bump);`);
   };
   material.customProgramCacheKey = () => `terreno--${scale}--${steep.join()}`;
