@@ -1,13 +1,14 @@
 import { createCanvasGame } from '@/game-kit';
-import { createStage } from '@/game-kit/three';
+import { createStudioStage } from '@/game-kit/studio';
 import { BAG } from './bag';
 import { TrenDeLaTardeScene } from './scene';
 import './theme.css';
 
 export default createCanvasGame({
   view: { landscape: { width: 900, height: 680 }, portrait: { width: 470, height: 700 } },
-  background: '#13233a',
-  font: '\'Federo\'',
+  background: '#14181a',
+  look: 'studio',
+  font: "'Barlow Condensed'",
   gesture: 'swipe',
   voice: { wave: 'triangle', pitch: 0.9 },
   music: {
@@ -18,7 +19,7 @@ export default createCanvasGame({
   },
   keys: { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down' },
   bag: BAG,
-  stage: createStage,
+  stage: createStudioStage,
   showcase: (api) => new TrenDeLaTardeScene(api, true),
   create: (api) => new TrenDeLaTardeScene(api),
 });

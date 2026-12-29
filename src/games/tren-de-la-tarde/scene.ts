@@ -1,26 +1,31 @@
-import { BaseScene, clamp, roundRect, text } from '@/game-kit';
+import { BaseScene, clamp, damp } from '@/game-kit';
 import type { PointerInput, SceneApi, View } from '@/game-kit';
-import { Sparks } from '@/game-kit/three';
+import { Dust, label, meter, Notes } from '@/game-kit/studio';
 import { DIRS, Line, same } from './line';
 import type { Cell, LineEvent } from './line';
-import { Diorama, engine, LANDS, MOODS, paint } from './models';
+import { Diorama, Engine, LANDS, livery, MOODS } from './models';
 
-const INK = '#13233a';
-const CREAM = '#f6e7c6';
-const COATS = ['#e84a4a', '#3f8ae0', '#f0b02e', '#4faa5a', '#a85ac8', '#f07ab0', '#ffffff'] as const;
-const WHY = { edge: 'Se acabaron las vías: gira antes de la valla.', tail: 'Deja siempre una salida libre a la cola.', rock: 'Rodea los obstáculos, o coge la pala roja para apartarlos.' } as const;
+const TYPE = { family: "'Barlow Condensed'" };
+const WHY = { edge: 'Se acabaron las vías: gira antes de la valla.', tail: 'Deja siempre una salida libre a la cola.', rock: 'Rodea los obstáculos, o coge el quitapiedras para apartarlos.' } as const;
+/** Por debajo de aquí ya es agua. */
+const SEA_LINE = -0.4;
 const hash = (n: number) => Math.abs(Math.sin(n * 91.7) * 43758.5) % 1;
 
 /** Cada viajero añade un vagón: llena el tren y llévalo a la estación. */
 export class TrenDeLaTardeScene extends BaseScene {
   readonly sim: Line;
-  readonly world = new Diorama();
+  readonly world: Diorama;
+  private readonly engine: Engine;
   private readonly loco;
-  private readonly sparks = new Sparks(this.world.scene, { max: 220 });
+  private readonly smoke: Dust;
+  private readonly dirt: Dust;
+  private readonly notes = new Notes();
   private readonly show: boolean;
   private start: { x: number; y: number } | null = null;
-  private smoke: { x: number; y: number; z: number; t: number }[] = [];
+  private view = [0, 0];
+  private gone = 0;
   private puff = 0;
+  private notice = 0;
   private banner = 2.4;
 
   constructor(api: SceneApi, show = false) {
@@ -28,7 +33,11 @@ export class TrenDeLaTardeScene extends BaseScene {
     this.show = show;
     const { width, height } = api.view;
     this.sim = new Line(api.seed, height > width, Object.fromEntries(['whistle', 'clock', 'mail', 'plow', 'fare'].map((id) => [id, api.upgrade(id)])));
-    this.loco = engine(api.skin);
+    this.world = new Diorama(api.skin);
+    this.engine = new Engine(api.skin);
+    this.loco = this.engine.group;
+    this.smoke = new Dust(this.world.scene, 260, -0.35, 0.7);
+    this.dirt = new Dust(this.world.scene, 260, 5, 0.6);
     this.world.scene.add(this.loco);
   }
 
@@ -71,31 +80,27 @@ export class TrenDeLaTardeScene extends BaseScene {
   }
 
   private react({ type, cell, value = 0, why }: LineEvent) {
-    const { api, sparks, sim } = this;
+    const { api, sim } = this;
     const { x, z } = this.at(cell);
-    const pop = (message: string, color: string, size: number) => {
-      const spot = this.world.project(api.view, x, 1.4, z);
-      this.popups.add(clamp(spot.x, 80, api.view.width - 80), Math.max(spot.y, api.view.top + 40), message, color, size);
-    };
-    const burst = (count: number, color: string[], speed = 3, up = 4) => sparks.burst(x, 0.6, z, { count, color, speed, size: 0.12, up });
+    const say = (message: string, color = '#ffffff', life = 1.5) => { this.notes.say(message, color, life); this.notice = life; };
+    const burst = (count: number, power: number, color = ['#c8bca4', '#8c8070']) => this.dirt.burst(x, 0.15, z, { count, color, speed: power, size: 0.12, grow: 0.9, life: 0.8, up: power, alpha: 0.55, spread: 0.35 });
     if (type === 'turn') api.play('tap', 0.7);
-    else if (type === 'people') { api.play('coin', 0.9 + (sim.aboard % 8) * 0.06); pop(`+${value}`, '#fff', 30); burst(12, ['#ffffff', '#e5a93b']); }
-    else if (type === 'mail') { api.play('lap'); pop(`¡Correo! +${value}`, '#ffe08a', 34); burst(18, ['#ffffff', CREAM]); }
-    else if (type === 'clock') { api.play('boost', 0.7); pop('¡Con calma!', '#a8e4ff', 32); }
-    else if (type === 'plow') { api.play('boost'); pop('¡Quitapiedras!', '#ffb0a0', 32); }
-    else if (type === 'smash') { api.play('hit', 1.3); this.shake.add(9); pop(`¡Fuera! +${value}`, '#ffe08a', 34); burst(30, ['#c8c0b0', '#8a8278', '#ffffff'], 6, 6); }
+    else if (type === 'people') { api.play('coin', 0.9 + (sim.aboard % 8) * 0.06); say(`+${value}`); burst(8, 0.8); }
+    else if (type === 'mail') { api.play('lap'); say(`Correo +${value}`, '#f0d090'); burst(10, 1); }
+    else if (type === 'clock') { api.play('boost', 0.7); say('Marcha lenta', '#b8d4e0'); }
+    else if (type === 'plow') { api.play('boost'); say('Quitapiedras montado', '#f0d090'); }
+    else if (type === 'smash') { api.play('hit', 1.3); this.shake.add(7); say(`Vía libre +${value}`, '#f0d090'); burst(60, 3); }
     else if (type === 'tunnel') api.play('jump', 0.6);
-    else if (type === 'open') { api.play('win', 0.9); this.popups.add(api.view.width / 2, api.view.height * 0.3, '¡Tren lleno! A la estación', '#ffe08a', 36); }
+    else if (type === 'open') { api.play('win', 0.9); say('Tren completo: a la estación', '#f0d090', 2.4); }
     else if (type === 'arrive') {
       api.play('win');
       this.banner = 2.6;
-      this.popups.add(api.view.width / 2, api.view.height * 0.58, `¡Puntuales! +${value}`, '#ffe08a', 40);
-      burst(50, ['#e5a93b', '#c8402e', '#ffffff', '#4faa5a'], 7, 8);
+      say(`Llegada puntual +${value}`, '#f0d090', 2);
     } else if (type === 'crash') {
       api.play('hit', 0.7);
-      this.shake.add(15);
-      burst(34, ['#ffffff', '#c8c0b0', INK], 5, 6);
-      if (sim.lives > 0) pop('¡Frenazo!', '#ffb0a0', 38);
+      this.shake.add(12);
+      burst(70, 2.6);
+      if (sim.lives > 0) say('Descarrilamiento', '#f0a088');
     } else this.finale(why ?? 'edge');
   }
 
@@ -109,26 +114,26 @@ export class TrenDeLaTardeScene extends BaseScene {
 
   override update(dt: number) {
     super.update(dt);
-    this.sparks.update(dt);
+    this.smoke.update(dt);
+    this.dirt.update(dt);
+    this.notes.update(dt);
+    this.notice = Math.max(0, this.notice - dt);
     if (this.sim.started || this.banner > 0.6) this.banner = Math.max(0, this.banner - dt);
+    const { x, z } = this.loco.position;
+    const turn = this.loco.rotation.y;
+    const [tall, ahead] = this.engine.stack;
+    this.view = [damp(this.view[0]!, x, 7, dt), damp(this.view[1]!, z, 7, dt)];
+    const moving = this.sim.started && this.sim.rest === 0;
     this.puff -= dt;
-    if (this.puff <= 0 && this.sim.started && this.sim.rest === 0) {
-      const { x, z } = this.loco.position;
-      const turn = this.loco.rotation.y;
-      this.smoke.push({ x: x + Math.sin(turn) * 0.42, y: 1, z: z + Math.cos(turn) * 0.42, t: 0 });
-      this.puff = 0.14;
+    if (tall && this.puff <= 0 && !this.sim.over) {
+      this.smoke.burst(x + Math.sin(turn) * ahead, tall, z + Math.cos(turn) * ahead, { count: moving ? 2 : 1, color: ['#e4e0dc', '#a8a4a0', '#c8c4c0'], speed: 0.12, size: moving ? 0.13 : 0.08, grow: 0.42, life: moving ? 1.5 : 1.1, up: moving ? 1.1 : 0.5, alpha: moving ? 0.4 : 0.22, spread: 0.02, drift: [-0.35, 0, 0] });
+      this.puff = moving ? 0.07 : 0.16;
     }
-    for (const one of this.smoke) {
-      one.t += dt;
-      one.y += dt * 1.3;
-      one.x -= dt * 0.35;
-    }
-    this.smoke = this.smoke.filter((one) => one.t < 1.3);
   }
 
   override hud() {
     const { aboard, need, line, lives } = this.sim;
-    return [...this.scoreHud(), { label: `Línea ${line}`, value: `${Math.min(aboard, need)}/${need}` }, { label: 'Silbatos', value: '●'.repeat(lives) || '–', hot: lives === 1 }];
+    return [...this.scoreHud(), { label: `Línea ${line}`, value: `${Math.min(aboard, need)}/${need}` }, { label: 'Silbatos', value: String(lives), hot: lives === 1 }];
   }
 
   /** Posición suavizada de un vagón: los giros salen redondos y los túneles no cruzan el mapa. */
@@ -149,40 +154,70 @@ export class TrenDeLaTardeScene extends BaseScene {
 
   private land(time: number) {
     const { bits } = this.world;
-    const { sim } = this;
+    const { world, sim } = this;
     const kind = (sim.line - 1) % 4;
-    const { ground, edge, tree } = LANDS[kind]!;
     const [w, d] = [sim.cols / 2, sim.rows / 2];
-    for (let x = 0; x < sim.cols; x++) for (let y = 0; y < sim.rows; y++) {
-      const spot = this.at([x, y]);
-      bits.tile.put(spot.x, 0, spot.z, { color: ground[(x + y) % 2]! });
+    world.lay(kind, sim.cols, sim.rows);
+    if (kind === 1) world.tide(time);
+    const edge = kind === 3 ? bits.fence : bits.post;
+    for (let i = 0; i < sim.cols; i++) for (const k of [-1, 1]) edge.put(i - w, 0, k * (d + 0.1));
+    for (let i = 0; i < sim.rows; i++) for (const k of [-1, 1]) edge.put(k * (w + 0.1), 0, d - i, { ry: Math.PI / 2 });
+    const busy = (x: number, z: number) => sim.cars.some((car) => { const at = this.at(car); return Math.hypot(at.x - x, at.z - z) < 0.75; });
+    const floor = (x: number, z: number) => world.heightAt(kind, x, z, w, d);
+    // Hierba y piedras sueltas; dentro, solo donde no pasa el tren.
+    if (kind < 2) for (let i = 0; i < 600; i++) {
+      const [x, z] = [(hash(i + 0.3) - 0.5) * (w * 2 + 5), (hash(i + 0.7) - 0.5) * (d * 2 + 4)];
+      const inside = Math.abs(x) < w && Math.abs(z) < d;
+      const y = floor(x, z);
+      if ((inside && (i % 5 > 2 || busy(x, z))) || y < -0.25) continue;
+      bits.grass.put(x, y, z, { s: 0.08 + hash(i) * (inside ? 0.05 : 0.14), ry: i, color: kind ? '#b0b070' : i % 2 ? '#8c9c50' : '#788c40' });
     }
-    // La maqueta, sobre su mesa.
-    bits.base.put(0, -0.55, 0, { sx: w * 2 + 5.4, sy: 0.7, sz: d * 2 + 5.4, color: edge });
-    bits.base.put(0, -1.15, 0, { sx: w * 2 + 6, sy: 0.6, sz: d * 2 + 6, color: '#7a4a2e' });
-    bits.base.put(0, -4.5, 0, { sx: 120, sy: 1, sz: 120, color: ['#e8b070', '#7fc8e0', '#a8bcdc', '#3a3f6a'][kind]! });
-    for (let i = 0; i < sim.cols; i++) for (const k of [-1, 1]) bits.post.put(i - w, 0, k * (d + 0.12), { color: '#ffffff' });
-    for (let i = 0; i < sim.rows; i++) for (const k of [-1, 1]) bits.post.put(k * (w + 0.12), 0, d - i, { ry: Math.PI / 2, color: '#ffffff' });
-    for (let i = 0; i < 64; i++) {
-      const h = hash(i + kind * 70);
-      const along = (i / 64) * (w + d) * 4;
-      const out = 0.75 + h * 1.2;
-      const [x, z] = along < w * 2 ? [along - w, -d - out] : along < w * 2 + d * 2 ? [w + out, along - w * 2 - d] : along < w * 4 + d * 2 ? [w * 3 + d * 2 - along, d + out] : [-w - out, w * 4 + d * 3 - along];
-      const s = 0.8 + h * 0.6;
-      if (kind === 0) (i % 4 === 0 ? bits.house : i % 3 ? bits.tree : bits.wheat).put(x, -0.2, z, { color: i % 4 === 0 || i % 3 === 0 ? '#ffffff' : tree, s: i % 4 === 0 ? 0.75 : s, ry: i });
-      else if (kind === 1) { if (i % 9 === 4) bits.boat.put(x, -0.1 + Math.sin(time * 2 + i) * 0.05, z, { ry: i, s: 0.9 }); else if (i % 5 === 0) bits.palm.put(x, -0.25, z, { ry: i, s: s * 1.1 }); else if (i % 5 === 2) bits.stone.put(x, -0.25, z, { color: '#e8d0a0', s: 0.6 }); }
-      else if (kind === 2) (i % 7 ? bits.fir : bits.house).put(x, -0.2, z, { color: i % 7 ? tree : '#ffffff', s: i % 7 ? s * 1.1 : 0.75, ry: i });
-      else if (z < d) bits.block.put(x, -0.2, z, { color: ['#7a6ab8', '#5a7ac8', '#a86a9a', '#4a6a9a'][i % 4]!, sy: 0.5 + h * 1.1, s: 0.8 });
+    // Lo que rodea la vía: lo alto, atrás y a los lados, para no taparla.
+    for (let i = 0; i < 150; i++) {
+      const [a, b, h] = [hash(i + 0.1), hash(i + 0.55), hash(i + 0.9)];
+      const [x, z] = [(a - 0.5) * (w * 2 + 22), -d - 13 + b * (d * 2 + 17)];
+      const out = Math.max(Math.abs(x) - w, Math.abs(z) - d);
+      const front = z > d;
+      if (out < 0.7) continue;
+      const y = floor(x, z);
+      if (kind === 0) {
+        if (i % 14 === 0 && !front && out > 1.4) bits.house.put(x, y, z, { ry: h * 0.9 - 0.45, color: i % 28 ? '#8c4c34' : '#7c5c48' });
+        else if (i % 3 === 0) bits.oak.put(x, y - 0.05, z, { s: (front ? 0.1 : 0.17) + h * 0.07, ry: i, color: ['#c8cc84', '#a4b464', '#d8b460'][i % 5 % 3]! });
+        else if (i % 3 === 1) bits.bush.put(x, y, z, { s: 0.11 + h * 0.09, ry: i, color: '#b0b86c' });
+        else if (i % 9 === 2) bits.bale.put(x, y, z, { s: 0.5, ry: i });
+      } else if (kind === 1) {
+        if (y < SEA_LINE) { if (i % 11 === 3 && out > 3) bits.boat.put(x, -0.42 + Math.sin(time * 1.4 + i) * 0.03, z, { ry: i + time * 0.02, rz: Math.sin(time + i) * 0.05, s: 0.8 }); else if (i % 6 === 0) bits.rock.put(x, -0.5, z, { s: 0.5 + h * 0.6, ry: i, color: '#a89880' }); }
+        else if (x < -w - 0.8) (i % 9 === 0 && out > 1.4 ? bits.house : i % 2 ? bits.pine : bits.bush).put(x, y - 0.05, z, { s: i % 9 === 0 && out > 1.4 ? 1 : 0.12 + h * 0.07, ry: i % 9 ? i : 0.3, color: i % 9 ? '#b8bc84' : '#a85c3c' });
+        else if (i % 3 === 0) bits.rock.put(x, y - 0.05, z, { s: 0.25 + h * 0.35, ry: i, color: '#c0ac8c' });
+      } else if (kind === 2) {
+        if (i % 17 === 0 && !front && out < 5) bits.house.put(x, y - 0.1, z, { ry: h - 0.5, color: '#dce4ec' });
+        else if (y < 3.4 && i % 5) (i % 3 ? bits.fir : bits.pine).put(x, y - 0.08, z, { s: (front ? 0.09 : 0.14) + h * 0.08, ry: i });
+        else if (i % 5 === 0) bits.rock.put(x, y - 0.1, z, { s: 0.6 + h, ry: i, color: '#8c9098' });
+      }
     }
-    if (kind === 1) bits.light.put(w + 1.3, -0.2, -d - 1.2, { color: '#ffffff', s: 1.3 });
-    if (kind === 2) for (let i = 0; i < 60; i++) bits.flake.put(-10 + hash(i) * 20 + Math.sin(time + i) * 0.3, 7 - ((time * (0.8 + hash(i + 9)) + i) % 7), -8 + hash(i + 30) * 16, { color: '#ffffff' });
+    if (kind === 3) {
+      for (let i = -6; i <= 6; i++) for (let j = 0; j < 8; j++) {
+        const [x, z] = [i * 2.1, -d - 1.9 + j * 2.1 - 6.3];
+        const h = hash(i * 13 + j * 7 + 90);
+        const out = Math.max(Math.abs(x) - w, Math.abs(z) - d);
+        if (out < 1.1 || h < 0.1) continue;
+        (h > 0.55 ? bits.flatsB : bits.flatsA).put(x, 0, z, { sy: (0.45 + h * 0.6) * (z > -d ? 0.55 : 1), ry: Math.floor(h * 4) * Math.PI / 2 });
+      }
+      for (let i = 0; i < 6; i++) for (const k of [-1, 1]) {
+        const x = -w + 1 + (i * (w * 2 - 2)) / 5;
+        bits.lamp.put(x, 0, k * (d + 0.4), { ry: k > 0 ? Math.PI : 0 });
+        bits.pool.put(x, 0.02, k * (d - 0.1), { s: 1.5 });
+      }
+    }
+    if (kind === 1) bits.lighthouse.put(w + 1.5, -0.25, -d - 1.2, { s: 1.15 });
+    if (kind === 2) for (let i = 0; i < 90; i++) bits.flake.put(-11 + hash(i) * 22 + Math.sin(time + i) * 0.3, 9 - ((time * (0.7 + hash(i + 9) * 0.6) + i) % 9), -9 + hash(i + 30) * 18);
     for (const [i, cell] of sim.rocks.entries()) {
       const { x, z } = this.at(cell);
-      if (kind === 0) (i % 2 ? bits.cow : bits.hay).put(x, 0, z, { ry: i * 1.7 + (i % 2 ? Math.sin(time + i) * 0.2 : 0), s: i % 2 ? 1.25 : 1 });
-      else if (kind === 3) bits.block.put(x, 0, z, { color: ['#c88a4a', '#5a9ac8', '#c86a7a'][i % 3]!, sy: 0.8 });
+      if (kind === 0) (i % 2 ? bits.cow : bits.bale).put(x, 0, z, { ry: i * 1.7 + (i % 2 ? Math.sin(time * 0.5 + i) * 0.12 : 0), s: i % 2 ? 1.05 : 0.95 });
+      else if (kind === 3) bits.crate.put(x, 0, z, { ry: (i % 2) * Math.PI / 2, color: ['#8c4428', '#2c5870', '#6c6c34'][i % 3]! });
       else {
-        bits.stone.put(x, 0, z, { ry: i * 2, color: kind === 1 ? '#c8a878' : '#8a94a8' });
-        if (kind === 2) bits.snowcap.put(x, 0, z, { ry: i });
+        bits.rock.put(x, 0, z, { ry: i * 2, color: kind === 1 ? '#c0a884' : '#8c9098' });
+        if (kind === 2) bits.cap.put(x, 0, z, { ry: i * 2 });
       }
     }
   }
@@ -190,64 +225,59 @@ export class TrenDeLaTardeScene extends BaseScene {
   private stops(time: number) {
     const { bits } = this.world;
     const { sim } = this;
+    const dark = (sim.line - 1) % 4 === 3;
     if (sim.tunnels) for (const hole of sim.tunnels) {
       const { x, z } = this.at(hole);
-      bits.hole.put(x, 0, z, { color: ['#7a9a4a', '#d8b070', '#b8c8e0', '#5a5f98'][(sim.line - 1) % 4]! });
+      bits.tunnel.put(x, 0, z, { color: ['#a4a87c', '#c8b08c', '#c4ccd4', '#7c8084'][(sim.line - 1) % 4]! });
     }
     const home = this.at(sim.station);
-    bits.station.put(home.x, 0, home.z, { color: sim.open ? '#fff6dc' : '#c8bca8' });
-    if (sim.open) {
-      bits.beam.put(home.x, 0, home.z, { color: '#ffe08a', s: 1.2 + Math.sin(time * 5) * 0.08 });
-      bits.arrow.put(home.x, 2.4 + Math.sin(time * 6) * 0.18, home.z, { color: '#ffd23f', s: 1.2 });
-    } else bits.barrier.put(home.x, 0, home.z, {});
+    const pulse = 1 + Math.sin(time * 4) * 0.05;
+    bits.station.put(home.x, 0, home.z);
+    bits.signal.put(home.x + 0.62, 0, home.z + 0.5, { color: sim.open ? '#3cd070' : '#e0301c' });
+    if (sim.open) bits.ring.put(home.x, 0.05, home.z, { color: '#e8a83c', s: 1.45 * pulse });
+    else for (const k of [-1, 1]) bits.barrier.put(home.x, 0, home.z + k * 0.54);
+    if (dark || sim.open) bits.pool.put(home.x, 0.03, home.z, { s: 1.5 });
     const wait = this.at(sim.stop);
-    const coat = COATS[sim.counts.people % 7]!;
-    const hop = Math.abs(Math.sin(time * 5)) * 0.14;
-    bits.waiting.put(wait.x, 0, wait.z);
-    bits.person.put(wait.x, 0.06 + hop, wait.z, { color: coat, s: 1.2, ry: Math.sin(time * 2) * 0.4 });
-    bits.head.put(wait.x, 0.76 + hop, wait.z, { color: '#f4c8a0', s: 1.15, ry: Math.sin(time * 2) * 0.4 });
-    bits.hat.put(wait.x, 0.06 + hop, wait.z, { color: coat, s: 1.2 });
-    bits.ring.put(wait.x, 0.12, wait.z, { color: '#ffffff', s: 1.15 + Math.sin(time * 5) * 0.12 });
+    bits.halt.put(wait.x, 0, wait.z);
+    bits.ring.put(wait.x, 0.05, wait.z, { color: (sim.line - 1) % 4 === 2 ? '#c4541c' : '#f4e8c8', s: pulse * 1.05 });
+    if (dark) bits.pool.put(wait.x, 0.1, wait.z, { s: 1.2 });
+    this.world.passenger(sim.counts.people, wait.x, wait.z, time);
     if (!sim.extra) return;
     const { kind, cell, left } = sim.extra;
     const { x, z } = this.at(cell);
-    if (left < 2 && Math.floor(time * 8) % 2) return;
-    bits[kind === 'mail' ? 'sack' : kind].put(x, 0.1 + Math.sin(time * 4) * 0.06, z, { ry: time * 1.6, s: 1.25 });
-    bits.ring.put(x, 0.05, z, { color: '#ffd23f', s: 0.5 + (left / 8) * 0.7 });
-    bits.beam.put(x, 0, z, { color: '#fff0b0', s: 0.8 });
+    if (left < 2 && Math.floor(time * 5) % 2) return;
+    bits[kind === 'mail' ? 'sack' : kind].put(x, 0.08 + Math.sin(time * 3) * 0.03, z, { ry: Math.sin(time * 1.2) * 0.7, s: 1.25 });
+    bits.ring.put(x, 0.04, z, { color: '#e8a83c', s: 0.45 + (left / 8) * 0.5 });
   }
 
   private train() {
     const { bits } = this.world;
     const { sim } = this;
-    const { body, trim } = paint(this.api.skin);
-    const { rail } = LANDS[(sim.line - 1) % 4]!;
     const t = sim.derailed || sim.over ? 1 : sim.t;
     const head = this.place(0, t);
-    this.loco.position.set(head.x, 0.06, head.z);
-    this.loco.rotation.set(0, head.turn, sim.derailed || sim.over ? 0.5 : 0);
-    this.loco.visible = !(sim.derailed && Math.floor(this.time * 12) % 2);
-    if (sim.plow) bits.plow.put(head.x + Math.sin(head.turn) * 0.62, 0, head.z + Math.cos(head.turn) * 0.62, { ry: head.turn });
+    const off = sim.derailed || sim.over;
+    this.gone = off ? Math.min(1, this.gone + 0.12) : 0;
+    this.engine.run(Math.min(0.3, Math.hypot(head.x - this.loco.position.x, head.z - this.loco.position.z)));
+    this.loco.position.set(head.x, this.gone * 0.03, head.z);
+    this.loco.rotation.set(0, head.turn + this.gone * 0.25, this.gone * 0.42);
+    if (sim.plow) bits.plow.put(head.x + Math.sin(head.turn) * 0.5, 0, head.z + Math.cos(head.turn) * 0.5, { ry: head.turn });
+    if ((sim.line - 1) % 4 === 3) bits.pool.put(head.x + Math.sin(head.turn) * 1.3, 0.05, head.z + Math.cos(head.turn) * 1.3, { ry: head.turn, sx: 0.6, sz: 1.2 });
+    const steam = !['diesel', 'electric'].includes(livery(this.api.skin).kind);
     for (let i = 0; i < sim.cars.length; i++) {
       // Las vías se ponen solas bajo el tren, y una casilla por delante.
-      for (const k of [0.17, 0.5, 0.83]) {
-        const spot = this.place(i, k);
-        bits.sleeper.put(spot.x, 0, spot.z, { ry: spot.turn, color: rail });
-        bits.rail.put(spot.x, 0, spot.z, { ry: spot.turn });
+      for (let k = 0; k < 7; k++) {
+        const spot = this.place(i, (k + 0.5) / 7);
+        bits.rail.put(spot.x, 0, spot.z, { ry: spot.turn, sz: 1.25 });
+        bits.bed.put(spot.x, k * 0.0012, spot.z, { ry: spot.turn });
+      }
+      for (let k = 0; k < 5; k++) {
+        const spot = this.place(i, (k + 0.5) / 5);
+        bits.sleeper.put(spot.x, 0, spot.z, { ry: spot.turn });
       }
       if (i === 0 || i === sim.cars.length - 1) continue;
       const { x, z, turn } = this.place(i, t);
-      if (i === 1) {
-        bits.coal.put(x, 0.06, z, { ry: turn, color: body });
-        continue;
-      }
-      bits.car.put(x, 0.06, z, { ry: turn, color: i % 2 ? body : trim });
-      if (i < 3) continue;
-      const bob = Math.abs(Math.sin(this.time * 6 + i)) * 0.03;
-      bits.head.put(x, 0.89 + bob, z, { ry: turn + 0.5, color: ['#f4c8a0', '#c88a5a', '#8a5a3a'][i % 3]! });
-      bits.rider.put(x, 0.06 + bob, z, { ry: turn + 0.5, color: COATS[(i * 3 + sim.line) % 7]! });
+      (i === 1 && steam ? bits.tender : bits.car).put(x, 0, z, { ry: turn });
     }
-    for (const { x, y, z, t: age } of this.smoke) bits.puff.put(x, y, z, { s: (0.35 + age * 0.7) * clamp((1.3 - age) * 4, 0, 1), color: '#ffffff' });
   }
 
   protected draw(ctx: CanvasRenderingContext2D, view: View) {
@@ -259,47 +289,45 @@ export class TrenDeLaTardeScene extends BaseScene {
     this.stops(time);
     this.train();
     world.flush();
-    this.sparks.render();
+    this.smoke.render();
+    this.dirt.render();
     const jolt = this.shake.offset();
     const [jx, jz] = [jolt.x * 0.015, jolt.y * 0.015];
     world.light(0, 0, 0);
     const tall = view.height > view.width;
-    const { x, z } = this.loco.position;
     if (this.show) {
-      if (tall) world.aim(view, 46, [x * 0.5 + 1, 6.4, z * 0.5 + 8], [x * 0.5, 0.4, z * 0.5 - 0.6]);
-      else world.aim(view, 40, [x * 0.5 - 0.4, 5, z * 0.5 + 7.4], [x * 0.5 - 1.6, 0.2, z * 0.5 - 0.2]);
+      const [x, z] = this.view as [number, number];
+      if (tall) world.aim(view, 40, [x + 1, 4.4, z + 5.6], [x, 0.1, z + 0.4]);
+      else world.aim(view, 34, [x - 0.2, 2.7, z + 5], [x - 0.75, 0.2, z]);
       return;
     }
     if (tall) world.aim(view, 44, [jx, 21.4, 12.4 + jz], [jx, 0, -0.5 + jz]);
     else world.aim(view, 40, [jx, 14.6, 9.6 + jz], [jx, 0, -0.35 + jz]);
     if (sim.slow > 0) {
-      roundRect(ctx, 12, view.top + 12, 118, 24, 5, INK);
-      roundRect(ctx, 15, view.top + 15, Math.max(10, 112 * clamp(sim.slow / (6 + this.api.upgrade('clock') * 1.2), 0, 1)), 18, 4, '#8fd0f0');
-      text(ctx, 'Con calma', 71, view.top + 25, 13, INK);
+      label(ctx, 'Marcha lenta', 18, view.top + 16, 15, '#f0f0e8', TYPE, 'left');
+      meter(ctx, 18, view.top + 28, 120, 3, clamp(sim.slow / (6 + this.api.upgrade('clock') * 1.2), 0, 1), '#e0a44c');
     }
     if (this.banner > 0) this.ticket(ctx, view);
-    else if (!sim.started && sim.rest === 0) text(ctx, 'Gira para arrancar', view.width / 2, view.height - 40, 24, '#fff');
-    this.popups.render(ctx);
+    else if (!sim.started && sim.rest === 0) label(ctx, 'Gira para arrancar', view.width / 2, view.height - 40, 23, '#f4f0e4', TYPE);
+    // Sobre la nieve, el aviso necesita un fondo.
+    if (kind === 2 && this.notice > 0 && this.banner <= 0) {
+      ctx.fillStyle = `rgb(14 18 20 / ${clamp(this.notice * 3, 0, 1) * 0.6})`;
+      ctx.fillRect(view.width / 2 - 170, view.top + view.height * 0.12 - 22, 340, 44);
+    }
+    this.notes.render(ctx, view.width / 2, view.top + view.height * 0.12, tall ? 25 : 28, TYPE);
   }
 
-  /** Cada línea se anuncia con su billete. */
+  /** Cada línea se anuncia en una franja. */
   private ticket(ctx: CanvasRenderingContext2D, { width, height }: View) {
     const { line, need } = this.sim;
-    const k = clamp(this.banner * 3, 0, 1);
-    const w = Math.min(420, width - 40);
+    const y = height * 0.36;
     ctx.save();
-    ctx.translate(width / 2, height * 0.34 - (1 - k) * 60);
-    ctx.globalAlpha = k;
-    ctx.rotate(-0.02);
-    roundRect(ctx, -w / 2 + 5, -53, w, 116, 8, 'rgba(19,35,58,.5)');
-    roundRect(ctx, -w / 2, -58, w, 116, 8, CREAM);
-    ctx.fillStyle = '#c8402e';
-    ctx.fillRect(-w / 2, -40, w, 6);
-    for (let i = 0; i < 9; i++) roundRect(ctx, w / 2 - 56, -26 + i * 9, 3, 5, 1, INK);
-    text(ctx, `LÍNEA ${line}`, -22, -16, 19, '#c8402e');
-    text(ctx, LANDS[(line - 1) % 4]!.name, -22, 12, Math.min(32, w / 12), INK);
-    text(ctx, `Recoge ${need} viajeros y ve a la estación`, -22, 41, Math.min(15, w / 25), INK);
-    text(ctx, String(need), w / 2 - 28, 6, 30, INK);
+    ctx.globalAlpha = clamp(this.banner * 3, 0, 1);
+    ctx.fillStyle = 'rgb(14 18 20 / .78)';
+    ctx.fillRect(0, y - 58, width, 116);
+    label(ctx, `Línea ${line}`, width / 2, y - 33, 17, '#d8a850', TYPE);
+    label(ctx, LANDS[(line - 1) % 4]!, width / 2, y, 38, '#f4f0e4', TYPE);
+    label(ctx, `Recoge ${need} viajeros y ve a la estación`, width / 2, y + 34, 17, '#c8ccc8', TYPE);
     ctx.restore();
   }
 }
