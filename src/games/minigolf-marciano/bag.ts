@@ -2,17 +2,17 @@ import type { BagConfig } from '@/game-kit';
 
 export const BAG: BagConfig = {
   title: 'Club espacial',
-  coin: { name: 'cristales', color: '#4fe0d0' },
+  coin: { name: 'cristales', color: '#5cc4b8' },
   skinNoun: 'Bolas',
   skins: [
-    { id: 'clasica', name: 'Clásica', price: 0, colors: ['#ffffff', '#f8ecd0'] },
-    { id: 'coral', name: 'Coral', price: 80, colors: ['#ff6b5a', '#ffd1b0'] },
-    { id: 'playa', name: 'De playa', price: 160, colors: ['#ffcf33', '#2f7de0'] },
-    { id: 'sandia', name: 'Sandía', price: 260, colors: ['#3fae4a', '#ff5a6e'] },
-    { id: 'ojo', name: 'El ojo', price: 400, colors: ['#ffffff', '#7a4cf0'] },
-    { id: 'disco', name: 'Disco', price: 600, colors: ['#c9d3e6', '#ff7ac8'] },
-    { id: 'saturno', name: 'Saturno', price: 900, colors: ['#e8b13c', '#fff0b8'] },
-    { id: 'sol', name: 'Estrella', price: 1400, colors: ['#ff9a1f', '#ffe45c'] },
+    { id: 'clasica', name: 'Clásica', price: 0, colors: ['#eeece6', '#cfc8ba'] },
+    { id: 'coral', name: 'Coral', price: 80, colors: ['#c4503c', '#ecdccb'] },
+    { id: 'playa', name: 'De playa', price: 160, colors: ['#d9ac38', '#2f5f98'] },
+    { id: 'sandia', name: 'Sandía', price: 260, colors: ['#23512c', '#7ea65a'] },
+    { id: 'ojo', name: 'El ojo', price: 400, colors: ['#e8e2d8', '#5a4a86'] },
+    { id: 'disco', name: 'Disco', price: 600, colors: ['#c8ccd2', '#8a9098'] },
+    { id: 'saturno', name: 'Saturno', price: 900, colors: ['#9a7a48', '#e2cb98'] },
+    { id: 'sol', name: 'Estrella', price: 1400, colors: ['#a8401a', '#ffc860'] },
   ],
   upgrades: [
     { id: 'aim', name: 'Mira láser', hint: 'Ves más trozo del camino, con rebotes', prices: [60, 140, 280, 500] },

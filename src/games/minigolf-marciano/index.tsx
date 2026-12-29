@@ -1,13 +1,14 @@
 import { createCanvasGame } from '@/game-kit';
 import { LEVELS } from './levels';
-import { createStage } from '@/game-kit/three';
+import { createStudioStage } from '@/game-kit/studio';
 import { BAG } from './bag';
 import { GolfShowcase, MinigolfMarcianoScene } from './scene';
 import './theme.css';
 
 export default createCanvasGame({
   view: { landscape: { width: 900, height: 600 }, portrait: { width: 460, height: 740 } },
-  background: '#1c2b33',
+  background: '#1a1512',
+  look: 'studio',
   font: '\'Atomic Age\'',
   gesture: 'drag',
   calm: false,
@@ -20,7 +21,7 @@ export default createCanvasGame({
   },
   levels: { noun: 'Hoyo', unlock: 'sequential', scoring: 'stars', items: LEVELS.map(({ id, name }) => ({ id, name })) },
   bag: BAG,
-  stage: createStage,
+  stage: createStudioStage,
   showcase: (api) => new GolfShowcase(api),
   create: (api) => new MinigolfMarcianoScene(api),
 });

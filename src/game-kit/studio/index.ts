@@ -2,7 +2,7 @@
 export { Dust } from './dust';
 export { Haze } from './haze';
 export { dome, studio } from './light';
-export { block, cable, cut, join, orb, piece, pill, Prop, ring, rod, slab, spike, stone, strut, turned } from './model';
+export { block, cable, cut, fitted, join, orb, piece, pill, Prop, ring, rod, slab, spike, stone, strut, turned } from './model';
 export type { Piece, Pose, Triple } from './model';
 export { Mirror } from './mirror';
 export { fbm, noise, ridge } from './noise';
