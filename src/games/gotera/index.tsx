@@ -1,14 +1,15 @@
 import { createCanvasGame } from '@/game-kit';
 import { LEVELS } from './levels';
-import { createStage } from '@/game-kit/three';
+import { createStudioStage } from '@/game-kit/studio';
 import { BAG } from './bag';
 import { GoteraScene } from './scene';
 import './theme.css';
 
 export default createCanvasGame({
   view: { landscape: { width: 820, height: 600 }, portrait: { width: 460, height: 760 } },
-  background: '#1b4f9c',
-  font: '\'Saira Stencil One\'',
+  background: '#12191c',
+  look: 'studio',
+  font: "'Barlow Condensed'",
   gesture: 'tap',
   calm: false,
   voice: { wave: 'sine', pitch: 1.3 },
@@ -21,7 +22,7 @@ export default createCanvasGame({
   keys: { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Digit1: 'key', KeyL: 'key', Space: 'turn', Enter: 'turn' },
   levels: { noun: 'Plano', unlock: 'sequential', scoring: 'stars', items: LEVELS.map(({ id, name }) => ({ id, name })) },
   bag: BAG,
-  stage: createStage,
+  stage: createStudioStage,
   showcase: (api) => new GoteraScene(api, true),
   create: (api) => new GoteraScene(api),
 });
