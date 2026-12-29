@@ -1,13 +1,14 @@
 import { createCanvasGame } from '@/game-kit';
-import { createStage } from '@/game-kit/three';
+import { createStudioStage } from '@/game-kit/studio';
 import { BAG } from './bag';
 import { DueloAlSolScene } from './scene';
 import './theme.css';
 
 export default createCanvasGame({
   view: { landscape: { width: 780, height: 620 }, portrait: { width: 460, height: 740 } },
-  background: '#f4a259',
-  font: '\'Rye\'',
+  background: '#1c130e',
+  look: 'studio',
+  font: "'Barlow Condensed'",
   gesture: 'tap',
   voice: { wave: 'square', pitch: 0.9 },
   music: {
@@ -18,7 +19,7 @@ export default createCanvasGame({
   },
   keys: { Space: 'tap', Enter: 'tap', ArrowUp: 'tap', ArrowLeft: 'left', ArrowRight: 'right', KeyA: 'left', KeyD: 'right' },
   bag: BAG,
-  stage: createStage,
+  stage: createStudioStage,
   showcase: (api) => new DueloAlSolScene(api, true),
   create: (api) => new DueloAlSolScene(api),
 });

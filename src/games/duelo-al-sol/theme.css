@@ -1,17 +1,13 @@
-/* Cartel de se busca: madera, clavos y letra de imprenta. */
+/* Oeste de verdad: madera, polvo y hierro. Rye solo rotula las fachadas. */
+@import '@fontsource/barlow-condensed/latin-500.css';
+@import '@fontsource/barlow-condensed/latin-600.css';
 @import '@fontsource/rye/latin-400.css';
 
 :is(.stage, .game-page)[data-game='duelo-al-sol'] {
-  --kit-display: 'Rye', serif;
-  --kit-panel: #fbe9c6;
-  --kit-hud: #fbe9c6;
-  --kit-hot: #8f2f18;
-  --kit-on-hot: #fff;
-  --kit-radius: 4px;
-
-  & .kit-play { background: repeating-linear-gradient(2deg, #8f2f18 0 14px, #842911 14px 17px); box-shadow: 0 6px 0 #3a2114; font-size: 1.7rem; }
-  & .kit-play--party { background: #ffe0b0; color: var(--ink); }
-  & .kit-panel { border-width: 0; outline: 3px solid #3a2114; outline-offset: -12px; clip-path: polygon(0 1%, 9% 0, 32% 1.5%, 61% 0, 100% 1%, 99% 40%, 100% 99%, 70% 98.5%, 38% 100%, 1% 99%); }
-  & .kit-round { background: #fbe9c6; }
-  & .kit-hud dd { font-size: 1rem; }
+  --kit-display: 'Barlow Condensed', sans-serif;
+  --kit-text: 'Barlow Condensed', sans-serif;
+  --kit-panel: #1c130e;
+  --kit-line: #f0e4cc;
+  --kit-hot: #d08c3c;
+  --kit-on-hot: #1c130e;
 }
