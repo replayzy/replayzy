@@ -31,10 +31,17 @@ export class Notes {
     for (const item of this.items) item.time += dt;
     this.items = this.items.filter(({ time, life }) => time < life);
   }
-  render(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, type: Type) {
+  /** `plate` pone un fondo oscuro: hace falta sobre nieve o cielos claros. */
+  render(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, type: Type, plate = false) {
     this.items.toReversed().forEach(({ text, color, time, life }, i) => {
       ctx.save();
       ctx.globalAlpha = clamp(Math.min(time * 8, (life - time) * 4), 0, 1) * (i ? 0.55 : 1);
+      if (plate) {
+        ctx.font = `${type.weight ?? 600} ${size}px ${type.family}, system-ui, sans-serif`;
+        const wide = ctx.measureText(text).width + size * 1.4;
+        ctx.fillStyle = 'rgb(14 20 26 / .74)';
+        ctx.fillRect(x - wide / 2, y + i * size * 1.35 - size * 0.68, wide, size * 1.3);
+      }
       ctx.shadowColor = 'rgb(0 0 0 / .65)';
       ctx.shadowBlur = size * 0.5;
       label(ctx, text, x, y + i * size * 1.35, size, color, type);

@@ -1,7 +1,6 @@
 {
   "Farol de Lumi": "Lumi’s lantern",
   "destellos": "sparkles",
-  "Capas": "Capes",
   "Farolero": "Lamplighter",
   "Enciende la noche": "Lights up the night",
   "Marinero": "Sailor",
@@ -34,7 +33,6 @@
   "Ilumina todo el Templo": "Light up the whole Temple",
   "Prismalia": "Prismalia",
   "Gira espejos, mezcla luz, enciende cristales.": "Turn mirrors, mix light, light up crystals.",
-  "Lumi la luciérnaga cuida un museo de luz en 3D. Gira los espejos para llevar cada rayo a su cristal, mezcla rojo, verde y azul, parte la luz en dos, fíltrala con vidrios de colores y mándala por portales. Cuarenta y ocho vidrieras en seis salas, todas con solución comprobada.": "Lumi the firefly looks after a museum of light in 3D. Turn the mirrors to bring every beam to its crystal, mix red, green and blue, split light in two, filter it with colored glass and send it through portals. Forty-eight windows in six halls, every one of them proven solvable.",
   "luz": "light",
   "espejos": "mirrors",
   "Toca un espejo para girarlo y lleva la luz a los cristales.": "Tap a mirror to turn it and bring the light to the crystals.",
@@ -54,11 +52,14 @@
   "Templo": "Temple",
   "Lumi ya no tiene más pistas": "Lumi has no more hints",
   "Gira ese espejo": "Turn that mirror",
-  "¡Dominas la luz!": "You’re a master of light!",
-  "¡Todo iluminado!": "All lit up!",
   "Toca el espejo para girarlo": "Tap the mirror to turn it",
   "Dos luces juntas hacen un color nuevo": "Two lights together make a new color",
   "El espejo de barrotes parte la luz en dos": "The barred mirror splits the light in two",
   "El vidrio solo deja pasar su color": "The glass only lets its own color through",
-  "La luz sale por el otro portal": "Light comes out of the other portal"
+  "La luz sale por el otro portal": "Light comes out of the other portal",
+  "Faroles": "Lanterns",
+  "Una mesa de óptica en 3D, un farol y una luciérnaga llamada Lumi. Gira los espejos para llevar cada rayo a su cristal, mezcla rojo, verde y azul, parte la luz en dos, fíltrala con vidrios de colores y mándala por portales. Cuarenta y ocho vidrieras en seis salas, todas con solución comprobada.": "An optics table in 3D, a lantern and a firefly called Lumi. Turn the mirrors to bring every beam to its crystal, mix red, green and blue, split light in two, filter it with colored glass and send it through portals. Forty-eight windows in six halls, every one of them proven solvable.",
+  "Todas las vidrieras, resueltas": "Every window solved",
+  "Todo iluminado": "All lit up",
+  "Repetir": "Restart"
 }

@@ -1,18 +1,12 @@
-/* Cartel de ferrocarril de los años treinta. */
-@import '@fontsource/federo/latin-400.css';
+/* Panel de salidas: fondo de hierro y latón. */
+@import '@fontsource/barlow-condensed/latin-500.css';
+@import '@fontsource/barlow-condensed/latin-600.css';
 
 :is(.stage, .game-page)[data-game='tren-de-la-tarde'] {
-  --kit-display: 'Federo', serif;
-  --kit-panel: #f6e7c6;
-  --kit-line: #e5a93b;
-  --kit-hud: #13233ae6;
-  --kit-hot: #c8402e;
-  --kit-on-hot: #fff;
-  --kit-radius: 2px;
-
-  & .kit-panel { color: #13233a; --ink: #13233a; border: 0; border-radius: 0; box-shadow: inset 0 14px 0 #c8402e, inset 0 20px 0 #f6e7c6, inset 0 26px 0 #e5a93b, 0 0 0 6px #13233a; padding-top: 52px; }
-  & .kit-play { border-radius: 2px 34px 34px 2px; border: 0; padding-right: 42px; box-shadow: -10px 0 0 #c8402e, -16px 0 0 #13233a, -22px 0 0 #f6e7c6; margin-left: 22px; font-size: 1.8rem; }
-  & .kit-play--party { box-shadow: inset 0 0 0 3px currentColor; }
-  & .kit-title { font-size: 2.1rem; }
-  & .kit-hud dd { font-size: 1.25rem; }
+  --kit-display: 'Barlow Condensed', sans-serif;
+  --kit-text: 'Barlow Condensed', sans-serif;
+  --kit-panel: #14181a;
+  --kit-line: #e4ecee;
+  --kit-hot: #cc9a3e;
+  --kit-on-hot: #14181a;
 }

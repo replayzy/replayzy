@@ -1,17 +1,17 @@
-import { BaseScene, circle, clamp, damp, line, roundRect, text } from '@/game-kit';
+import { BaseScene, circle, clamp, damp, line } from '@/game-kit';
 import type { PointerInput, SceneApi, View } from '@/game-kit';
-import { Sparks } from '@/game-kit/three';
+import { Dust, label } from '@/game-kit/studio';
 import { BAG } from './bag';
 import { HALLS, LEVELS } from './levels';
-import { Firefly, GOLD, Hall, HALL, MOODS } from './models';
+import { Hall, HALL, Lantern, MOODS, mote } from './models';
 import { BLUE, DX, DY, flipMirror, GREEN, isSolved, parse, RED, solve, trace } from './optics';
 import type { Board, Light, Trace } from './optics';
 
-const INK = '#241838';
-const CREAM = '#fff8e8';
-const LIGHTS: Record<Light, string> = { 1: '#ff3a5a', 2: '#2ee68a', 3: '#ffe04a', 4: '#3a8aff', 5: '#ff6af0', 6: '#3ae4ff', 7: '#ffffff' };
+const [INK, CREAM, GOLD] = ['#16151a', '#f2ead9', '#d8b066'];
+const TYPE = { family: "'Josefin Sans'", weight: 600 };
+const LIGHTS: Record<Light, string> = { 1: '#ff3346', 2: '#2ee07e', 3: '#ffd23a', 4: '#2f7dff', 5: '#f45cf0', 6: '#35dcff', 7: '#ffffff' };
 const colorOf = (light: Light) => LIGHTS[light] ?? '#6b7290';
-const GATES = ['#ff9a3a', '#5af0c0'];
+const GATES = ['#ff9238', '#4fe6b6'];
 const mixed = (light: Light) => (light & (light - 1)) !== 0;
 
 /** Lumi gira espejos para llevar cada color a su cristal. */
@@ -23,8 +23,8 @@ export class PrismaliaScene extends BaseScene {
   private light: Trace;
   /** Ángulo dibujado de cada espejo: persigue al real. */
   private readonly angles: number[];
-  private readonly sparks: Sparks;
-  private readonly hero: Firefly;
+  private readonly sparks: Dust;
+  private readonly hero: Lantern;
   private readonly show: boolean;
   /** Dónde vuela Lumi: va al espejo que se acaba de girar. */
   private readonly fly: { x: number; z: number };
@@ -47,10 +47,10 @@ export class PrismaliaScene extends BaseScene {
     this.board = this.start;
     this.light = trace(this.board);
     this.angles = this.board.cells.map((cell) => this.angle(cell));
-    this.sparks = new Sparks(this.world.scene, { max: 320 });
+    this.sparks = new Dust(this.world.scene, 320, 5, 1.2, true);
     const skin = BAG.skins.find(({ id }) => id === api.skin) ?? BAG.skins[0]!;
-    this.hero = new Firefly(skin.id, ...skin.colors);
-    this.world.scene.add(this.hero.group);
+    this.hero = new Lantern(skin.id, skin.colors[0]);
+    this.world.scene.add(this.hero.group, this.hero.spark);
     this.hints = 1 + api.upgrade('hint');
     this.goal = this.home;
     this.fly = { ...this.goal };
@@ -59,13 +59,13 @@ export class PrismaliaScene extends BaseScene {
 
   private get tall() { return this.api.view.height > this.api.view.width; }
   private get zone() { return Math.floor(LEVELS.indexOf(this.level) / 8); }
-  private get home() { return this.tall ? { x: 0, z: -this.start.size / 2 - 1.5 } : { x: -this.start.size / 2 - 1.5, z: 0.4 }; }
+  private get home() { return this.tall ? { x: 0, z: -this.start.size / 2 - 1.1 } : { x: -this.start.size / 2 - 1.35, z: 0.4 }; }
   private angle(cell: Board['cells'][number]) { return cell.kind === 'mirror' && cell.flip ? -Math.PI / 4 : Math.PI / 4; }
   private spot(index: number) { return { x: (index % this.board.size) - (this.board.size - 1) / 2, z: Math.floor(index / this.board.size) - (this.board.size - 1) / 2 }; }
 
   private tool(i: number) {
     const { width, height, bottom } = this.api.view;
-    return this.tall ? { x: width / 2 + (i ? 52 : -52), y: height - bottom - 42 } : { x: width - 52, y: height / 2 + (i ? 58 : -28) };
+    return this.tall ? { x: width / 2 + (i ? 52 : -52), y: height - bottom - 58 } : { x: width - 52, y: height / 2 + (i ? 58 : -28) };
   }
 
   protected pointer({ type, x, y }: PointerInput) {
@@ -135,11 +135,11 @@ export class PrismaliaScene extends BaseScene {
     this.goal = this.spot(index);
     const lit = this.count();
     api.play(lit > had ? 'catch' : 'tap', 1 + lit * 0.12);
-    this.sparks.burst(this.goal.x, 0.5, this.goal.z, { count: 7, color: [GOLD, '#ffffff'], speed: 2.5, size: 0.1, up: 2 });
+    this.sparks.burst(this.goal.x, 0.5, this.goal.z, { count: 6, color: '#ffd9a0', speed: 0.8, size: 0.09, grow: 0, life: 0.6, up: 1.2, alpha: 0.8 });
     this.board.cells.forEach((cell, i) => {
       if (cell.kind !== 'target' || this.light.received.get(i) !== cell.need || before.received.get(i) === cell.need) return;
       const { x, z } = this.spot(i);
-      this.sparks.burst(x, 0.9, z, { count: 20, color: [colorOf(cell.need), '#ffffff'], speed: 4, size: 0.13, up: 4 });
+      this.sparks.burst(x, 0.9, z, { count: 16, color: [colorOf(cell.need), '#ffffff'], speed: 1.5, size: 0.1, grow: 0, life: 0.9, up: 2.6, alpha: 0.9 });
     });
     if (isSolved(this.board, this.light)) this.finale();
   }
@@ -152,13 +152,13 @@ export class PrismaliaScene extends BaseScene {
     board.cells.forEach((cell, i) => {
       if (cell.kind !== 'target') return;
       const { x, z } = this.spot(i);
-      this.sparks.burst(x, 1, z, { count: 34, color: [colorOf(cell.need), GOLD, '#ffffff'], speed: 6, size: 0.16, up: 7 });
+      this.sparks.burst(x, 1, z, { count: 30, color: [colorOf(cell.need), '#ffe2b0', '#ffffff'], speed: 2.2, size: 0.11, grow: 0, life: 1.4, up: 4, alpha: 0.9 });
     });
     if (this.show) return;
     const extra = moves - level.par - api.upgrade('slack');
     const stars = extra <= 0 ? 3 : extra <= 4 ? 2 : 1;
     const targets = board.cells.flatMap((cell) => (cell.kind === 'target' ? [cell.need] : []));
-    this.end(level.id === String(LEVELS.length) ? '¡Dominas la luz!' : '¡Todo iluminado!', {
+    this.end(level.id === String(LEVELS.length) ? 'Todas las vidrieras, resueltas' : 'Todo iluminado', {
       delay: 2, outcome: 'won', stars, stats: [{ label: 'Giros', value: String(moves) }, { label: 'Mínimo', value: String(level.par) }],
       coins: 5 + stars * 4 + Math.floor(Number(level.id) / 3) + api.upgrade('coin') * 4,
       counts: { wins: 1, lit: targets.length, mixes: targets.filter(mixed).length, clean: Number(moves <= level.par), alone: Number(this.asked === 0), hall: Number(level.id) },
@@ -199,34 +199,44 @@ export class PrismaliaScene extends BaseScene {
     const { bits } = this.world;
     const look = HALL[this.zone]!;
     const h = this.board.size / 2;
-    bits.slab.put(0, -1.1, 0, { sx: 70, sy: 1, sz: 70, color: look.ground });
-    bits.slab.put(0, -0.42, 0, { sx: h * 2 + 0.9, sy: 0.5, sz: h * 2 + 0.9, color: GOLD });
-    bits.slab.put(0, -0.36, 0, { sx: h * 2 + 0.6, sy: 0.5, sz: h * 2 + 0.6, color: look.rim });
-    bits.slab.put(0, -0.32, 0, { sx: h * 2 + 0.1, sy: 0.5, sz: h * 2 + 0.1, color: '#1a1028' });
-    for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) bits.pillar.put(a * (h + 1.1), -0.6, b * (h + 1.1) - (b > 0 ? 0.2 : 0), { s: b > 0 ? 0.5 : 0.95, color: look.rim });
-    for (let i = 0; i < 26; i++) {
-      const angle = i * 2.4;
-      const far = h + 2.6 + (i % 6) * 0.95;
-      const [x, z] = [Math.sin(angle) * far * 1.15, Math.cos(angle) * far];
-      if (Math.abs(x) < h + 1.6 && Math.abs(z) < h + 1.6) continue;
-      if (z > h) bits.spire.put(x, -0.6, z, { s: 0.55, ry: i, color: look.deco });
-      else bits.spire.put(x, -0.6, z, { s: 0.8 + (i % 4) * 0.3, ry: i, color: look.deco });
+    bits.base.put(0, -0.75, 0);
+    bits.table.put(0, -0.45, 0, { sx: h * 2 + 0.94, sz: h * 2 + 0.94, color: look.rim });
+    bits.inlay.put(0, -0.175, 0, { sx: h * 2 + 0.34, sz: h * 2 + 0.34 });
+    for (const a of [-1, 1]) for (const b of [-1, 1]) {
+      bits.post.put(a * (h + 0.3), -0.15, b * (h + 0.3), { s: 0.62 });
+      bits.claw.put(a * (h - 0.2), -0.75, b * (h + 0.4));
     }
-    for (let i = 0; i < 44; i++) bits.star.put(Math.sin(i * 5.1) * (h + 6), 0.4 + ((i * 0.37 + time * 0.12) % 3), Math.cos(i * 3.7) * (h + 5) - 1, { color: i % 3 ? look.deco : '#fff4c0', s: 0.6 + Math.sin(time * 2 + i) * 0.4 });
+    // Minerales de la sala, alrededor de la mesa.
+    for (let i = 0; i < 34; i++) {
+      const angle = i * 2.4;
+      const far = h + 1.7 + (i % 6) * 0.8;
+      const [x, z] = [Math.sin(angle) * far * 1.25, Math.cos(angle) * far];
+      if (Math.abs(x) < h + 1 && Math.abs(z) < h + 1) continue;
+      // Hueco para el farol.
+      if (Math.hypot(x - this.home.x, z - this.home.z) < 1.2) continue;
+      bits.shard.put(x, -0.75, z, { s: (z > h ? 0.6 : 0.85) + (i % 4) * 0.22, ry: i * 1.7, color: look.deco });
+    }
+    for (let i = 0; i < 16; i++) {
+      const at = mote(i, time, h + 2);
+      bits.dot.put(at.x, at.y, at.z, { color: '#8a7a62', s: 0.14 + (i % 3) * 0.05 });
+    }
   }
 
   private pieces(time: number) {
     const { bits } = this.world;
     const { board, light } = this;
     const look = HALL[this.zone]!;
+    const lamps: { x: number; z: number; color: string }[] = [];
     board.cells.forEach((cell, i) => {
       const { x, z } = this.spot(i);
-      const wave = this.solved ? Math.max(0, Math.sin(clamp(this.solved * 7 - Math.hypot(x, z) * 1.1, 0, Math.PI))) * 0.25 : 0;
+      const wave = this.solved ? Math.max(0, Math.sin(clamp(this.solved * 7 - Math.hypot(x, z) * 1.1, 0, Math.PI))) * 0.08 : 0;
       bits.tile.put(x, wave, z, { color: look.tile[(i + Math.floor(i / board.size) * (1 - (board.size % 2))) % 2] });
       if (cell.kind === 'mirror') {
-        bits.spot.put(x, wave, z, { color: i === this.advice ? '#fff4b0' : '#8a68c0' });
-        bits[cell.split ? 'split' : 'mirror'].put(x, 0.06 + wave, z, { ry: this.angles[i], s: 1 });
-        if (i === this.advice) bits.glow.put(x, 0.4, z, { color: '#ffe066', s: 0.8 + Math.sin(time * 6) * 0.1 });
+        bits[cell.split ? 'split' : 'mirror'].put(x, wave, z, { ry: this.angles[i] });
+        if (i === this.advice) {
+          bits.ring.put(x, 0.03, z, { color: '#ffd27a', s: 1 + Math.sin(time * 5) * 0.04 });
+          bits.glow.put(x, 0.4, z, { color: '#a87838', s: 0.9 });
+        }
       } else if (cell.kind === 'source') {
         bits.lamp.put(x, wave, z, { ry: Math.atan2(DX[cell.dir], DY[cell.dir]) });
         bits.bulb.put(x, wave, z, { ry: Math.atan2(DX[cell.dir], DY[cell.dir]), color: colorOf(cell.light) });
@@ -234,46 +244,58 @@ export class PrismaliaScene extends BaseScene {
         bits.cage.put(x, wave, z);
         bits.glass.put(x, wave, z, { color: colorOf(cell.tint) });
       } else if (cell.kind === 'gate') {
-        bits.gate.put(x, wave, z, { color: INK });
-        bits.swirl.put(x, wave, z, { ry: time * 3, color: GATES[cell.pair] });
-        bits.pool.put(x, 0.14 + wave, z, { s: 0.42, color: GATES[cell.pair] });
+        bits.gate.put(x, wave, z);
+        bits.swirl.put(x, wave, z, { ry: time * 0.9, color: GATES[cell.pair] });
+        bits.glow.put(x, 0.12 + wave, z, { s: 0.5, color: GATES[cell.pair] });
       } else if (cell.kind === 'target') {
         const got = light.received.get(i) ?? 0;
         const lit = got === cell.need;
         const color = colorOf(cell.need);
         bits.stand.put(x, wave, z);
-        const lift = lit ? 0.12 + Math.sin(time * 3 + i) * 0.05 : 0;
-        bits[lit ? 'shine' : 'gem'].put(x, wave + lift, z, { ry: lit ? time : 0.3, color: lit ? color : this.dim(cell.need) });
+        bits[lit ? 'shine' : 'gem'].put(x, wave, z, { ry: lit ? time * 0.4 : 0.3, color: lit ? color : this.dim(cell.need), s: 1.12 });
         if (lit) {
-          bits.glow.put(x, 0.6, z, { s: 0.62 + Math.sin(time * 4 + i) * 0.05, color });
-          bits.glow.put(x, 0.6, z, { s: 0.48, color });
-          bits.pool.put(x, 0.03, z, { s: 0.85, color });
+          bits.glow.put(x, 0.6, z, { s: 1 + Math.sin(time * 2 + i) * 0.04, color });
+          lamps.push({ x, z, color });
         }
         // Un punto por cada color que pide: se entiende también sin distinguirlos.
         const parts = [RED, GREEN, BLUE].filter((part) => cell.need & part);
-        parts.forEach((part, k) => bits.dot.put(x + (k - (parts.length - 1) / 2) * 0.24, 0.2 + wave, z + 0.42, { color: got & part ? '#ffffff' : colorOf(part), s: got & part ? 1.25 : 1 }));
+        parts.forEach((part, k) => {
+          const at = [x + (k - (parts.length - 1) / 2) * 0.21, 0.06 + wave, z + 0.41] as const;
+          bits.dotRim.put(...at);
+          bits.dot.put(...at, { color: got & part ? '#ffffff' : colorOf(part), s: got & part ? 1.15 : 0.95 });
+        });
       }
     });
+    this.world.shineOn(lamps, 1 + Math.sin(time * 2) * 0.05);
   }
 
-  private dim(light: Light) { return `#${[RED, GREEN, BLUE].map((part) => (light & part ? 'b0' : '4a')).join('')}`; }
+  private dim(light: Light) { return `#${[RED, GREEN, BLUE].map((part) => (light & part ? 'a8' : '2c')).join('')}`; }
 
   private beams(time: number) {
     const { bits } = this.world;
     const { size, cells } = this.board;
-    const pulse = 1 + Math.sin(time * 7) * 0.1;
-    for (const { x, y, dir, light, exits } of this.light.beams) {
+    const pulse = 1 + Math.sin(time * 4) * 0.05;
+    // Dos rayos por el mismo tramo se ven como uno, con la mezcla de sus colores.
+    const paths = new Map<string, Trace['beams'][number]>();
+    for (const beam of this.light.beams) {
+      const { x, y, dir, exits } = beam;
+      const [ax, ay] = exits ? [x, y] : [Math.min(x, x + DX[dir]), Math.min(y, y + DY[dir])];
+      const key = `${ax} ${ay} ${exits ? dir + 10 : dir % 2}`;
+      const known = paths.get(key);
+      paths.set(key, known ? { ...known, light: known.light | beam.light } : beam);
+    }
+    for (const { x, y, dir, light, exits } of paths.values()) {
       const { x: px, z: pz } = this.spot(y * size + x);
       const reach = exits ? 0.48 : 1;
-      const from = cells[y * size + x]!.kind === 'source' ? 0.4 : 0;
+      const from = cells[y * size + x]!.kind === 'source' ? 0.36 : 0;
       const middle = (from + reach) / 2;
       const [bx, bz] = [px + DX[dir] * middle, pz + DY[dir] * middle];
       const ry = dir % 2 ? 1.571 : 0;
       const color = colorOf(light);
-      bits.beam.put(bx, 0.45, bz, { ry, sz: reach - from + 0.03, color });
-      bits.aura.put(bx, 0.45, bz, { ry, sz: reach - from, sx: pulse, sy: pulse, color });
-      bits.aura.put(bx, 0.02, bz, { ry, sz: reach - from, sx: 1.7, sy: 0.05, color });
-      if (exits) bits.dot.put(px + DX[dir] * reach, 0.45, pz + DY[dir] * reach, { color, s: 0.9 });
+      bits.beam.put(bx, 0.45, bz, { ry, sz: reach - from + 0.01, color });
+      bits.aura.put(bx, 0.45, bz, { ry, sz: reach - from, sx: pulse, color });
+      bits.wash.put(bx, 0.012, bz, { ry, sz: reach - from, color });
+      if (exits) bits.glow.put(px + DX[dir] * reach, 0.45, pz + DY[dir] * reach, { color, s: 0.26 });
     }
     if (this.cursor !== null) {
       const { x, z } = this.spot(this.cursor);
@@ -290,24 +312,26 @@ export class PrismaliaScene extends BaseScene {
     this.pieces(time);
     this.beams(time);
     world.flush();
-    const { group } = this.hero;
-    const away = clamp((Math.hypot(this.fly.x, this.fly.z) - this.board.size / 2) / 1.2, 0, 1);
-    group.position.set(this.fly.x, 0.95 - away * 0.75 + Math.sin(time * 2.6) * 0.1, this.fly.z - 0.25);
-    group.rotation.set(-0.2, Math.sin(time) * 0.2 + (tall ? 0 : 0.35) * away, clamp((this.fly.x - this.goal.x) * 0.2, -0.4, 0.4));
-    group.scale.setScalar(0.62 + away * 0.45);
-    this.hero.flap(time);
+    const { group, spark } = this.hero;
+    const { home } = this;
+    group.position.set(home.x, -0.75, home.z);
+    group.scale.setScalar(tall ? 1.05 : 1.35);
+    spark.position.set(this.fly.x + Math.sin(time * 1.7) * 0.16, 1.15 + Math.sin(time * 2.3) * 0.12, this.fly.z + Math.cos(time * 1.3) * 0.16);
+    this.hero.burn(time);
     this.sparks.render();
     world.light(0, 0, 0);
     const jolt = this.shake.offset();
     const [jx, jy] = [jolt.x * 0.01, jolt.y * 0.01];
     if (this.show) {
+      world.depth();
       if (tall) world.aim(view, 34, [1, 12, 9.5], [0, 0, -0.3], true);
-      else world.aim(view, 32, [-3.4, 8.2, 8.8], [-1.2, 0, 0.1], true);
+      else world.aim(view, 32, [-3.6, 6.4, 8.2], [-1.7, 0, 0.2], true);
       return;
     }
     const h = this.board.size / 2 + 0.4;
-    const free = { top: view.top + (api.party ? 42 : 10), low: view.height - view.bottom - (tall ? 92 : 12) };
+    const free = { top: view.top + (api.party ? 42 : 10), low: view.height - view.bottom - (tall ? 112 : 12) };
     const points: [number, number, number][] = [[-h, 0, h], [h, 0, h], [-h, tall ? 0 : 0.8, -h], [h, tall ? 0 : 0.8, -h], ...(tall ? [[0, 1.3, -h - 1.2] as [number, number, number]] : [[-h - 1.9, 0, 0], [h + 1.2, 0, 0]] as [number, number, number][])];
+    world.depth();
     world.frame(view, 28, free, points, (d, s) => [[jx + (tall ? 0 : -0.35), d * 0.82 + jy, d * 0.57 + s], [jx + (tall ? 0 : -0.35), jy, s]]);
     this.overlay(ctx, view);
   }
@@ -320,38 +344,45 @@ export class PrismaliaScene extends BaseScene {
       if (cell.kind !== 'target' || (got & ~cell.need) === 0) return;
       const { x, z } = this.spot(i);
       const at = world.project(view, x, 1.25, z);
-      circle(ctx, at.x, at.y, 12, INK);
-      circle(ctx, at.x, at.y, 10, '#ff3a5a');
-      line(ctx, [[at.x - 4, at.y - 4], [at.x + 4, at.y + 4]], '#ffffff', 3);
-      line(ctx, [[at.x + 4, at.y - 4], [at.x - 4, at.y + 4]], '#ffffff', 3);
+      circle(ctx, at.x, at.y, 11, INK);
+      circle(ctx, at.x, at.y, 9.5, '#c8372e');
+      line(ctx, [[at.x - 3.5, at.y - 3.5], [at.x + 3.5, at.y + 3.5]], CREAM, 2);
+      line(ctx, [[at.x + 3.5, at.y - 3.5], [at.x - 3.5, at.y + 3.5]], CREAM, 2);
     });
     if (!this.solved) for (const i of [0, 1]) {
       const { x, y } = this.tool(i);
-      circle(ctx, x, y, 32, GOLD);
-      circle(ctx, x, y, 28.5, i && this.hints > 0 ? '#ffe89a' : i ? '#a89ab8' : CREAM);
-      if (i) {
-        text(ctx, String(this.hints), x, y + 6, 21, INK);
-        text(ctx, 'PISTA', x, y - 13, 9.5, INK);
-      } else {
+      const live = i ? this.hints > 0 : this.moves > 0;
+      ctx.save();
+      ctx.globalAlpha = live ? 1 : 0.5;
+      circle(ctx, x, y, 28, 'rgb(22 21 26 / .72)');
+      ctx.beginPath();
+      ctx.arc(x, y, 28, 0, Math.PI * 2);
+      ctx.lineWidth = 1.25;
+      ctx.strokeStyle = 'rgb(242 234 217 / .7)';
+      ctx.stroke();
+      if (i) label(ctx, String(this.hints), x, y + 1.5, 23, GOLD, TYPE);
+      else {
         ctx.beginPath();
-        ctx.arc(x, y, 11, -Math.PI * 0.3, Math.PI * 1.35);
-        ctx.lineWidth = 4;
-        ctx.strokeStyle = INK;
+        ctx.arc(x, y, 9.5, -Math.PI * 0.3, Math.PI * 1.35);
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = CREAM;
         ctx.stroke();
-        line(ctx, [[x - 13, y - 14], [x - 5, y - 10], [x - 9, y - 2]], INK, 4);
+        line(ctx, [[x - 11, y - 12], [x - 4.5, y - 8.5], [x - 8, y - 2]], CREAM, 2);
       }
+      ctx.shadowColor = '#000';
+      ctx.shadowBlur = 6;
+      label(ctx, i ? 'Pista' : 'Repetir', x, y + 42, 14, CREAM, TYPE);
+      ctx.restore();
     }
     const tips: Record<string, string> = { 1: 'Toca el espejo para girarlo', 9: 'Dos luces juntas hacen un color nuevo', 17: 'El espejo de barrotes parte la luz en dos', 25: 'El vidrio solo deja pasar su color', 33: 'La luz sale por el otro portal' };
     const intro = tips[this.level.id];
     const message = this.note.t > 0 ? this.note.text : intro && time < 6 ? intro : '';
     if (!message) return;
-    const wide = Math.min(view.width - 16, message.length * 10 + 36);
-    const y = view.top + (this.api.party ? 58 : 24);
     ctx.save();
     ctx.globalAlpha = clamp((this.note.t > 0 ? this.note.t : 6 - time) * 4, 0, 1);
-    roundRect(ctx, view.width / 2 - wide / 2, y - 20, wide, 40, 6, GOLD);
-    roundRect(ctx, view.width / 2 - wide / 2 + 3, y - 17, wide - 6, 34, 4, INK);
-    text(ctx, message, view.width / 2, y + 1, 16, '#ffe9b0', 'center', wide - 24);
+    ctx.shadowColor = 'rgb(0 0 0 / .9)';
+    ctx.shadowBlur = 10;
+    label(ctx, message, view.width / 2, view.top + (this.api.party ? 58 : 20), Math.min(20, (view.width - 24) / (message.length * 0.47)), CREAM, TYPE);
     ctx.restore();
   }
 }

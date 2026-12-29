@@ -2,17 +2,17 @@ import type { BagConfig } from '@/game-kit';
 
 export const BAG: BagConfig = {
   title: 'Farol de Lumi',
-  coin: { name: 'destellos', color: '#ffd75a' },
-  skinNoun: 'Capas',
+  coin: { name: 'destellos', color: '#d8b066' },
+  skinNoun: 'Faroles',
   skins: [
-    { id: 'farolero', name: 'Farolero', hint: 'Enciende la noche', price: 0, colors: ['#ffe066', '#7a4ab8'] },
-    { id: 'marinero', name: 'Marinero', hint: 'Guarda del faro', price: 120, colors: ['#8af0ff', '#2a5ac0'] },
-    { id: 'jardin', name: 'De jardín', hint: 'Vive en una maceta', price: 280, colors: ['#b8ff7a', '#3a9048'] },
-    { id: 'cristalero', name: 'Vidriero', hint: 'Un parche de cada color', price: 480, colors: ['#ff9ad0', '#e8604a'] },
-    { id: 'polar', name: 'Polar', hint: 'Brilla bajo la aurora', price: 800, colors: ['#c8f4ff', '#f0f6ff'] },
-    { id: 'mago', name: 'Mago', hint: 'La luz es su mejor truco', price: 1200, colors: ['#c89aff', '#3a2a8a'] },
-    { id: 'faraon', name: 'Faraón', hint: 'Tres mil años encendido', price: 1800, colors: ['#ffc23a', '#1a7ab8'] },
-    { id: 'eclipse', name: 'Eclipse', hint: 'Oscuro por fuera, luz por dentro', price: 2800, colors: ['#fff4d0', '#2a2038'] },
+    { id: 'farolero', name: 'Farolero', hint: 'Enciende la noche', price: 0, colors: ['#ffd27a', '#2c2a2a'] },
+    { id: 'marinero', name: 'Marinero', hint: 'Guarda del faro', price: 120, colors: ['#a8e0f0', '#b8894a'] },
+    { id: 'jardin', name: 'De jardín', hint: 'Vive en una maceta', price: 280, colors: ['#c8e890', '#5c7a68'] },
+    { id: 'cristalero', name: 'Vidriero', hint: 'Un parche de cada color', price: 480, colors: ['#f0a0a8', '#8a5a44'] },
+    { id: 'polar', name: 'Polar', hint: 'Brilla bajo la aurora', price: 800, colors: ['#d4ecf8', '#c4ccd2'] },
+    { id: 'mago', name: 'Mago', hint: 'La luz es su mejor truco', price: 1200, colors: ['#b8b0f0', '#3a3d58'] },
+    { id: 'faraon', name: 'Faraón', hint: 'Tres mil años encendido', price: 1800, colors: ['#ffbe4a', '#d0a040'] },
+    { id: 'eclipse', name: 'Eclipse', hint: 'Oscuro por fuera, luz por dentro', price: 2800, colors: ['#fff0cc', '#17161a'] },
   ],
   upgrades: [
     { id: 'hint', name: 'Lente fina', hint: 'Una pista más en cada vidriera', prices: [150, 380, 800] },

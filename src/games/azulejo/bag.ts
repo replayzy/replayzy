@@ -2,20 +2,20 @@ import type { BagConfig } from '@/game-kit';
 
 /** Cada colección cambia los colores de todo el taller: base, dibujo, claro y acento. */
 export const PALETTES: Record<string, readonly [string, string, string, string]> = {
-  lisboa: ['#f4f8ff', '#1f55b0', '#8fb6e8', '#f0b52b'],
-  sevilla: ['#fff6e0', '#1f8a5a', '#9ad8a8', '#f08a2a'],
-  talavera: ['#fffaf0', '#d8622a', '#ffc88a', '#2a5ab8'],
-  marrakech: ['#f8fff8', '#0f8a96', '#8adce0', '#e84a5a'],
-  modernista: ['#fff4f8', '#8a4ab8', '#dcb4f0', '#5ac8a0'],
-  mercado: ['#fffbe8', '#d83a48', '#ffb0a8', '#3a9ae0'],
-  noche: ['#3a4488', '#f4e8c0', '#7a88d8', '#ff8a5a'],
-  palacio: ['#fff8dc', '#b8860e', '#ffe08a', '#a81e40'],
+  lisboa: ['#ece8dc', '#23478a', '#7f9cc4', '#c99a35'],
+  sevilla: ['#ebe5d2', '#2c6b4c', '#8fb39a', '#c17a32'],
+  talavera: ['#ede5d3', '#b5652b', '#dcb27c', '#2c4c86'],
+  marrakech: ['#e6e8df', '#1d6a70', '#7fb0ae', '#a8483c'],
+  modernista: ['#ebe4dc', '#6d4a6e', '#b9a0b6', '#6f9a7c'],
+  mercado: ['#ece4d4', '#9c3a34', '#d29a8c', '#3f6f93'],
+  noche: ['#26304e', '#dccfa6', '#6b7aa6', '#c07a48'],
+  palacio: ['#ece0bd', '#8f6a1f', '#cdb06a', '#6e2430'],
 };
 const skin = (id: string, name: string, hint: string, price: number) => ({ id, name, hint, price, colors: [PALETTES[id]![1], PALETTES[id]![3]] as [string, string] });
 
 export const BAG: BagConfig = {
   title: 'Taller',
-  coin: { name: 'escudos', color: '#f0b52b' },
+  coin: { name: 'escudos', color: '#c99a35' },
   skinNoun: 'Colecciones',
   skins: [
     skin('lisboa', 'Lisboa', 'El azul de toda la vida', 0),

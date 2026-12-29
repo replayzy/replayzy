@@ -1,16 +1,12 @@
-/* Ártico: bloques de hielo gruesos y rojo de casco. */
-@import '@fontsource/titan-one/latin-400.css';
+/* Puente de mando: letra de casco, panel oscuro y naranja de salvamento. */
+@import '@fontsource/barlow-condensed/latin-500.css';
+@import '@fontsource/barlow-condensed/latin-600.css';
 
 :is(.stage, .game-page)[data-game='rompehielos'] {
-  --kit-display: 'Titan One', serif;
-  --kit-panel: #12456b;
-  --kit-line: #d9f4ff;
-  --kit-hud: #0c2d4fe0;
-  --kit-hot: #ff4b4b;
-  --kit-on-hot: #fff;
-  --kit-radius: 12px;
-
-  & .kit-play { border: 0; border-radius: 16px; box-shadow: inset 0 5px 0 #ffffff99, 0 9px 0 #b98400, 0 14px 0 #0c2d4f; font-size: 1.7rem; }
-  & .kit-panel { border: 6px solid #d9f4ff; border-radius: 20px; box-shadow: 0 12px 0 #3f86b8; }
-  & .kit-title { font-size: 1.8rem; }
+  --kit-display: 'Barlow Condensed', sans-serif;
+  --kit-text: 'Barlow Condensed', sans-serif;
+  --kit-panel: #0e181d;
+  --kit-line: #e4ecee;
+  --kit-hot: #e07a3c;
+  --kit-on-hot: #0e181d;
 }

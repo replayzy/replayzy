@@ -1,13 +1,14 @@
 import { createCanvasGame } from '@/game-kit';
-import { createStage } from '@/game-kit/three';
+import { createStudioStage } from '@/game-kit/studio';
 import { BAG } from './bag';
 import { OrbitScene } from './scene';
 import './theme.css';
 
 export default createCanvasGame({
   view: { landscape: { width: 760, height: 620 }, portrait: { width: 500, height: 720 } },
-  background: '#28133a',
-  font: "'Righteous'",
+  background: '#07080c',
+  look: 'studio',
+  font: "'Barlow Condensed'",
   gesture: 'tap',
   voice: { wave: 'sine' },
   music: {
@@ -17,7 +18,7 @@ export default createCanvasGame({
   },
   keys: { Space: 'launch', ArrowUp: 'launch', KeyW: 'launch', Enter: 'launch' },
   bag: BAG,
-  stage: createStage,
+  stage: createStudioStage,
   showcase: (api) => new OrbitScene(api, true),
   create: (api) => new OrbitScene(api),
 });

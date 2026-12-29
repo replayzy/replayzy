@@ -2,17 +2,17 @@ import type { BagConfig } from '@/game-kit';
 
 export const BAG: BagConfig = {
   title: 'Taller ferroviario',
-  coin: { name: 'billetes', color: '#e5a93b' },
+  coin: { name: 'billetes', color: '#c89c44' },
   skinNoun: 'Locomotoras',
   skins: [
-    { id: 'tarde', name: 'La Vespertina', hint: 'Sale siempre a las siete', price: 0, colors: ['#c8402e', '#13233a'] },
-    { id: 'verde', name: 'Lechuga Exprés', hint: 'Huele a campo recién cortado', price: 120, colors: ['#4f8f45', '#f6e7c6'] },
-    { id: 'bala', name: 'Bala Azul', hint: 'Llega antes de salir', price: 280, colors: ['#eef4fa', '#2f7fd8'] },
-    { id: 'mina', name: 'Pico y Pala', hint: 'Criada bajo tierra', price: 480, colors: ['#8a6a4a', '#ffc82e'] },
-    { id: 'circo', name: 'Gran Carromato', hint: 'Con león en segunda clase', price: 800, colors: ['#e84a8a', '#ffd23f'] },
-    { id: 'gato', name: 'Miautren', hint: 'Ronronea en las curvas', price: 1200, colors: ['#ff9a3a', '#3a2a3a'] },
-    { id: 'noche', name: 'Coche Cama', hint: 'Silencio, por favor', price: 1800, colors: ['#3a2f7a', '#c8b8ff'] },
-    { id: 'oro', name: 'La Real', hint: 'Solo para reinas y ministros', price: 2800, colors: ['#ffc82e', '#8a1e3a'] },
+    { id: 'tarde', name: 'La Vespertina', hint: 'Sale siempre a las siete', price: 0, colors: ['#8c1c18', '#c89c44'] },
+    { id: 'verde', name: 'La Campiña', hint: 'Para en todos los pueblos', price: 120, colors: ['#1c4c30', '#d8c890'] },
+    { id: 'bala', name: 'Bala Azul', hint: 'Llega antes de salir', price: 280, colors: ['#2c5c94', '#d0d4d4'] },
+    { id: 'mina', name: 'Pico y Pala', hint: 'Criada bajo tierra', price: 480, colors: ['#34363a', '#c8942c'] },
+    { id: 'circo', name: 'Costa Norte', hint: 'Diésel de largo recorrido', price: 800, colors: ['#246870', '#e0d8c0'] },
+    { id: 'gato', name: 'Cercanías 440', hint: 'Eléctrica y silenciosa', price: 1200, colors: ['#c0541c', '#e4e0d4'] },
+    { id: 'noche', name: 'Coche Cama', hint: 'Silencio, por favor', price: 1800, colors: ['#1c2848', '#c0a058'] },
+    { id: 'oro', name: 'La Real', hint: 'Solo para reinas y ministros', price: 2800, colors: ['#5c1424', '#c89c3c'] },
   ],
   upgrades: [
     { id: 'whistle', name: 'Silbato de repuesto', hint: 'Un descarrilamiento más', prices: [400, 1200] },

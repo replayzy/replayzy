@@ -11,8 +11,8 @@ export default defineGame({
   tags: ['río', 'esquivar', 'canoa', 'sin fin', '3d'],
   publishedAt: '2026-12-26',
   popularity: 90,
-  accent: '#9c3320',
-  world: { paper: '#ead9b5', ink: '#1d1a16', primary: '#9c3320', onPrimary: '#ffffff' },
+  accent: '#4c6c54',
+  world: { paper: '#141a18', ink: '#ece8dc', primary: '#d8943c', onPrimary: '#141a18' },
   flagship: true,
   status: 'published',
   fullscreen: true,
@@ -20,7 +20,7 @@ export default defineGame({
   howToPlay: [
     'El río te lleva solo: tú diriges.',
     'Esquiva rocas, troncos y remolinos.',
-    'Pesca truchas al vuelo: diez puntos cada una.',
+    'Pesca truchas al vuelo: tres puntos cada una.',
   ],
   controls: {
     desktop: [{ input: '← →', action: 'Remar a los lados' }, { input: 'Ratón pulsado', action: 'Ir hacia el cursor' }],

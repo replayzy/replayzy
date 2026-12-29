@@ -2,17 +2,17 @@ import type { BagConfig } from '@/game-kit';
 
 export const BAG: BagConfig = {
   title: 'Observatorio',
-  coin: { name: 'polvo estelar', color: '#ffe08a' },
+  coin: { name: 'polvo estelar', color: '#f0cc88' },
   skinNoun: 'Cometas',
   skins: [
-    { id: 'chispa', name: 'Chispa', hint: 'Un cometa con muchas ganas', price: 0, colors: ['#ffd23f', '#ff8a3a'] },
-    { id: 'hielo', name: 'Copo', hint: 'Deja un rastro de escarcha', price: 120, colors: ['#8ae8ff', '#ffffff'] },
-    { id: 'gato', name: 'Gato cósmico', hint: 'Siempre cae en órbita', price: 280, colors: ['#ff9a5a', '#ffe0b0'] },
-    { id: 'perro', name: 'Laika', hint: 'La primera en salir', price: 480, colors: ['#f4ecdc', '#b8784a'] },
-    { id: 'alien', name: 'Marciano', hint: 'Juega en casa', price: 800, colors: ['#7ae05a', '#d0ff8a'] },
-    { id: 'robot', name: 'Sonda', hint: 'Calcula cada salto', price: 1200, colors: ['#c8d4e8', '#5ad8ff'] },
-    { id: 'dragon', name: 'Dragón', hint: 'Fuego de verdad en la cola', price: 1800, colors: ['#e8485a', '#ffb02a'] },
-    { id: 'nova', name: 'Supernova', hint: 'Todos los colores del cielo', price: 2800, colors: ['#ff7af0', '#7af0ff'] },
+    { id: 'chispa', name: 'Encke', hint: 'Vuelve cada tres años y pico', price: 0, colors: ['#ffe2b0', '#d98a3c'] },
+    { id: 'hielo', name: 'Hale-Bopp', hint: 'Se vio a simple vista año y medio', price: 120, colors: ['#e8f4ff', '#5c9cd0'] },
+    { id: 'gato', name: 'Halley', hint: 'Pasa una vez cada 76 años', price: 280, colors: ['#f4ead8', '#b8946c'] },
+    { id: 'perro', name: 'Sputnik 2', hint: 'El que llevó a Laika', price: 480, colors: ['#e0e4e8', '#7ca0bc'] },
+    { id: 'alien', name: 'Lovejoy', hint: 'Verde por el carbono', price: 800, colors: ['#d0ffd8', '#3ca870'] },
+    { id: 'robot', name: 'Sonda', hint: 'Calcula cada salto', price: 1200, colors: ['#d8e4f0', '#4c98c8'] },
+    { id: 'dragon', name: 'McNaught', hint: 'El de la cola en abanico', price: 1800, colors: ['#ffd8b8', '#d0583a'] },
+    { id: 'nova', name: 'Supernova', hint: 'Todos los colores del cielo', price: 2800, colors: ['#ffd0a0', '#38b0ac'] },
   ],
   upgrades: [
     { id: 'shield', name: 'Escudo de salida', hint: 'Empieza con un segundo intento', prices: [320, 1100] },

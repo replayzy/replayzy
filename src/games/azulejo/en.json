@@ -34,7 +34,6 @@
   "Consigue 8000 puntos": "Score 8000 points",
   "Azulejo": "Lisbon Tiles",
   "Encaja, completa la fila y deja sitio.": "Fit it in, finish the row and leave some room.",
-  "Reviste las fachadas del barrio con piezas de azulejo en 3D. Completa filas y columnas para cobrarlas, recoge los soles, peces y gallos que pide cada encargo y saca el martillo cuando falte sitio. No hay prisa, pero sí consecuencias, y un gato que lo ve todo.": "Cover the neighborhood’s walls with tile pieces in 3D. Complete rows and columns to clear them, collect the suns, fish and roosters each order asks for, and bring out the hammer when you run out of room. There’s no rush, but there are consequences, and a cat that sees it all.",
   "encajar": "fitting",
   "Arrastra una pieza al paño.": "Drag a piece onto the wall.",
   "Filas y columnas completas desaparecen; recoge los dibujos del cartel.": "Full rows and columns disappear; collect the drawings on the sign.",
@@ -54,14 +53,16 @@
   "Martillo": "Hammer",
   "Cambiar": "Swap",
   "+{0} · racha ×{1}": "+{0} · streak ×{1}",
-  "¡{0} líneas! ¡Qué arte!": "{0} lines! What an artist!",
-  "¡Doble!": "Double!",
-  "¡Encargo listo! +{0}": "Order done! +{0}",
   "Regalo: {0}": "Gift: {0}",
   "No cabe ninguna más": "Nothing else fits",
   "Guarda el martillo para cuando la pared esté casi llena.": "Save the hammer for when the wall is almost full.",
   "Encargo": "Order",
   "Toca la pared donde quieras golpear": "Tap the wall where you want to hit",
   "No cabe nada: usa una herramienta": "Nothing fits: use a tool",
-  "Encargo {0}: recoge los dibujos": "Order {0}: collect the drawings"
+  "Encargo {0}: recoge los dibujos": "Order {0}: collect the drawings",
+  "Reviste las fachadas del barrio con piezas de azulejo en 3D. Completa filas y columnas para cobrarlas, recoge los soles, peces y gallos que pide cada encargo y saca el martillo cuando falte sitio. No hay prisa, pero cada pieza mal puesta se nota.": "Cover the neighborhood’s walls with tile pieces in 3D. Complete rows and columns to clear them, collect the suns, fish and roosters each order asks for, and bring out the hammer when you run out of room. There’s no rush, but every badly placed piece shows.",
+  "{0} líneas de una vez": "{0} lines at once",
+  "Doble línea": "Double line",
+  "Encargo terminado: +{0}": "Order finished: +{0}",
+  "Hecho": "Done"
 }

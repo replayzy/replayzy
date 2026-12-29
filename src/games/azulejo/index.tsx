@@ -1,12 +1,13 @@
 import { createCanvasGame } from '@/game-kit';
-import { createStage } from '@/game-kit/three';
+import { createStudioStage } from '@/game-kit/studio';
 import { BAG } from './bag';
 import { AzulejoScene } from './scene';
 import './theme.css';
 
 export default createCanvasGame({
   view: { landscape: { width: 820, height: 600 }, portrait: { width: 460, height: 780 } },
-  background: '#f7efdf',
+  background: '#1b2230',
+  look: 'studio',
   font: '\'Yeseva One\'',
   gesture: 'drag',
   calm: false,
@@ -17,7 +18,7 @@ export default createCanvasGame({
     lead: '7.......6.5.4...5.......4.3.2...3...4...5...3...2...............',
   },
   bag: BAG,
-  stage: createStage,
+  stage: createStudioStage,
   showcase: (api) => new AzulejoScene(api, true),
   create: (api) => new AzulejoScene(api),
 });
