@@ -205,7 +205,7 @@ function CanvasGame({ config, game, session }: GameProps & { config: CanvasGameC
   }, [game]);
 
   const running = phase === 'playing' || (phase === 'party' && round.stage === 'live');
-  useEffect(() => (running && !session.muted && config.music ? playTune(config.music) : undefined), [running, session.muted, config]);
+  useEffect(() => (running && !session.muted && config.music ? (typeof config.music === 'function' ? config.music() : playTune(config.music)) : undefined), [running, session.muted, config]);
 
   const onFrame = useCallback(() => {
     const now = performance.now();
