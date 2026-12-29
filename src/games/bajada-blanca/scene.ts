@@ -1,7 +1,8 @@
 import { BaseScene, clamp, damp, rivalFace } from '@/game-kit';
 import type { PointerInput, SceneApi, View } from '@/game-kit';
 import { Dust, label, meter, Notes } from '@/game-kit/studio';
-import { MOODS, Mountain, Skier, snowAt } from './models';
+import { MOODS, Mountain, snowAt } from './models';
+import { Skier } from './riders';
 import { EDGE, LEAD, Run, ZONE } from './run';
 import type { Power } from './run';
 

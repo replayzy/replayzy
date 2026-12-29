@@ -19,3 +19,6 @@ export type { Look } from './stage';
 export { blendTone, data, print, surface, tone } from './surface';
 export type { Surface, Tone } from './surface';
 export { Water, waterSkin } from './water';
+export { helmet, Person } from './person';
+export type { Print, Wear } from './person';
+export { egg, sculpt, tinted, tube } from './sculpt';
