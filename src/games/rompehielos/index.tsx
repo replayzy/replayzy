@@ -1,5 +1,5 @@
 import { createCanvasGame } from '@/game-kit';
-import { createStage } from '@/game-kit/three';
+import { createStudioStage } from '@/game-kit/studio';
 import { BAG } from './bag';
 import { LEVELS } from './levels';
 import { RompehielosScene } from './scene';
@@ -7,8 +7,9 @@ import './theme.css';
 
 export default createCanvasGame({
   view: { landscape: { width: 860, height: 700 }, portrait: { width: 440, height: 760 } },
-  background: '#0c2d4f',
-  font: '\'Titan One\'',
+  background: '#0e181d',
+  look: 'studio',
+  font: "'Barlow Condensed'",
   gesture: 'drag',
   calm: false,
   voice: { wave: 'square', pitch: 1.2 },
@@ -21,7 +22,7 @@ export default createCanvasGame({
   keys: { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'launch', ArrowUp: 'launch' },
   levels: { noun: 'Mar', unlock: 'sequential', scoring: 'stars', items: LEVELS.map(({ id, name }) => ({ id, name })) },
   bag: BAG,
-  stage: createStage,
+  stage: createStudioStage,
   showcase: (api) => new RompehielosScene(api, true),
   create: (api) => new RompehielosScene(api),
 });

@@ -1,4 +1,4 @@
-/** `.` hueco, `1` nieve, `2` hielo (dos golpes), `3` hielo duro (tres), `#` roca, `o` pez, `*` cubo explosivo, `s` muñeco que tira bolas. */
+/** `.` hueco, `1` nieve, `2` hielo (dos golpes), `3` hielo duro (tres), `#` roca, `o` caja con mejora, `*` bidones, `s` cañón de nieve. */
 interface Sea { id: string; name: string; speed: number; map: readonly string[]; boss?: number }
 export const LEVELS: readonly Sea[] = [
   { id: '1', name: 'Banquisa', speed: 330, map: ['.........', '.1111111.', '.1o111o1.', '.1111111.', '..11111..'] },
@@ -8,7 +8,7 @@ export const LEVELS: readonly Sea[] = [
   { id: '5', name: 'Aurora', speed: 360, map: ['1.2.3.2.1', '12.3o3.21', '1.2.*.2.1', '12.....21', '1.2.o.2.1', '.1.2.2.1.'] },
   { id: '6', name: 'Iceberg', speed: 365, map: ['....1....', '...121...', '..12o21..', '.1232321.', '123***321', '22#222#22'] },
   { id: '7', name: 'Ballena', speed: 370, map: ['......1.1', '.22222.1.', '2o22222.1', '222*22222', '#1111122.', '.11111...'] },
-  { id: '8', name: 'El Yeti', speed: 370, boss: 22, map: ['.........', '.........', '.........', '.........', '1o1...1o1', '11.....11'] },
+  { id: '8', name: 'El Coloso', speed: 370, boss: 22, map: ['.........', '.........', '.........', '.........', '1o1...1o1', '11.....11'] },
   { id: '9', name: 'Estación Polar', speed: 375, map: ['#...3...#', '#2223222#', '#2o2*2o2#', '#2223222#', '.33.3.33.', '1.1.1.1.1'] },
   { id: '10', name: 'Guerra de nieve', speed: 380, map: ['s.s.s.s.s', '222222222', '1o1*1*1o1', '.2.2.2.2.', '1.1.1.1.1'] },
   { id: '11', name: 'Dominó', speed: 385, map: ['1*1*1*1*1', '.........', '2*2*o*2*2', '.........', '3*3*3*3*3'] },
@@ -16,5 +16,5 @@ export const LEVELS: readonly Sea[] = [
   { id: '13', name: 'Laberinto', speed: 390, map: ['222222222', '2o......2', '2.#####.2', '2.#1*1..2', '2.#1o1#.2', '2.......2', '222...222'] },
   { id: '14', name: 'Oso', speed: 395, map: ['.22...22.', '.2322232.', '..3s3s3..', '.3322233.', '..32*23..', '...3o3...', '....2....'] },
   { id: '15', name: 'Fortaleza', speed: 400, map: ['#s#.*.#s#', '333333333', '3o2*2*2o3', '3222222233'.slice(0, 9), '#1#1.1#1#', '1.1.1.1.1'] },
-  { id: '16', name: 'La abuela Yeti', speed: 400, boss: 40, map: ['.........', '.........', '.........', '.........', '2o2.*.2o2', '#22...22#', '1.1...1.1'] },
+  { id: '16', name: 'El Titán', speed: 400, boss: 40, map: ['.........', '.........', '.........', '.........', '2o2.*.2o2', '#22...22#', '1.1...1.1'] },
 ];

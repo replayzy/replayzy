@@ -13,3 +13,4 @@ export { createStudioStage, StudioWorld } from './stage';
 export type { Look } from './stage';
 export { blendTone, data, print, surface, tone } from './surface';
 export type { Surface, Tone } from './surface';
+export { Water } from './water';
