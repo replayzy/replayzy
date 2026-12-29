@@ -300,7 +300,8 @@ export class TrenDeLaTardeScene extends BaseScene {
       return;
     }
     if (tall) world.aim(view, 44, [jx, 21.4, 12.4 + jz], [jx, 0, -0.5 + jz]);
-    else world.aim(view, 40, [jx, 14.6, 9.6 + jz], [jx, 0, -0.35 + jz]);
+    // En pantallas poco anchas se abre el plano para que quepa toda la valla.
+    else world.aim(view, (Math.atan(Math.tan(0.349) * Math.max(1, (1.55 * view.height) / view.width)) * 360) / Math.PI, [jx, 14.6, 9.6 + jz], [jx, 0, -0.35 + jz]);
     if (sim.slow > 0) {
       label(ctx, 'Marcha lenta', 18, view.top + 16, 15, '#f0f0e8', TYPE, 'left');
       meter(ctx, 18, view.top + 28, 120, 3, clamp(sim.slow / (6 + this.api.upgrade('clock') * 1.2), 0, 1), '#e0a44c');
