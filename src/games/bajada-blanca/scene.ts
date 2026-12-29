@@ -295,7 +295,7 @@ export class BajadaBlancaScene extends BaseScene {
       if (spot.ahead) rivalFace(ctx, rival, spot.x, spot.y, 17);
     }
     this.overlay(ctx, view);
-    this.notes.render(ctx, view.width / 2, view.top + view.height * 0.16, tall ? 26 : 30, TYPE);
+    this.notes.render(ctx, view.width / 2, view.top + view.height * 0.16, tall ? 26 : 30, TYPE, true);
   }
 
   /** El alud asoma por los lados y se va cerrando; al alcanzarte, lo tapa todo. */

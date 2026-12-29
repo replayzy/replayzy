@@ -188,6 +188,8 @@ const PLOTS = ['#e4bc5c', '#d8b050', '#94a44c', '#ecca74', '#a07c58', '#b4b058']
 function field(kind: number, x: number, z: number, out: number, w: number): { y: number; c: Tone; snow: number } {
   const n = fbm(x * 0.5 + 40, z * 0.5 + 40, 4);
   const far = clamp((out - 0.6) / 3, 0, 1);
+  // Donde se juega, la hierba va segada: menos manchas y se ven mejor las casillas.
+  const calm = clamp(0.6 - out * 0.4, 0, 0.6);
   if (kind === 0) {
     const [i, j] = [Math.floor((x + 40 + Math.sin(z * 0.3) * 0.4) / 5.2), Math.floor((z + 40) / 3.8)];
     const [a, b] = [((x + 40 + Math.sin(z * 0.3) * 0.4) / 5.2) % 1, ((z + 40) / 3.8) % 1];
@@ -195,7 +197,7 @@ function field(kind: number, x: number, z: number, out: number, w: number): { y:
     const rows = 0.9 + Math.sin((i + j) % 2 ? x * 16 : z * 16) * 0.12;
     const plot = tone(PLOTS[(i * 3 + j * 5) % 6]!).map((v) => v * rows * (0.8 + n * 0.4)) as unknown as Tone;
     const crop = clamp(far * 3, 0, 1) * clamp(Math.min(a, 1 - a) * 5.2 * 4 - 0.6, 0, 1) * clamp(Math.min(b, 1 - b) * 3.8 * 4 - 0.6, 0, 1);
-    return { y: far * (n - 0.4) * 1.1 + clamp((out - 6) / 12, 0, 1) * n * 5, c: blendTone(grass, plot, crop), snow: 0 };
+    return { y: far * (n - 0.4) * 1.1 + clamp((out - 6) / 12, 0, 1) * n * 5, c: blendTone(grass.map((v) => v * (1 - calm * 0.24)) as unknown as Tone, plot, crop), snow: calm * (1 - crop) };
   }
   if (kind === 1) {
     // Al oeste sigue la tierra; por lo demás, playa y mar.
@@ -204,7 +206,7 @@ function field(kind: number, x: number, z: number, out: number, w: number): { y:
     const y = drop * -1.3 * (1 - inland) + inland * (far * (n * 1.4 - 0.2) + clamp((out - 3) / 8, 0, 1) * n * 5);
     const sand = blendTone(tone('#ecd4a4'), tone('#c8a878'), clamp(n * 1.2 - 0.2 + clamp(-y * 3, 0, 0.6), 0, 1));
     const scrub = blendTone(tone('#94a454'), tone('#b8b878'), n);
-    return { y, c: blendTone(sand, scrub, clamp(1.25 - out * 1.8 + inland * 2 + (n - 0.5) * 2, 0, 1)), snow: 0 };
+    return { y, c: blendTone(sand, scrub, clamp(1.25 - out * 1.8 + inland * 2 + (n - 0.5) * 2, 0, 1)).map((v) => v * (1 - calm * 0.24)) as unknown as Tone, snow: calm };
   }
   if (kind === 2) {
     const y = far * (n - 0.35) * 1.6 + clamp((out - 1.6) / 9, 0, 1) ** 1.2 * ridge(x * 0.12 + 20, z * 0.12 + 20, 5) * 15 * (z > 4 ? 0.12 : 1);
@@ -360,7 +362,7 @@ export class Diorama extends StudioWorld {
       const out = Math.max(Math.abs(x) - w, Math.abs(z) - d);
       const { y, c, snow } = field(kind, x, z, out, w);
       // Dentro de la valla, el césped alterna de tono por casillas para medir los giros.
-      const shade = out < 0 && (Math.floor(x + w) + Math.floor(z + d)) % 2 ? 0.93 : 1.03;
+      const shade = out < 0 && (Math.floor(x + w) + Math.floor(z + d)) % 2 ? 0.95 : 1.03;
       spots.setY(i, y);
       colors.setXYZ(i, (c[0] * shade) ** 2.2, (c[1] * shade) ** 2.2, (c[2] * shade) ** 2.2);
       brew.setXY(i, snow, 0);

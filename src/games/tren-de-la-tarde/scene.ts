@@ -25,7 +25,6 @@ export class TrenDeLaTardeScene extends BaseScene {
   private view = [0, 0];
   private gone = 0;
   private puff = 0;
-  private notice = 0;
   private banner = 2.4;
 
   constructor(api: SceneApi, show = false) {
@@ -82,7 +81,7 @@ export class TrenDeLaTardeScene extends BaseScene {
   private react({ type, cell, value = 0, why }: LineEvent) {
     const { api, sim } = this;
     const { x, z } = this.at(cell);
-    const say = (message: string, color = '#ffffff', life = 1.5) => { this.notes.say(message, color, life); this.notice = life; };
+    const say = (message: string, color = '#ffffff', life?: number) => this.notes.say(message, color, life);
     const burst = (count: number, power: number, color = ['#c8bca4', '#8c8070']) => this.dirt.burst(x, 0.15, z, { count, color, speed: power, size: 0.12, grow: 0.9, life: 0.8, up: power, alpha: 0.55, spread: 0.35 });
     if (type === 'turn') api.play('tap', 0.7);
     else if (type === 'people') { api.play('coin', 0.9 + (sim.aboard % 8) * 0.06); say(`+${value}`); burst(8, 0.8); }
@@ -117,7 +116,6 @@ export class TrenDeLaTardeScene extends BaseScene {
     this.smoke.update(dt);
     this.dirt.update(dt);
     this.notes.update(dt);
-    this.notice = Math.max(0, this.notice - dt);
     if (this.sim.started || this.banner > 0.6) this.banner = Math.max(0, this.banner - dt);
     const { x, z } = this.loco.position;
     const turn = this.loco.rotation.y;
@@ -309,12 +307,7 @@ export class TrenDeLaTardeScene extends BaseScene {
     }
     if (this.banner > 0) this.ticket(ctx, view);
     else if (!sim.started && sim.rest === 0) label(ctx, 'Gira para arrancar', view.width / 2, view.height - 40, 23, '#f4f0e4', TYPE);
-    // Sobre la nieve, el aviso necesita un fondo.
-    if (kind === 2 && this.notice > 0 && this.banner <= 0) {
-      ctx.fillStyle = `rgb(14 18 20 / ${clamp(this.notice * 3, 0, 1) * 0.6})`;
-      ctx.fillRect(view.width / 2 - 170, view.top + view.height * 0.12 - 22, 340, 44);
-    }
-    this.notes.render(ctx, view.width / 2, view.top + view.height * 0.12, tall ? 25 : 28, TYPE);
+    this.notes.render(ctx, view.width / 2, view.top + view.height * 0.12, tall ? 25 : 28, TYPE, kind === 2);
   }
 
   /** Cada línea se anuncia en una franja. */
