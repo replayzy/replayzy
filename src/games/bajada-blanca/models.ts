@@ -1,10 +1,11 @@
-import { BoxGeometry, BufferAttribute, Color, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, SphereGeometry, Vector2 } from 'three';
+import { BoxGeometry, BufferAttribute, Color, DoubleSide, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, SphereGeometry, Vector2 } from 'three';
 import { clamp } from '@/game-kit/math';
 import type { Mood } from '@/game-kit/three';
-import { blendTone, block, cable, cliffSkin, dome, fbm, Figure, Heaven, join, noise, orb, piece, print, Prop, Ribbon, ridge, ring, rod, slab, spike, stone, strut, studio, StudioWorld, terrain, tone, turned } from '@/game-kit/studio';
-import type { Look, Outfit, Piece, Spot } from '@/game-kit/studio';
+import { blendTone, block, cable, cliffSkin, dome, fbm, Heaven, noise, orb, piece, print, Prop, Ribbon, ridge, ring, rod, slab, spike, stone, strut, studio, StudioWorld, terrain, tone, turned } from '@/game-kit/studio';
+import type { Look, Piece, Spot } from '@/game-kit/studio';
 import { foliage, pineTree, soil, wood } from '@/game-kit/studio/nature';
 import { EDGE, ground, ZONE } from './run';
+import { OTHERS, Skier } from './riders';
 
 export const MOODS: readonly Mood[] = [
   { sky: '#b4c8d8', above: '#a8c4e0', below: '#8494a8', sun: '#fff0d8', ambient: 0.8, power: 2.5 },
@@ -35,102 +36,6 @@ function shape(d: number, col: number, out: Spot) {
   const snow = blendTone(tone(SNOW[zone % 4]!), tone(SNOW[(zone + 1) % 4]!), clamp((part - zone - 0.9) / 0.1, 0, 1));
   const dirt = 1 - clamp(fbm(x * 0.2 + 8, d * 0.2 + 8, 3) - 0.5, 0, 1) * 0.18;
   Object.assign(out, { x, y: snowAt(d, x), r: (snow[0] * dirt) ** 2.2, g: (snow[1] * dirt) ** 2.2, b: snow[2] ** 2.2, m: 1, n: clamp((EDGE - Math.abs(x)) * 1.5, 0, 1) });
-}
-
-interface Rider { who: Outfit; skis: string; mark: string }
-const RIDERS: Record<string, Rider> = {
-  clasico: { skis: '#b3261d', mark: '#e8e4da', who: { coat: '#a82c20', pack: '#24344c', top: '#d09c34', trousers: '#24344c', head: 'beanie', headColor: '#a82c20', goggles: '#c87830', skin: '#d8a484', hair: '#5c3420' } },
-  pinguino: { skis: '#24282c', mark: '#d0d4d4', who: { coat: '#5c6c7c', pack: '#2c3034', top: '#1c1e22', trousers: '#24262a', head: 'helmet', headColor: '#1c1e22', goggles: '#3c4c5c', skin: '#c89478' } },
-  yeti: { skis: '#3c7c9c', mark: '#e8ecec', who: { coat: '#3c6c8c', pack: '#3c4c58', top: '#c4d4dc', trousers: '#3c6c8c', head: 'beanie', headColor: '#dce4e8', goggles: '#2c5c7c', skin: '#b88468', bulk: 1.08 } },
-  oso: { skis: '#c89c2c', mark: '#24282a', who: { coat: '#e4e0d4', pack: '#a83020', top: '#2c6c4c', trousers: '#3c3428', vest: '#c89c2c', head: 'helmet', headColor: '#e4e0d4', goggles: '#4c4438', skin: '#c08c6c', bulk: 1.12 } },
-  abuela: { skis: '#6c3c5c', mark: '#e0d4dc', who: { coat: '#d0c4cc', pack: '#4c3450', top: '#7c4c70', trousers: '#34283c', head: 'hair', hair: '#d8dadc', goggles: '#8c7c4c', skin: '#e0b498' } },
-  reno: { skis: '#5c7c3c', mark: '#e4dcc0', who: { coat: '#d0b88c', pack: '#4c3c2c', top: '#9c3424', trousers: '#5c4430', head: 'beanie', headColor: '#4c3828', goggles: '#a08430', skin: '#8c5c40' } },
-  astronauta: { skis: '#c85c24', mark: '#e8e8e4', who: { coat: '#c85c24', pack: '#34383c', top: '#e4e4e0', trousers: '#d8d8d4', vest: '#c85c24', head: 'helmet', headColor: '#e8e8e4', goggles: '#c87c2c', skin: '#d0a084', bulk: 1.1 } },
-  dorado: { skis: '#a87c28', mark: '#f0e4c0', who: { coat: '#24282a', pack: '#24282a', top: '#b88c34', trousers: '#a07828', head: 'helmet', headColor: '#c89c3c', goggles: '#24282a', skin: '#c89070' } },
-};
-/** Quienes también bajan por la pista. */
-const OTHERS: readonly Rider[] = [
-  { skis: '#3c5c8c', mark: '#e4e4e0', who: { coat: '#d8dcdc', top: '#2c7058', trousers: '#2c2e34', head: 'helmet', headColor: '#d8dcdc', goggles: '#5c4c34' } },
-  { skis: '#8c2c24', mark: '#e4e4e0', who: { coat: '#c8a444', pack: '#34383c', top: '#5c4470', trousers: '#34383c', head: 'beanie', headColor: '#c8a444', goggles: '#34383c', skin: '#8c5c40' } },
-  { skis: '#24282a', mark: '#c8a444', who: { coat: '#24282c', top: '#2c5488', trousers: '#1c2430', head: 'helmet', headColor: '#24282c', goggles: '#a87c34' } },
-  { skis: '#c8a444', mark: '#24282a', who: { coat: '#e4e4e0', pack: '#5c3c34', top: '#a84c5c', trousers: '#d0d0cc', head: 'beanie', headColor: '#e4e4e0', goggles: '#5c3c34', skin: '#d8ac90' } },
-];
-/** Esquí con cintura y punta levantada. */
-function ski({ skis, mark }: Rider): Piece {
-  const geometry = new BoxGeometry(0.1, 0.022, 1.78, 2, 1, 30);
-  const spots = geometry.getAttribute('position');
-  for (let i = 0; i < spots.count; i++) {
-    const t = -spots.getZ(i) / 0.89;
-    const tip = clamp((t - 0.72) / 0.28, 0, 1);
-    const tail = clamp((-t - 0.9) / 0.1, 0, 1);
-    spots.setX(i, spots.getX(i) * (0.78 + t * t * 0.4 - tip ** 3 * 0.75));
-    spots.setY(i, spots.getY(i) + tip ** 1.7 * 0.17 + tail ** 2 * 0.03);
-  }
-  geometry.computeVertexNormals();
-  return join([piece(geometry, { color: skis }), slab(0.05, 0.004, 0.5, 0.001, { at: [0, 0.0125, -0.42], color: mark }), slab(0.05, 0.004, 0.3, 0.001, { at: [0, 0.0125, 0.55], color: mark }), slab(0.075, 0.04, 0.34, 0.012, { at: [0, 0.03, 0.02], color: '#1c1e20' })]);
-}
-/** Quien baja, de cara a -z. */
-export class Skier {
-  readonly group = new Group();
-  private readonly spin = new Group();
-  private readonly body = new Group();
-  private readonly figure: Figure;
-  private readonly skis: Mesh[];
-  private readonly poles: Mesh[];
-  readonly helmet = new Group();
-  readonly jet = new Group();
-
-  constructor(look: string | Rider) {
-    const rider = typeof look === 'string' ? (RIDERS[look] ?? RIDERS.clasico!) : look;
-    this.figure = new Figure(rider.who);
-    const gloss = new MeshPhysicalMaterial({ roughness: 0.28, clearcoat: 0.9, clearcoatRoughness: 0.15, vertexColors: true });
-    const steel = new MeshStandardMaterial({ color: '#c0c4c8', roughness: 0.35, metalness: 0.8, vertexColors: true });
-    const add = (parent: Group, pieces: Piece[], material: MeshStandardMaterial | MeshBasicMaterial) => { const mesh = new Mesh(join(pieces), material); mesh.castShadow = true; parent.add(mesh); return mesh; };
-    this.skis = [0, 1].map(() => add(this.body, [ski(rider)], gloss));
-    this.poles = [0, 1].map(() => add(this.body, [rod(0.009, 0.007, 1.12, { at: [0, -0.48, 0] }), rod(0.017, 0.017, 0.13, { color: '#1c1e20' }), ring(0.045, 0.007, { at: [0, -0.98, 0], turn: [Math.PI / 2, 0, 0], color: '#1c1e20' })], steel));
-    add(this.helmet, [turned([[0.124, -0.06], [0.138, -0.045], [0.142, 0.03], [0.128, 0.09], [0.085, 0.143], [0, 0.163]], { at: [0, 0.018, 0.014], scale: [0.95, 1, 1.12], color: '#d09a24' }, 28), slab(0.03, 0.012, 0.26, 0.005, { at: [0, 0.174, 0.02], color: '#1c1e20' })], gloss);
-    this.figure.head.add(this.helmet);
-    add(this.jet, [-1, 1].flatMap((k) => [rod(0.07, 0.07, 0.42, { at: [k * 0.09, 0.26, 0.21] }), turned([[0.07, 0], [0.05, 0.07], [0, 0.1]], { at: [k * 0.09, 0.47, 0.21] }), turned([[0.066, -0.09], [0.04, 0]], { at: [k * 0.09, 0.05, 0.21] })]), steel);
-    const flame = add(this.jet, [-1, 1].map((k) => spike(0.05, 0.5, { at: [k * 0.09, -0.28, 0.21], turn: [Math.PI, 0, 0] })), new MeshBasicMaterial({ color: new Color('#ff9a40').multiplyScalar(4) }));
-    flame.castShadow = false;
-    this.figure.torso.add(this.jet);
-    this.body.add(this.figure.group);
-    this.body.position.y = -0.95;
-    this.spin.add(this.body);
-    this.group.add(this.spin);
-    this.group.scale.setScalar(1.18);
-    this.helmet.visible = this.jet.visible = false;
-  }
-
-  /** `lean` a los lados, `air` de 0 a 1 en el aire, `trick` de 0 a 1 durante la pirueta. */
-  pose({ lean, air, tuck, trick, kind, time, fallen }: { lean: number; air: number; tuck: number; trick: number; kind: number; time: number; fallen: number }) {
-    const turn = trick * Math.PI * 2;
-    const swell = Math.sin(trick * Math.PI);
-    this.spin.position.y = 0.95 + (kind === 0 ? swell * 0.3 : 0);
-    this.spin.rotation.set(kind === 0 ? turn : kind === 3 ? -swell * 1.3 : 0, (kind === 1 || kind === 2 ? turn : 0) + fallen * 7, (kind === 2 ? swell * 1.1 : 0) + lean * 0.5, 'YXZ');
-    if (fallen > 0) this.spin.rotation.x = -Math.sin(fallen * Math.PI) * 1.3;
-    const grab = kind === 0 ? swell : 0;
-    const flat = kind === 3 ? swell : 0;
-    const crouch = clamp((0.3 + tuck * 0.6) * (1 - air * 0.8) + grab, 0, 1);
-    const jolt = Math.sin(time * 15) * 0.008 * (1 - air);
-    const hipY = 0.88 - crouch * 0.27 - Math.abs(lean) * 0.1 + flat * 0.06 + jolt;
-    const hipZ = 0.12 + crouch * 0.13 - flat * 0.1;
-    // Al girar, el pie de dentro se adelanta y se levanta un poco.
-    const step = lean * 0.16;
-    const feet = [-1, 1].map((k) => [k * (0.13 + air * 0.05 + flat * 0.12), 0.05 + Math.max(0, k * -lean) * 0.12 + jolt * 0.4, k * step] as const) as [readonly [number, number, number], readonly [number, number, number]];
-    const wide = clamp(air * 0.8 + (kind > 0 ? swell * 0.6 : 0) + fallen, 0, 1);
-    const hands = [-1, 1].map((k) => [k * (0.3 - crouch * 0.1 + wide * 0.32), hipY + 0.26 - crouch * 0.03 + wide * 0.22 + flat * 0.4 + Math.max(0, k * lean) * 0.1, hipZ - 0.52 - crouch * 0.08 + wide * 0.3 - flat * 0.4] as const) as [readonly [number, number, number], readonly [number, number, number]];
-    const pitch = 0.42 + crouch * 0.68 - air * 0.12 - flat * 0.3;
-    this.figure.pose({ hip: [-lean * 0.1, hipY, hipZ], lean: [pitch, lean * 0.3, -lean * 0.25], hands, feet, look: [crouch * 0.1, lean * 0.25], knees: 0.08, elbows: 0.75 });
-    this.skis.forEach((one, i) => {
-      one.position.set(feet[i]![0], feet[i]![1] - 0.035, feet[i]![2] + 0.02);
-      one.rotation.set(air * 0.14 + grab * 0.2, (i ? -1 : 1) * (air * 0.06 + flat * 0.3), 0);
-    });
-    this.poles.forEach((pole, i) => {
-      pole.position.set(...hands[i]!);
-      pole.rotation.set(-0.95 - crouch * 0.5 + wide * 0.35, 0, (i ? 1 : -1) * (0.12 + wide * 0.3), 'YXZ');
-    });
-  }
 }
 
 /** Cordillera del fondo. No se pierde en la niebla: se tiñe sola del color del aire. */
@@ -284,7 +189,7 @@ export class Mountain extends StudioWorld {
     one.group.visible = true;
     one.group.position.set(x, y, z);
     one.group.rotation.set(slope, swing * 0.5, 0, 'YXZ');
-    one.pose({ lean: swing, air: 0, tuck: 0.3, trick: 0, kind: -1, time, fallen: 0 });
+    one.pose({ lean: swing, tuck: 0.3, time, slope, travel: time * 8, speed: 14, idle: true });
   }
   begin() {
     this.busy = 0;
