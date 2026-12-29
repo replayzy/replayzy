@@ -1,18 +1,12 @@
-/* Fondo marino: negro azul y luz propia. */
-@import '@fontsource/baumans/latin-400.css';
+/* Panel de inmersión: letra de casco, negro verdoso y luz de instrumento. */
+@import '@fontsource/barlow-condensed/latin-500.css';
+@import '@fontsource/barlow-condensed/latin-600.css';
 
 :is(.stage, .game-page)[data-game='hondo'] {
-  --kit-display: 'Baumans', serif;
-  --kit-panel: #0a3044;
-  --kit-line: #2ce0c4;
-  --kit-hud: #031a2bd9;
-  --kit-hot: #ff6f9c;
-  --kit-on-hot: #031a2b;
-  --kit-radius: 99px;
-
-  & .kit-play { border: 0; border-radius: 99px; box-shadow: 0 0 0 7px #2ce0c433, 0 0 0 15px #2ce0c41f, 0 0 50px #2ce0c488; font-size: 1.8rem; }
-  & .kit-panel { border-width: 3px; border-radius: 48px; box-shadow: 0 0 0 9px #2ce0c422, 0 0 60px #2ce0c455; }
-  & .kit-title { font-size: 2.2rem; }
-  & .kit-hud dl div { padding-inline: 18px; }
-  & .kit-hud dd { font-size: 1.2rem; }
+  --kit-display: 'Barlow Condensed', sans-serif;
+  --kit-text: 'Barlow Condensed', sans-serif;
+  --kit-panel: #08171c;
+  --kit-line: #e4ecee;
+  --kit-hot: #78c4b8;
+  --kit-on-hot: #08171c;
 }

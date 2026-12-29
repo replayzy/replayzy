@@ -19,5 +19,7 @@ export type { Look } from './stage';
 export { blendTone, data, print, surface, tone } from './surface';
 export type { Surface, Tone } from './surface';
 export { Water, waterSkin } from './water';
-export { fin, loft, submerged, undersea } from './creature';
+export { dive, fin, loft, submerged, undersea } from './creature';
 export type { Slice } from './creature';
+export { dark, deep, ease, eyes, forked, onTop, pair, skin, TROUT } from './fish';
+export { bubbleSkin, chest, fan, halo, kelp, murk, reef, sponge, staghorn, wreck } from './reef';

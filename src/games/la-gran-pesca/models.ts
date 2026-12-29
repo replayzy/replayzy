@@ -2,7 +2,7 @@ import { AdditiveBlending, BackSide, BufferAttribute, BufferGeometry, Color, Dou
 import type { Material, Object3D } from 'three';
 import { clamp } from '@/game-kit/math';
 import type { Mood } from '@/game-kit/three';
-import { block, cable, data, dome, fbm, Figure, fin, Heaven, join, Mirror, noise, orb, piece, pill, Prop, ring, rod, slab, stone, strut, studio, StudioWorld, submerged, surface, tone, turned, undersea, Water } from '@/game-kit/studio';
+import { block, bubbleSkin, cable, dive, dome, fan, fbm, Figure, fin, halo, Heaven, join, kelp, Mirror, murk, noise, orb, piece, pill, Prop, reef, ring, rod, slab, sponge, staghorn, stone, strut, studio, StudioWorld, submerged, surface, tone, turned, undersea, Water, wreck } from '@/game-kit/studio';
 import type { Look, Outfit, Piece, Tone, Triple } from '@/game-kit/studio';
 import { BODIES, GLOWS } from './fauna';
 import type { Species } from './sea';
@@ -19,36 +19,12 @@ export const MOODS: readonly Mood[] = [
 export const LOOKS: readonly Look[] = [look(1.12, { saturation: 1.05, vignette: 0.28 }), look(1, { shades: '#e4f4f8' }), look(1.05, { shades: '#dcecf8' }), look(1.15, { bloom: 0.35 }), look(1.25, { bloom: 0.45 })];
 /** Hasta dónde llega la tabla de colores del agua. */
 const FLOOR = 260;
-const murk = () => {
-  const stops = ([[0, '#4ca4ac'], [10, '#24808e'], [45, '#12566c'], [90, '#0a3248'], [140, '#051a28'], [260, '#020c14']] as const).map(([y, css]) => [y, tone(css)] as const);
-  const pixels = new Uint8Array(256 * 4);
-  for (let i = 0; i < 256; i++) {
-    const y = (i / 255) * FLOOR;
-    const k = Math.max(1, stops.findIndex(([at]) => at >= y));
-    const [[a, from], [b, to]] = [stops[k - 1]!, stops[k]!];
-    const t = clamp((y - a) / (b - a), 0, 1);
-    pixels.set([...from.map((n, c) => (n + (to[c]! - n) * t) * 255), 255], i * 4);
-  }
-  return data(pixels, 256, 1, true);
-};
 /** Tintes de roca y de lo que crece en ella, por zonas. */
 export const WALLS = [
   { rock: '#a89c84', plant: ['#a8584c', '#b88c44', '#8c6c7c'] }, { rock: '#8c9088', plant: ['#a04c5c', '#a88848', '#74647c'] },
   { rock: '#70808c', plant: ['#745c88', '#a0744c', '#54787c'] }, { rock: '#586874', plant: ['#806070', '#587c80', '#8c8468'] }, { rock: '#485460', plant: ['#5c8080', '#806468', '#747c70'] },
 ] as const;
 
-const reef = () => surface('roca-marina', {
-  size: 512, depth: 8,
-  height: (u, v) => fbm(u * 5, v * 5, 6, { period: 5, gain: 0.56 }) * 0.75 + (1 - Math.abs(fbm(u * 8, v * 8, 4, { period: 8, z: 5 }) - 0.5) * 2) * 0.25,
-  color: (u, v, h) => {
-    const k = 0.42 + h * 0.75;
-    const algae = clamp((fbm(u * 7, v * 7, 5, { period: 7, z: 11 }) - 0.5) * 5, 0, 1);
-    const crust = clamp((fbm(u * 10, v * 10, 4, { period: 10, z: 21 }) - 0.6) * 9, 0, 1);
-    const mix = (a: number, b: number, c: number) => (a * (1 - algae * 0.6) + b * algae * 0.6) * (1 - crust * 0.6) + c * crust * 0.6;
-    return [mix(k, k * 0.62, k * 1.05), mix(k * 0.96, k * 0.78, k * 0.6), mix(k * 0.88, k * 0.46, k * 0.68)];
-  },
-  rough: () => 0.95,
-});
 const planks = () => surface('cubierta-barca', {
   size: 512, depth: 3,
   height: (u, v) => { const seam = (v * 8) % 1; return (seam < 0.06 ? 0.1 : 0.55) + fbm(u * 3, v * 60, 4, { period: 0 }) * 0.3; },
@@ -120,7 +96,7 @@ export class Boat {
     add([slab(1.15, 0.95, 1.05, 0.04, { at: [-1.35, 0.9, 0], color: '#dcd8cc' }), slab(1.42, 0.07, 1.26, 0.03, { at: [-1.3, 1.42, 0], color: '#24506c' }), slab(0.42, 0.02, 0.5, 0.01, { at: [-1.4, 1.48, 0], color: '#c8c4b8' })], painted());
     const glass = [[-1.62, 0.532], [-1.08, 0.532]].map(([x, z]) => slab(0.36, 0.34, 0.02, 0.03, { at: [x!, 1.08, z!] }));
     add([...glass, slab(0.02, 0.34, 0.8, 0.03, { at: [-0.77, 1.08, 0] })], new MeshPhysicalMaterial({ color: '#14242c', roughness: 0.08, metalness: 0.2, envMapIntensity: 1.6, vertexColors: true }));
-    add([...[[-1.62, 0.53], [-1.08, 0.53]].flatMap(([x, z]) => [-1, 1].flatMap((k) => [slab(0.42, 0.03, 0.03, 0.006, { at: [x!, 1.08 + k * 0.185, z!], color: '#8c6838' }), slab(0.03, 0.4, 0.03, 0.006, { at: [x! + k * 0.195, 1.08, z!], color: '#8c6838' })]))], std('#ffffff', 0.7));
+    add([[-1.62, 0.53], [-1.08, 0.53]].flatMap(([x, z]) => [-1, 1].flatMap((k) => [slab(0.42, 0.03, 0.03, 0.006, { at: [x!, 1.08 + k * 0.185, z!], color: '#8c6838' }), slab(0.03, 0.4, 0.03, 0.006, { at: [x! + k * 0.195, 1.08, z!], color: '#8c6838' })])), std('#ffffff', 0.7));
     add([
       rod(0.03, 0.045, 1.5, { at: [-1.75, 2.15, 0] }), strut([-1.75, 2.6, 0], [-0.7, 2.05, 0], 0.022), strut([-1.75, 2.85, 0], [-2.3, 0.85, 0.5], 0.006), strut([-1.75, 2.85, 0], [-2.3, 0.85, -0.5], 0.006), strut([-1.75, 2.85, 0], [1.9, 1.1, 0], 0.006),
       ...[-1, 1].flatMap((k) => [...[0.55, 1.05, 1.55].map((x) => strut([x, 0.55, k * 0.72], [x, 1.02 + (x - 0.5) * 0.06, k * (0.8 - (x - 0.5) * 0.12)], 0.016)), cable([[0.1, 0.86, k * 0.82], [0.55, 1.02, k * 0.8], [1.55, 1.08, k * 0.67], [2.15, 1.2, k * 0.2]], 0.018)]),
@@ -188,65 +164,6 @@ const shafts = () => new ShaderMaterial({
       gl_FragColor = vec4(vec3(.55, .86, .84) * pow(beam, 1.5) * edge * exp(at.y * .05) * .26, 1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n
     }`,
 });
-/** Resplandor blando de una lámpara o de algo que brilla. */
-const halo = () => new ShaderMaterial({
-  transparent: true, depthWrite: false, blending: AdditiveBlending,
-  vertexShader: `varying vec2 on; varying vec3 ink; void main() { on = uv * 2. - 1.; mat4 m = mat4(1.); ink = vec3(1.);
-    #ifdef USE_INSTANCING
-    m = instanceMatrix;
-    #endif
-    #ifdef USE_INSTANCING_COLOR
-    ink = instanceColor;
-    #endif
-    gl_Position = projectionMatrix * modelViewMatrix * m * vec4(position, 1.); }`,
-  fragmentShader: 'varying vec2 on; varying vec3 ink; void main() { float k = max(0., 1. - length(on)); gl_FragColor = vec4(ink * k * k, 1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n }',
-});
-const bubbleSkin = () => new ShaderMaterial({
-  transparent: true, depthWrite: false,
-  vertexShader: `varying vec3 way, eyeAt; void main() { mat4 m = mat4(1.);
-    #ifdef USE_INSTANCING
-    m = instanceMatrix;
-    #endif
-    vec4 p = modelViewMatrix * m * vec4(position, 1.); eyeAt = -p.xyz; way = normalize(position); gl_Position = projectionMatrix * p; }`,
-  fragmentShader: 'varying vec3 way, eyeAt; void main() { float rim = pow(1. - max(dot(normalize(way), normalize(eyeAt)), 0.), 2.2); float spot = smoothstep(.93, .98, dot(normalize(way), normalize(vec3(-.4, .75, .5)))); gl_FragColor = vec4(vec3(.8, .95, .96), rim * .5 + spot * .8 + .04);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n }',
-});
-
-const fan = (): Piece[] => {
-  const twigs: Piece[] = [];
-  const grow = (x: number, y: number, a: number, long: number, thick: number, level: number) => {
-    const [nx, ny] = [x + Math.sin(a) * long, y + Math.cos(a) * long];
-    twigs.push(strut([x, y, Math.sin(x * 9) * 0.03], [nx, ny, Math.sin(nx * 9) * 0.03], thick));
-    if (level) for (const k of level > 3 ? [-0.55, 0, 0.5] : [-0.42, 0.38]) grow(nx, ny, a + k * (0.8 + noise(nx * 7 + 9, ny * 7 + 9) * 0.5), long * 0.76, thick * 0.74, level - 1);
-  };
-  grow(0, 0, 0, 0.3, 0.032, 5);
-  return twigs;
-};
-const kelp = (seed: number): Piece[] => Array.from({ length: 4 }, (_, i) => {
-  const x = (i - 1.5) * 0.2;
-  const high = 1.8 + noise(i * 3 + seed, 2) * 1.8;
-  return Array.from({ length: 9 }, (_, k) => {
-    const y = (k / 9) * high;
-    const bend = (n: number) => x + Math.sin(n * 1.3 + i * 2 + seed) * 0.14;
-    const side = k % 2 ? 1 : -1;
-    return [strut([bend(y), y, 0], [bend(y + high / 9), y + high / 9, 0], 0.013), fin([[bend(y), y, 0], [bend(y), y + 0.03, 0]], [[bend(y) + side * (0.16 + noise(k, i) * 0.12), y + 0.42 + noise(i, k) * 0.2, 0.1 * side], [bend(y) + side * 0.06, y + 0.5 + noise(i, k) * 0.2, 0.05 * side]], [1, 1, 1], { rays: 2, bulge: 0.12 })];
-  }).flat();
-}).flat();
-const staghorn = (): Piece[] => Array.from({ length: 11 }, (_, i) => { const a = i * 2.4; const r = 0.12 + (i % 4) * 0.12; const [x, z] = [Math.cos(a) * r, Math.sin(a) * r]; const h = 0.5 + (i % 3) * 0.18; return [cable([[x * 0.3, 0, z * 0.3], [x * 0.9, h * 0.4, z * 0.9], [x * 1.5, h * 0.75, z * 1.5], [x * 1.6, h, z * 1.6]], 0.042), cable([[x * 0.9, h * 0.4, z * 0.9], [x * 1.9, h * 0.6, z * 1.3], [x * 2.1, h * 0.85, z * 1.4]], 0.032), orb(0.042, { at: [x * 1.6, h, z * 1.6] }, 8), orb(0.032, { at: [x * 2.1, h * 0.85, z * 1.4] }, 8)]; }).flat();
-const sponge = (): Piece[] => [[0, 0, 0.9], [0.26, 0.08, 0.62], [-0.23, 0.12, 0.7], [0.06, -0.24, 0.5]].map(([x, z, h]) => turned([[0.07, 0], [0.1, h! * 0.4], [0.13, h! * 0.85], [0.125, h!], [0.09, h!], [0.075, h! * 0.7], [0, h! * 0.65]], { at: [x!, 0, z!], turn: [z! * 0.5, 0, -x! * 0.6] }, 18));
-/** Cuadernas y quilla de un barco hundido. */
-const wreck = (): Piece[] => [
-  ...Array.from({ length: 11 }, (_, i) => { const x = (i - 5) * 0.95; const w = 1.9 * (1 - (Math.abs(i - 4.5) / 6.4) ** 2.2); const broken = i % 4 === 1 ? 0.55 : 1; return [-1, 1].map((k) => cable([[x, 0, 0], [x, 0.25, k * w * 0.62], [x, 1.1 * broken + 0.2, k * w], [x + 0.05, 2.5 * broken, k * w * 1.04]], 0.085)); }).flat(),
-  strut([-5.2, 0, 0], [5, 0, 0], 0.16), cable([[4.9, 0, 0], [5.7, 1.2, 0], [6, 2.9, 0]], 0.14), strut([-1.2, 0.1, 0], [-2.6, 5.2, 0.6], 0.11), strut([-2.9, 3.9, 0.3], [-1.3, 4.3, 0.7], 0.05), // Tablazón que aguanta, con huecos y tablas sueltas.
-  ...[-1, 1].flatMap((k) => Array.from({ length: 42 }, (_, i) => {
-    const [row, col] = [Math.floor(i / 6), i % 6];
-    if (noise(i * 2.3 + k * 7 + 9, row * 1.9 + 4) > 0.42 + (6 - row) * 0.09) return [];
-    const x = -4 + col * 1.6;
-    const t = 0.12 + row * 0.13;
-    const w = 1.9 * (1 - (Math.abs(x / 0.95 + 0.5) / 6.4) ** 2.2);
-    return [slab(1.62, 0.3, 0.07, 0.015, { at: [x, 0.05 + t * t * 2.6, k * w * Math.min(1.03, t * 1.9)], turn: [k * (t < 0.5 ? 0.9 - t * 1.4 : 0.12), 0, (noise(i, 3) - 0.5) * 0.09] })];
-  }).flat()),
-  slab(2.4, 0.12, 2.6, 0.03, { at: [3.4, 2.3, 0], turn: [0, 0, 0.08] }), slab(1.3, 0.9, 1.5, 0.04, { at: [3.6, 2.8, 0], turn: [0, 0, 0.1] }),
-];
 const lighthouse = () => [turned([[1.5, 0], [1.42, 0.5], [0.72, 7.4], [1, 7.6], [1, 7.8], [0.62, 7.8]], { color: '#dcd8cc' }, 28), ...[1.6, 4.2].map((y) => turned([[1.3 - y * 0.098 + 0.13, y], [1.3 - (y + 1.2) * 0.098 + 0.13, y + 1.2]], { color: '#8c3428' }, 28)), rod(0.5, 0.5, 1, { at: [0, 8.3, 0], color: '#a8bcc0' }), turned([[0.75, 8.8], [0.5, 9.2], [0, 9.5]], { color: '#8c3428' }, 24), slab(1.6, 1.3, 1.4, 0.04, { at: [2.1, 0.65, 0.2], color: '#d4d0c4' }), slab(1.8, 0.16, 1.6, 0.04, { at: [2.1, 1.36, 0.2], color: '#8c4c34' })];
 
 export class Ocean extends StudioWorld {
@@ -264,8 +181,7 @@ export class Ocean extends StudioWorld {
     super({ mood: MOODS[0]!, near: 40, far: 150, sun: [-7, 13, 12], shadow: 15, detail: 2048 });
     this.look = LOOKS[0]!;
     this.surroundings = studio(dome('#9cc4d4', '#7ca4ac', '#1c3c44', 1), [[[-30, 50, 24], 30, 30, '#fff0d4', 4]]);
-    undersea.depths.value = murk();
-    undersea.floor.value = FLOOR;
+    dive(murk(FLOOR, [[0, '#4ca4ac'], [10, '#24808e'], [45, '#12566c'], [90, '#0a3248'], [140, '#051a28'], [260, '#020c14']]), FLOOR);
     const s = this.scene;
     this.heaven.paint('#2c6ca4', '#e8c8a0', '#e0bc90', 0, 0.3);
     this.mirror = this.sheet;

@@ -85,7 +85,18 @@ const net = () => surface('causticas', {
 });
 
 /** Reloj, reflejos y color del agua según lo hondo (`depths`, hasta `floor` metros). Comunes a todo lo que está bajo el agua. */
-export const undersea = { tide: { value: 0 }, caustic: { value: null as unknown }, glint: { value: 0.8 }, depths: { value: null as unknown }, floor: { value: 200 } };
+export const undersea = { tide: { value: 0 }, caustic: { value: null as unknown }, glint: { value: 0.8 }, depths: { value: null as unknown }, floor: { value: 200 }, axis: { value: new Vector2(0, -1) }, level: { value: 0 }, fade: { value: 0.055 }, rise: { value: 0 }, thick: { value: 0.085 } };
+/** Prepara el agua de un juego. Por defecto el color cambia hacia abajo desde la superficie; `cave` lo cambia hacia +x, sin superficie, y más claro hacia arriba. */
+export function dive(depths: unknown, floor: number, { cave = false, thick = 0.085 } = {}) {
+  undersea.depths.value = depths;
+  undersea.floor.value = floor;
+  undersea.axis.value.set(cave ? 1 : 0, cave ? 0 : -1);
+  undersea.level.value = cave ? 1e4 : 0;
+  undersea.fade.value = cave ? 0 : 0.055;
+  undersea.rise.value = cave ? 0.04 : 0;
+  undersea.thick.value = thick;
+  undersea.glint.value = 0.8;
+}
 /** Material sumergido: le llegan los reflejos movedizos del sol cerca de la superficie. `swim` hace nadar a lo que mira a +x. */
 export function submerged<T extends MeshStandardMaterial>(material: T, { swim = 0, scaly = false }: { swim?: number; scaly?: boolean } = {}): T {
   undersea.caustic.value ??= net().map;
@@ -108,16 +119,16 @@ export function submerged<T extends MeshStandardMaterial>(material: T, { swim = 
         wetSpot = instanceMatrix * wetSpot;
         #endif
         wetAt = (modelMatrix * wetSpot).xyz;`);
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float tide, glint, floor_; uniform sampler2D caustic, depths; varying vec3 wetAt;')
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float tide, glint, floor_, level, fade, rise, thick; uniform vec2 axis; uniform sampler2D caustic, depths; varying vec3 wetAt;')
       .replace('#include <opaque_fragment>', `
         vec2 sunny = wetAt.xz * .16 + wetAt.y * vec2(.05, .11);
         float dance = min(texture2D(caustic, sunny + tide * vec2(.021, .013)).r, texture2D(caustic, sunny * 1.3 - tide * vec2(.017, .024) + .4).r);
         float up = clamp((vec4(normal, 0.) * viewMatrix).y * .7 + .45, 0., 1.);
-        outgoingLight += diffuseColor.rgb * dance * up * glint * 2.6 * exp(min(wetAt.y, 0.) * .055) * step(wetAt.y, .1);
+        outgoingLight += diffuseColor.rgb * dance * up * glint * 2.6 * exp(min(wetAt.y, 0.) * fade) * step(wetAt.y, level + .1);
         #include <opaque_fragment>`)
       // El agua se come el color con la distancia; al aire libre manda la niebla de siempre.
       .replace('#include <fog_fragment>', `
-        if (wetAt.y < 0.) gl_FragColor.rgb = mix(texture2D(depths, vec2(clamp(-wetAt.y / floor_, .002, .998), .5)).rgb, gl_FragColor.rgb, exp(-max(0., 1.5 - wetAt.z) * .085));
+        if (wetAt.y < level) gl_FragColor.rgb = mix(textureLod(depths, vec2(axis.x > .5 ? fract(wetAt.x / floor_) : clamp(-wetAt.y / floor_, .002, .998), .5), 0.).rgb * max(.3, 1. + wetAt.y * rise), gl_FragColor.rgb, exp(-max(0., 1.5 - wetAt.z) * thick));
         else {
           #include <fog_fragment>
         }`);
