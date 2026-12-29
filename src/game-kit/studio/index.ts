@@ -19,3 +19,5 @@ export type { Look } from './stage';
 export { blendTone, data, print, surface, tone } from './surface';
 export type { Surface, Tone } from './surface';
 export { Water, waterSkin } from './water';
+export { fin, loft, submerged, undersea } from './creature';
+export type { Slice } from './creature';
