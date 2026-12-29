@@ -1,19 +1,26 @@
-import { BaseScene, clamp, damp, roundRect, text } from '@/game-kit';
+import { BaseScene, clamp, damp } from '@/game-kit';
 import type { PointerInput, SceneApi, View } from '@/game-kit';
-import { Sparks } from '@/game-kit/three';
-import { GOLD, HEAT, Island, LAVA, MOODS } from './models';
+import { Dust, label, meter, Notes } from '@/game-kit/studio';
+import { ARROWS, LADDER } from './art';
+import { climb, HEAT, LIT, Machine, MOODS, X, Z } from './models';
 import { CRATER, R, Table, WALLS } from './table';
 
-const CREAM = '#fdeccb';
-const INK = '#2a1410';
-const X = (x: number) => (x - 190) / 40;
-const Z = (y: number) => (y - 330) / 40;
+const TYPE = { family: "'Barlow Condensed'" };
+const CREAM = '#f0e4c8';
+const GOLD = '#f0b850';
+/** Segmentos encendidos de cada cifra: arriba, medio, abajo, izquierda alta y baja, derecha alta y baja. */
+const DIGITS = ['1011111', '0000011', '1110110', '1110011', '0101011', '1111001', '1111101', '1000011', '1111111', '1111011'];
+const SEGMENTS = [[0, 0.42, 0], [0, 0, 0], [0, -0.42, 0], [-0.22, 0.21, 1], [-0.22, -0.21, 1], [0.22, 0.21, 1], [0.22, -0.21, 1]] as const;
 
 /** Pinball: enciende las tres antorchas para que el volcán entre en erupción y suelte más bolas. */
 export class VolcanScene extends BaseScene {
-  readonly world: Island;
+  readonly world: Machine;
   readonly table: Table;
-  private readonly sparks: Sparks;
+  private readonly sparks: Dust;
+  private readonly smoke: Dust;
+  private readonly notes = new Notes();
+  /** Puntos que saltan de cada pieza. */
+  private tags: { x: number; z: number; text: string; t: number }[] = [];
   private readonly show: boolean;
   private readonly glow = [0, 0, 0];
   private readonly drop = [0, 0, 0, 0];
@@ -24,8 +31,9 @@ export class VolcanScene extends BaseScene {
   constructor(api: SceneApi, show = false) {
     super(api);
     this.show = show;
-    this.world = new Island(api.skin);
-    this.sparks = new Sparks(this.world.scene, { max: 260, gravity: 11 });
+    this.world = new Machine(api.skin);
+    this.sparks = new Dust(this.world.scene, 300, 11, 0.4, true);
+    this.smoke = new Dust(this.world.scene, 90, -0.4, 0.8);
     this.table = new Table(api.seed, Object.fromEntries(['save', 'torch', 'lava', 'ball', 'shell'].map((id) => [id, api.upgrade(id)])));
     if (show) this.table.launch();
   }
@@ -75,35 +83,35 @@ export class VolcanScene extends BaseScene {
     if (event.type === 'mask') {
       this.glow[event.i] = 1;
       const mask = table.masks[event.i]!;
-      this.shake.add(3);
-      this.pop(mask.x, mask.y, String(event.points), CREAM, 18);
-      sparks.burst(X(mask.x), 1, Z(mask.y), { count: 6, color: [GOLD, '#fff'], speed: 4, size: 0.12 });
+      this.shake.add(2);
+      this.tag(mask.x, mask.y, event.points);
       api.play('bounce', 0.9 + Math.random() * 0.5);
     } else if ('x' in event) {
-      const color = { kick: CREAM, shell: '#ffb3a0', torch: LAVA, totem: '#2fae8c', spin: GOLD }[event.type];
-      sparks.burst(X(event.x), 0.6, Z(event.y), { count: event.type === 'kick' ? 5 : 14, color: [color, '#ffffff'], speed: 4, size: 0.13 });
       if (event.type === 'kick') this.kick[event.x < 190 ? 0 : 1] = 1;
-      else this.pop(event.x, event.y, String(event.points), color === LAVA ? GOLD : CREAM, 20);
+      else {
+        this.tag(event.x, event.y, event.points);
+        sparks.burst(X(event.x), 0.5, Z(event.y), { count: 7, color: ['#ffb860', '#fff0d0'], speed: 2.4, size: 0.07, grow: -0.05, life: 0.4, up: 2, alpha: 1 });
+      }
       if (event.type === 'torch') api.play('coin', 0.9 + table.torches.filter((torch) => torch.lit).length * 0.15);
       else if (event.type === 'shell') api.play('coin', 1.3);
       else api.play(event.type === 'totem' ? 'hit' : 'bounce', 1.4);
     } else if (event.type === 'eruption') {
       this.flash = 1;
-      this.shake.add(16);
+      this.shake.add(9);
       api.play('boost', 0.5);
       api.play('win');
-      this.say('¡ERUPCIÓN!', GOLD, 46);
-      sparks.burst(0, 0.5, Z(CRATER.y), { count: 90, color: [LAVA, GOLD, '#fff'], speed: 9, size: 0.3, up: 11, life: 1.3 });
+      this.say('Erupción: multibola y todo vale el doble', GOLD, 2.4);
+      sparks.burst(0, 0.3, Z(CRATER.y), { count: 90, color: ['#ff6c20', '#ffb040', '#ffe0a0'], speed: 3.4, size: 0.13, grow: -0.06, up: 8, life: 1.2, alpha: 1 });
     } else if (event.type === 'jackpot') {
-      this.say(`¡Premio gordo! ${event.points}`, GOLD, 34);
-      this.shake.add(8);
+      this.say(`Premio gordo: ${event.points}`, GOLD, 1.8);
+      this.shake.add(5);
       api.play('win', 1.2);
-      sparks.burst(0, 0.5, Z(CRATER.y), { count: 40, color: [GOLD, '#fff'], speed: 7, size: 0.2, up: 8 });
+      sparks.burst(0, 0.3, Z(CRATER.y), { count: 40, color: ['#ffb040', '#ffe0a0'], speed: 3, size: 0.1, grow: -0.05, up: 6, alpha: 1 });
     } else if (event.type === 'over') this.finale();
     else {
-      const said = { bank: `¡Tótems! Todo ×${table.combo}`, ready: '¡Ahora, al cráter!', saved: '¡A salvo!', lost: `Quedan ${table.left}`, calm: '', launch: '', spit: '', crater: '' }[event.type];
-      if (said) this.say(said, event.type === 'lost' ? CREAM : GOLD, 32);
-      if (event.type === 'crater') this.pop(CRATER.x, CRATER.y, String(event.points), CREAM, 24);
+      const said = { bank: `Tótems abajo: todo ×${table.combo}`, ready: 'Antorchas encendidas: al cráter', saved: 'Bola salvada', lost: `Quedan ${table.left}`, calm: '', launch: '', spit: '', crater: '' }[event.type];
+      if (said) this.say(said, event.type === 'lost' ? CREAM : GOLD);
+      if (event.type === 'crater') this.tag(CRATER.x, CRATER.y, event.points);
       if (event.type !== 'calm') api.play(({ bank: 'win', ready: 'lap', saved: 'catch', lost: 'hit', launch: 'boost', spit: 'jump', crater: 'catch' } as const)[event.type], event.type === 'launch' ? 1.2 : 1);
     }
   }
@@ -119,27 +127,29 @@ export class VolcanScene extends BaseScene {
     });
   }
 
-  private say(message: string, color: string, size: number) {
-    if (!this.show) this.popups.add(this.api.view.width / 2, this.api.view.height * 0.36, message, color, size);
+  private say(message: string, color: string, life = 1.5) {
+    if (!this.show) this.notes.say(message, color, life);
   }
-  private pop(x: number, y: number, message: string, color: string, size: number) {
-    if (this.show) return;
-    const spot = this.world.project(this.api.view, X(x), 1.2, Z(y));
-    this.popups.add(spot.x, spot.y, message, color, size);
+  private tag(x: number, y: number, points: number) {
+    if (!this.show) this.tags = [...this.tags.slice(-7), { x: X(x), z: Z(y), text: String(points), t: 0 }];
   }
 
   override update(dt: number) {
     super.update(dt);
     this.sparks.update(dt);
+    this.smoke.update(dt);
+    this.notes.update(dt);
+    for (const tag of this.tags) tag.t += dt;
+    this.tags = this.tags.filter(({ t }) => t < 0.8);
     const { table } = this;
     table.masks.forEach((_, i) => (this.glow[i] = damp(this.glow[i]!, 0, 7, dt)));
     table.totems.forEach((totem, i) => (this.drop[i] = damp(this.drop[i]!, totem.up ? 0 : 1, 12, dt)));
     this.kick.forEach((k, i) => (this.kick[i] = damp(k, 0, 9, dt)));
     this.heat = damp(this.heat, table.erupt > 0 ? 1 : 0, 2.5, dt);
     this.flash = damp(this.flash, 0, 3, dt);
-    if (table.erupt > 0 && Math.random() < dt * 30) {
-      this.sparks.burst(0, 0.4, Z(CRATER.y), { count: 2, color: [LAVA, GOLD], speed: 2.4, size: 0.24, up: 7, life: 1 });
-      this.sparks.burst(0, 9.5, -19, { count: 3, color: [LAVA, GOLD], speed: 5, size: 0.6, up: 13, life: 1.6 });
+    if (table.erupt > 0 && Math.random() < dt * 26) {
+      this.sparks.burst(0, 0.2, Z(CRATER.y), { count: 2, color: ['#ff6c20', '#ffb040'], speed: 1.1, size: 0.09, grow: -0.04, up: 5, life: 0.9, alpha: 1 });
+      this.smoke.burst(0, 0.4, Z(CRATER.y), { count: 1, color: '#584840', speed: 0.3, size: 0.5, grow: 0.9, up: 1.4, life: 1.6, alpha: 0.16 });
     }
   }
 
@@ -149,124 +159,121 @@ export class VolcanScene extends BaseScene {
     return [...this.scoreHud(), { label: 'Bolas', value: String(table.left) }, ...(multi > 1 ? [{ label: 'Multi', value: `×${multi}`, hot: true }] : [])];
   }
 
-  private around(time: number) {
+  /** Lo fijo de la mesa: costados, guías, postes y marcador. */
+  private cabinet() {
     const { bits } = this.world;
-    bits.sea.put(0, 0, 0);
-    bits.sand.put(0, -1.45, 0, { sx: 17, sz: 20, sy: 0.7, color: '#f4d58a' });
-    bits.sand.put(0, -1.2, 0, { sx: 13.5, sz: 16.5, sy: 0.6, color: '#6cc46a' });
-    bits.volcano.put(0, -1, -19);
-    const hot = this.heat;
-    bits.lava.put(0, 7.95, -19, { s: 2.2, sy: 1, color: hot > 0.3 || this.table.ready ? '#ffb030' : '#c23a1a' });
-    for (let i = 0; i < 24; i++) {
-      const lane = i % 3;
-      const t = (i * 0.041 * 3 + time * (0.05 + hot * 0.2)) % 1;
-      const a = [0.4, -0.35, 0.05][lane]!;
-      const far = 2.2 + t * 6.2;
-      bits.flow.put(Math.sin(a) * far, 8.4 - t * 8.8, -19 + Math.cos(a) * far, { rx: 0.96, ry: a, s: 0.65 + hot * 0.35, color: t < 0.3 ? '#ffc145' : '#ff5a2a' });
+    for (const side of [-1, 1]) bits.wall.put(side * 4.68, 0, -0.2, { sx: 0.46, sy: 1.9, sz: 17 });
+    bits.wall.put(0, -0.1, 8.42, { sx: 9.9, sy: 1.6, sz: 0.5 });
+    for (const [i, wall] of WALLS.entries()) {
+      if (i < 2 || (!wall.post && i > 6)) continue;
+      const [ax, az, bx, bz] = [X(wall.a[0]), Z(wall.a[1]), X(wall.b[0]), Z(wall.b[1])];
+      const long = Math.hypot(bx - ax, bz - az);
+      bits.guide.put((ax + bx) / 2, wall.post ? 0.2 : 0.26, (az + bz) / 2, { sx: long + 0.05, sy: wall.post ? 0.34 : 0.5, sz: 0.06, ry: -Math.atan2(bz - az, bx - ax) });
     }
-    for (let i = 0; i < 14; i++) {
-      const t = (i / 14 + time * 0.07) % 1;
-      bits.smoke.put(Math.sin(i * 2) * t * 3 + t * 5, 9 + t * 13, -19, { s: 0.7 + t * 2.6, rx: i, ry: time * 0.2, color: hot > 0.4 ? '#7a3a3a' : '#f2e6e0' });
+    for (const [x, y] of [[46, 424], [112, 542], [84, 414], [117, 481], [87, 460]] as const) for (const at of [x, 380 - x]) bits.post.put(X(at), 0, Z(y));
+    const shown = String(Math.min(9999999, this.score)).padStart(7, ' ');
+    [...shown].forEach((figure, i) => SEGMENTS.forEach(([x, y, upright], k) => {
+      const on = figure !== ' ' && DIGITS[Number(figure)]![k] === '1';
+      bits.segment.put((i - 3) * 0.92 + x * 1.1, 1.45 + y * 0.88, -8.84 - y * 0.48, { rx: -0.5, rz: upright ? Math.PI / 2 : 0, color: on ? '#ff8428' : '#241410' });
+    }));
+  }
+
+  /** Luces del tablero: se encienden sobre el dibujo de cada inserto. */
+  private lights(time: number) {
+    const { table } = this;
+    const { bits } = this.world;
+    const lamp = (x: number, y: number, r: number, power = 1) => {
+      const glow = Math.round(power * 255);
+      bits.disc.put(X(x), 0.012, Z(y), { s: r / 40, color: `rgb(${glow}, ${Math.round(glow * 0.42)}, ${Math.round(glow * 0.1)})` });
+      bits.halo.put(X(x), 0.02, Z(y), { s: r / 15, color: `rgb(${Math.round(glow * 0.7)}, ${Math.round(glow * 0.28)}, ${Math.round(glow * 0.07)})` });
+    };
+    for (const torch of table.torches) {
+      bits.wire.put(X(torch.x), 0, Z(torch.y));
+      if (torch.lit) lamp(torch.x, torch.y, 19.5, 0.85 + Math.sin(time * 5 + torch.x) * 0.1);
     }
-    for (let i = 0; i < 16; i++) {
-      const side = i % 2 ? 1 : -1;
-      const z = -10 + Math.floor(i / 2) * 2.9;
-      const x = side * (7.4 + ((i * 5) % 4) * 1.35);
-      if (Math.abs(z - 1) > 2.4) bits.palm.put(x, -0.8, z, { ry: i * 1.9, s: 0.8 + (i % 3) * 0.14, rz: Math.sin(time * 1.3 + i) * 0.03 });
-    }
-    for (const side of [-1, 1]) {
-      const hop = hot > 0.3 ? Math.abs(Math.sin(time * 8 + side)) * 0.6 : 0;
-      bits.statue.put(side * 8, -0.8 + hop, 1.2, { ry: -side * 0.5, s: 0.95 });
-      bits.hut.put(side * 9.6, -0.8, 9, { ry: -side * 0.7 });
-      bits.statue.put(side * 6.6, -0.8 + hop, -8.6, { ry: -side * 0.25, s: 0.7 });
-    }
-    for (let i = 0; i < 50; i++) {
-      const a = i * 0.785 + (i % 7);
-      const far = 21 + (i % 8) * 4 + Math.sin(time * 0.6 + i) * 0.6;
-      bits.wave.put(Math.sin(a) * far, -1.46, Math.cos(a) * far, { s: 1 + (i % 3) * 0.4, sy: 1 });
-    }
-    for (let i = 0; i < 5; i++) bits.bird.put(Math.sin(time * 0.2 + i) * 14, 11 + i, -14 + Math.cos(time * 0.2 + i * 2) * 5, { ry: time * 0.2 + i, rz: Math.sin(time * 7 + i) * 0.2, s: 1.2 });
+    LADDER.forEach(([x, y], i) => { if (table.combo >= i + 2) lamp(x, y, 10.4, 0.8); });
+    ARROWS.forEach((y, i) => {
+      // La luz corre hacia el cráter cuando toca meter la bola.
+      const k = table.ready ? 0.35 + 0.65 * Math.max(0, Math.cos(time * 5 + i * 1.3)) : 0;
+      if (k) bits.arrow.put(X(190), 0.012, Z(y + 1.5), { s: 0.24, color: `rgb(${Math.round(255 * k)}, ${Math.round(150 * k)}, ${Math.round(50 * k)})` });
+    });
+    if (table.ready && table.erupt <= 0) bits.halo.put(0, 0.3, Z(CRATER.y), { s: 1.5 + Math.sin(time * 5) * 0.1, color: '#a84010' });
+    if (this.heat > 0.05) bits.halo.put(0, 0.3, Z(CRATER.y), { s: 2.6, color: `rgb(${Math.round(150 * this.heat)}, ${Math.round(46 * this.heat)}, ${Math.round(10 * this.heat)})` });
   }
 
   protected draw(ctx: CanvasRenderingContext2D, view: View) {
     const { world, table, time } = this;
     const { bits } = world;
-    const stage = Math.min(2, table.counts.eruptions);
-    world.blend(MOODS[stage]!, HEAT, clamp(this.heat * 0.75 + this.flash * 0.25, 0, 1));
+    world.blend(MOODS[Math.min(2, table.counts.eruptions)]!, HEAT, clamp(this.heat * 0.75 + this.flash * 0.25, 0, 1));
     world.begin();
-    this.around(time);
-    bits.base.put(0, 0, 0);
-    bits.floor.put(0, 0, 0, { color: '#b8454a' });
-    // Dibujo de la mesa: sol, cráter y laguna
-    for (const [r, color, y] of [[4.35, '#cf5a44', 0.02], [3.4, '#e8804a', 0.035], [2.4, '#f4a65a', 0.05]] as const) bits.disc.put(0, y, Z(170), { s: r, sy: 1, color });
-    for (const [z, long, wide, y, color] of [[5.3, 5.4, 1, 0.02, '#1f8f8a'], [5.6, 4.7, 0.86, 0.03, '#2fb0a4']] as const) {
-      bits.floor.put(0, y, z, { sx: wide * 0.995, sz: long / 16, color });
-      bits.disc.put(0, y, z - long / 2 + 0.02, { sx: 4.48 * wide, sz: 1.1 * wide, sy: 1, color });
-    }
-    table.masks.forEach((mask, i) => bits.disc.put(X(mask.x), 0.07, Z(mask.y), { s: 0.98 + this.glow[i]! * 0.4, sy: 1, color: this.glow[i]! > 0.2 ? '#fff3c0' : GOLD }));
-    for (let i = 0; i < 6; i++) {
-      // Flechas de la antorcha del centro al cráter: se encienden cuando toca.
-      const on = table.ready && Math.floor(time * 9) % 6 === 5 - i;
-      if (i > 2) bits.disc.put(0, 0.08, Z(150 + i * 14), { s: 0.12, sy: 1, color: on ? '#fff' : '#a5404a' });
-    }
-    for (const wall of WALLS) {
-      if (wall.kick || (!wall.post && wall.a[1] >= 410 && wall.b[1] <= 484 && wall.a[0] !== 12 && wall.a[0] !== 368)) continue;
-      const [ax, az, bx, bz] = [X(wall.a[0]), Z(wall.a[1]), X(wall.b[0]), Z(wall.b[1])];
-      const long = Math.hypot(bx - ax, bz - az);
-      const ry = -Math.atan2(bz - az, bx - ax);
-      for (const y of wall.post ? [0.18] : [0.16, 0.46, 0.76]) {
-        bits.cane.put((ax + bx) / 2, y, (az + bz) / 2, { sx: long + 0.2, ry, color: y > 0.4 && y < 0.6 ? '#e0a850' : '#c98a3e' });
-        for (let k = 0; k <= long; k += 1.6) bits.knot.put(ax + ((bx - ax) * k) / long, y, az + ((bz - az) * k) / long, { ry });
-      }
-    }
-    bits.ring.put(0, 0, Z(CRATER.y));
-    const alive = table.erupt > 0 || table.ready;
-    bits.lava.put(0, 0.1, Z(CRATER.y), { s: 0.56, sy: 1, color: alive ? (Math.sin(time * 12) > 0 ? '#ffe08a' : LAVA) : '#8f2d1c' });
-    table.masks.forEach((mask, i) => bits.mask.put(X(mask.x), 0, Z(mask.y), { s: 1 + this.glow[i]! * 0.16, ry: Math.sin(time * 1.5 + i) * 0.15, color: this.glow[i]! > 0.4 ? '#ffffff' : ['#2fae8c', '#ff7a5a', '#8a5bd0'][i]! }));
-    for (const [i, torch] of table.torches.entries()) {
-      bits.torch.put(X(torch.x), 0, Z(torch.y));
-      if (torch.lit) for (let k = 0; k < 3; k++) bits.flame.put(X(torch.x) + Math.sin(time * 9 + k * 2 + i) * 0.06, 0.85, Z(torch.y), { s: 1 - k * 0.28, sy: 1 + Math.sin(time * 17 + i + k) * 0.2, color: [LAVA, '#ff9a2a', '#ffe9a0'][k]! });
-    }
-    for (const [i, totem] of table.totems.entries()) bits.totem.put(X(totem.x), -this.drop[i]! * 1.35, Z(totem.y));
+    this.cabinet();
+    this.lights(time);
+    world.shine(this.glow, Math.max(this.heat, table.ready ? 0.45 : 0), time);
+    for (const mask of table.masks) bits.mask.put(X(mask.x), 0, Z(mask.y));
+    for (const [i, totem] of table.totems.entries()) bits.totem.put(X(totem.x), -this.drop[i]! * 0.72, Z(totem.y), { ry: totem.x < 190 ? 0 : Math.PI });
     for (const side of [1, -1]) {
       const pop = this.kick[side === 1 ? 0 : 1]!;
-      (side === 1 ? bits.wedge : bits.wedge2).put(0, 0, 0, { color: '#0f8f86' });
-      bits.band.put(-side * X(277) , 0.02, Z(447), { ry: side * -1.0965, sx: 2.05, sz: 1 + pop * 2.4, color: pop > 0.2 ? '#fff3c0' : LAVA });
+      const band = (a: readonly [number, number], b: readonly [number, number], push: number) => {
+        const [ax, az, bx, bz] = [X(a[0]) * side, Z(a[1]), X(b[0]) * side, Z(b[1])];
+        const [dx, dz] = [bx - ax, bz - az];
+        const long = Math.hypot(dx, dz);
+        bits.band.put((ax + bx) / 2 + (Math.abs(dz) / long) * side * push * 0.16, 0, (az + bz) / 2 - (Math.abs(dx) / long) * push * 0.16, { sx: long, ry: -Math.atan2(dz, dx), color: push > 0.2 ? '#ffd890' : '#e0d8c8' });
+      };
+      band([86, 410], [122, 482], pop);
+      band([84, 412], [84, 462], 0);
+      band([84, 463], [120, 483], 0);
     }
     for (const flipper of table.flippers) bits.flipper.put(X(flipper.x), 0, Z(flipper.y), { ry: flipper.side === 1 ? -flipper.angle : Math.PI + flipper.angle });
-    for (const shell of table.shells) bits.shell.put(X(shell.x), 0.1 + Math.sin(time * 3 + shell.x) * 0.06, Z(shell.y), { ry: time, s: 1.25 });
+    for (const shell of table.shells) {
+      bits.shell.put(X(shell.x), 0.06, Z(shell.y), { s: 1.05, ry: Math.sin(time * 0.8 + shell.x) * 0.3 });
+      bits.halo.put(X(shell.x), 0.018, Z(shell.y), { s: 0.75, color: '#584838' });
+    }
     world.balls.forEach((mesh, i) => {
       const ball = table.balls[i];
       mesh.visible = Boolean(ball && ball.hole <= 0);
       if (!ball) return;
-      mesh.position.set(X(ball.x), R / 40, Z(ball.y));
-      mesh.scale.setScalar(R / 38);
+      mesh.position.set(X(ball.x), R / 40 + climb(ball.x, ball.y), Z(ball.y));
+      mesh.scale.setScalar(R / 40);
       mesh.rotation.set((ball.spin / 40) * 2.2, Math.atan2(ball.vx, ball.vy), 0, 'YXZ');
     });
     world.flush();
     this.sparks.render();
+    this.smoke.render();
     const jolt = this.shake.offset();
     world.light(0, 0, 0);
     const wide = view.width > view.height;
-    const [jx, jz] = [jolt.x * 0.02, jolt.y * 0.02];
-    if (this.show && wide) world.aim(view, 40, [-4.6, 11, 13], [-3.6, 0, -1.2]);
-    else if (this.show) world.aim(view, 38, [2, 13, 16], [0, -3.2, 4]);
+    const [jx, jz] = [jolt.x * 0.012, jolt.y * 0.012];
+    if (this.show && wide) world.aim(view, 40, [-4.6, 9.5, 12], [-3.4, 0.2, -1.6]);
+    else if (this.show) world.aim(view, 38, [2, 12, 16], [0, -3, 3.4]);
     else if (wide) world.aim(view, 41, [jx, 16.2, 14.2 + jz], [jx, 0, 0.35]);
     else world.aim(view, 38, [jx, 18, 14.6 + jz], [jx, 0, -0.5]);
-    if (this.show) return;
-    if (table.erupt > 0) {
-      const w = 190;
-      const x = view.width / 2 - w / 2;
-      const y = view.top + 8;
-      roundRect(ctx, x, y, w, 20, 10, INK);
-      roundRect(ctx, x + 3, y + 3, Math.max(14, (w - 6) * clamp(table.erupt / (16 + this.api.upgrade('lava') * 2), 0, 1)), 14, 7, LAVA);
-      text(ctx, 'Todo vale el doble', view.width / 2, y + 11, 11, '#fff');
-    } else if (table.saved > 0 && table.balls.length > 0) text(ctx, 'Bola a salvo', view.width / 2, view.height - view.bottom - 22, 16, CREAM);
-    if (table.balls.length === 0 && !this.over) {
-      const label = this.score ? 'Toca para lanzar otra' : 'Toca para lanzar';
-      roundRect(ctx, view.width / 2 - 130, view.height * 0.6 - 25 + Math.sin(time * 4) * 3, 260, 50, 25, INK);
-      text(ctx, label, view.width / 2, view.height * 0.6 + Math.sin(time * 4) * 3, 21, CREAM);
+    if (!this.show) this.overlay(ctx, view);
+  }
+
+  private overlay(ctx: CanvasRenderingContext2D, view: View) {
+    const { table, world } = this;
+    const { width, height } = view;
+    const plate = (message: string, y: number, size: number, color: string) => {
+      ctx.font = `600 ${size}px ${TYPE.family}, system-ui, sans-serif`;
+      const wide = ctx.measureText(message).width + size * 1.5;
+      ctx.fillStyle = 'rgb(16 14 14 / .84)';
+      ctx.fillRect(width / 2 - wide / 2, y - size * 0.85, wide, size * 1.7);
+      label(ctx, message, width / 2, y + 1, size, color, TYPE);
+    };
+    for (const { x, z, text, t } of this.tags) {
+      const at = world.project(view, x, 1 + t * 0.9, z);
+      ctx.save();
+      ctx.globalAlpha = clamp((0.8 - t) * 4, 0, 1);
+      ctx.shadowColor = 'rgb(0 0 0 / .9)';
+      ctx.shadowBlur = 6;
+      label(ctx, text, at.x, at.y, 20, '#fff4d8', TYPE);
+      ctx.restore();
     }
-    this.popups.render(ctx);
+    if (table.erupt > 0) {
+      plate('Todo vale el doble', view.top + 18, 16, CREAM);
+      meter(ctx, width / 2 - 95, view.top + 36, 190, 5, table.erupt / (16 + this.api.upgrade('lava') * 2), LIT);
+    } else if (table.saved > 0 && table.balls.length > 0) plate('Bola a salvo', height - view.bottom - 20, 16, CREAM);
+    if (table.balls.length === 0 && !this.over) plate(this.score ? 'Toca para lanzar otra' : 'Toca para lanzar', height * 0.6, 23, '#ffffff');
+    this.notes.render(ctx, width / 2, height * 0.4, 25, TYPE, true);
   }
 }

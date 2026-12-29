@@ -1,13 +1,14 @@
 import { createCanvasGame } from '@/game-kit';
-import { createStage } from '@/game-kit/three';
+import { createStudioStage } from '@/game-kit/studio';
 import { BAG } from './bag';
 import { VolcanScene } from './scene';
 import './theme.css';
 
 export default createCanvasGame({
   view: { landscape: { width: 860, height: 680 }, portrait: { width: 430, height: 760 } },
-  background: '#0b5f5b',
-  font: '\'Fontdiner Swanky\'',
+  background: '#14100f',
+  look: 'studio',
+  font: "'Barlow Condensed'",
   gesture: 'tap',
   voice: { wave: 'square', pitch: 0.9 },
   music: {
@@ -18,7 +19,7 @@ export default createCanvasGame({
   },
   keys: { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'launch' },
   bag: BAG,
-  stage: createStage,
+  stage: createStudioStage,
   showcase: (api) => new VolcanScene(api, true),
   create: (api) => new VolcanScene(api),
 });
