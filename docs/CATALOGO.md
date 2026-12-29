@@ -31,6 +31,7 @@ Cada juego tiene una mecánica, una época gráfica y una letra que no repite ni
 | Gran Premio Caracol | Karts de caracoles con estirón y ayudas | Huerto gigante 3D |
 | Carrito Loco | Tres pasillos, saltos y lista | Supermercado en 3D |
 | Autopista 84 | Carrera contrarreloj con cruces de camino | Carretera de los 80 en 3D |
+| Cota Cero | Combate aéreo con misiles, cañón y bengalas | Sierra, ciudad, cañón e islas en 3D realista |
 | Castillo de Arena | Defensa de torres | Playa de juguete en 3D |
 | Cuatro Lunas | Cuatro en línea con poderes | Templo del zodiaco en 3D |
 | Gato Blanco, Gato Negro | Reversi con chimeneas y sardinas | Tejados en blanco y negro 3D |
