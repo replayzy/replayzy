@@ -62,6 +62,41 @@ export class Mirror {
     this.target.dispose();
   }
 
+  /** Pule un material: piedra o barniz que refleja la escena sin charcos ni agua. Hace falta `wetness` a 1. */
+  polish<T extends MeshStandardMaterial>(material: T, amount = 0.5): T {
+    material.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, this.uniforms, { gloss: { value: amount } });
+      shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 wetAt;')
+        // La veta sigue de una losa a otra: la textura se mide sobre el suelo.
+        .replace('#include <uv_vertex>', `#include <uv_vertex>
+          #ifdef USE_INSTANCING
+          vec2 slabAt = (instanceMatrix * vec4(position, 1.)).xz;
+          #ifdef USE_MAP
+          vMapUv = (mapTransform * vec3(slabAt, 1.)).xy;
+          #endif
+          #ifdef USE_ROUGHNESSMAP
+          vRoughnessMapUv = (roughnessMapTransform * vec3(slabAt, 1.)).xy;
+          #endif
+          #endif`)
+        .replace('#include <project_vertex>', '#include <project_vertex>\nvec4 wetSpot = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\nwetSpot = instanceMatrix * wetSpot;\n#endif\nwetAt = (modelMatrix * wetSpot).xyz;');
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 wetAt; uniform sampler2D mirrorMap; uniform mat4 mirrorMatrix; uniform float mirrorLevel, mirrorOn, gloss;')
+        .replace('#include <opaque_fragment>', `
+          if (mirrorOn > 0.) {
+            vec3 up = inverseTransformDirection(normal, viewMatrix);
+            vec4 seen = mirrorMatrix * vec4(wetAt.x, mirrorLevel, wetAt.z, 1.);
+            if (seen.w > 0. && up.y > .5) {
+              vec2 at = clamp(seen.xy / seen.w + up.xz * .08, .002, .998);
+              float grazing = 1. - clamp(dot(normalize(vViewPosition), normal), 0., 1.);
+              vec3 image = min(textureLod(mirrorMap, at, roughnessFactor * 7.).rgb, vec3(6.));
+              outgoingLight += image * gloss * mix(.35, 1., pow(grazing, 2.));
+            }
+          }
+          #include <opaque_fragment>`);
+    };
+    material.customProgramCacheKey = () => 'pulido';
+    return material;
+  }
+
   /** Moja un material del suelo: se oscurece, brilla, hace charcos con ondas y refleja la escena. `scale` ajusta los charcos a su textura. */
   wet<T extends MeshStandardMaterial>(material: T, scale: readonly [number, number], amount = 1): T {
     material.onBeforeCompile = (shader) => {

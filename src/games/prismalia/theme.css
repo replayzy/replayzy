@@ -1,4 +1,4 @@
-/* Vidriera art déco: oro fino, simetría y piezas talladas. */
+/* Gabinete de óptica: latón, piedra oscura y rótulo art déco. */
 @import '@fontsource/limelight/latin-400.css';
 @import '@fontsource/josefin-sans/latin-400.css';
 @import '@fontsource/josefin-sans/latin-600.css';
@@ -6,32 +6,8 @@
 :is(.stage, .game-page)[data-game='prismalia'] {
   --kit-display: 'Limelight', serif;
   --kit-text: 'Josefin Sans', sans-serif;
-  --kit-line: #e2b659;
-  --kit-panel: #26153f;
-  --kit-hud: #26153f;
-  --kit-radius: 0;
-  --hexagon: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
-  --cut: polygon(18px 0, calc(100% - 18px) 0, 100% 18px, 100% calc(100% - 18px), calc(100% - 18px) 100%, 18px 100%, 0 calc(100% - 18px), 0 18px);
-
-  & .kit-hud dl { gap: 0; }
-  & .kit-hud dl div { border-width: 1.5px; margin-right: -1.5px; padding-top: 5px; }
-  & .kit-hud__button { border-width: 1.5px; }
-  & .kit-start__cover { object-position: 78% 50%; }
-  & .kit-play { padding: 4px 48px 0; border: 0; clip-path: var(--cut); font-size: 1.7rem; background: linear-gradient(#fff3cf, #e2b659 60%, #c98f35); }
-  & .kit-play--party { background: none; color: #f6e7c1; box-shadow: inset 0 0 0 3px #d9b566; }
-  /* El recorte se come el contorno: el foco se marca por dentro. */
-  & :is(.kit-play, .kit-level):focus-visible { box-shadow: inset 0 0 0 5px #fff, inset 0 0 0 9px #1c0f33; }
-  & .kit-round { border-width: 2px; }
-  & .kit-levels { gap: 4px; }
-  & .kit-level { width: 56px; min-height: 62px; border: 0; clip-path: var(--hexagon); background: #5b3a86; }
-  & .kit-level:nth-of-type(6n + 1) { background: #a8294a; }
-  & .kit-level:nth-of-type(6n + 2) { background: #8a5a12; }
-  & .kit-level:nth-of-type(6n + 3) { background: #17704e; }
-  & .kit-level:nth-of-type(6n + 4) { background: #17629a; }
-  & .kit-level:disabled { background: #3a2458; opacity: 1; color: #b9a3d6; }
-  & .kit-level[aria-pressed='true'] { background: #fff3cf; color: #1c0f33; }
-  & .kit-panel { border-width: 2px; outline: 1px solid #e2b659; outline-offset: -10px; }
-  & .kit-stars i[data-on] { -webkit-text-stroke: 0; }
-  & .kit-howto li::before { clip-path: var(--hexagon); padding-top: 3px; }
-  & .kit-help__close { top: 24px; right: 24px; }
+  --kit-panel: #16151a;
+  --kit-line: #efe6d2;
+  --kit-hot: #cda35a;
+  --kit-on-hot: #16151a;
 }

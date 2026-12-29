@@ -1,13 +1,14 @@
 import { createCanvasGame } from '@/game-kit';
 import { LEVELS } from './levels';
-import { createStage } from '@/game-kit/three';
+import { createStudioStage } from '@/game-kit/studio';
 import { BAG } from './bag';
 import { PrismaliaScene } from './scene';
 import './theme.css';
 
 export default createCanvasGame({
   view: { landscape: { width: 820, height: 640 }, portrait: { width: 460, height: 740 } },
-  background: '#1c0f33',
+  background: '#0f0e11',
+  look: 'studio',
   font: "'Limelight'",
   gesture: 'tap',
   voice: { wave: 'sine', pitch: 1.5 },
@@ -28,7 +29,7 @@ export default createCanvasGame({
     scoring: 'stars',
   },
   bag: BAG,
-  stage: createStage,
+  stage: createStudioStage,
   showcase: (api) => new PrismaliaScene(api, true),
   create: (api) => new PrismaliaScene(api),
 });

@@ -1,70 +1,199 @@
-import { AdditiveBlending, Group } from 'three';
-import type { MeshBasicMaterial } from 'three';
-import { ball, Batch, box, bright, cone, fuse, model, tube, World } from '@/game-kit/three';
-import type { Mood, Part } from '@/game-kit/three';
+import { AdditiveBlending, Color, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, PointLight } from 'three';
+import type { Material } from 'three';
+import { clamp } from '@/game-kit/math';
+import type { Mood } from '@/game-kit/three';
+import { blendTone, block, cut, dome, fbm, join, Mirror, noise, orb, piece, pill, print, Prop, ridge, ring, rod, slab, studio, StudioWorld, surface, tone, turned } from '@/game-kit/studio';
+import type { Look, Piece } from '@/game-kit/studio';
 
-const W = '#ffffff';
-const INK = '#241838';
-export const GOLD = '#e8b84a';
 export const MOODS: readonly Mood[] = [
-  { sky: '#1c1038', above: '#b8a0f0', below: '#4a2a78', sun: '#e0d0ff', ambient: 1.7, power: 1.5 }, { sky: '#062a48', above: '#90d8f0', below: '#1a5a80', sun: '#d0f4ff', ambient: 1.7, power: 1.5 },
-  { sky: '#0c2c20', above: '#b0e8b0', below: '#2a6040', sun: '#f0ffd0', ambient: 1.7, power: 1.5 }, { sky: '#3a1230', above: '#ffb8c8', below: '#7a2a58', sun: '#ffe0d0', ambient: 1.7, power: 1.5 },
-  { sky: '#0c1c3c', above: '#c0e8ff', below: '#3a5a90', sun: '#e8f4ff', ambient: 1.8, power: 1.5 }, { sky: '#2a1a08', above: '#ffe0a0', below: '#7a5020', sun: '#fff0c0', ambient: 1.7, power: 1.6 },
+  { sky: '#0b090e', above: '#b9b0cc', below: '#2a2228', sun: '#ffe6cc', ambient: 1.25, power: 3.6 },
+  { sky: '#070c10', above: '#a8c4d0', below: '#1e2a2c', sun: '#e4f0ff', ambient: 1.25, power: 3.6 },
+  { sky: '#080d0a', above: '#b8c8b4', below: '#22281e', sun: '#fff0d4', ambient: 1.25, power: 3.6 },
+  { sky: '#0f090a', above: '#d0b8b4', below: '#2c2020', sun: '#ffdcc0', ambient: 1.25, power: 3.6 },
+  { sky: '#090c12', above: '#c0d0e4', below: '#22262e', sun: '#eaf2ff', ambient: 1.25, power: 3.6 },
+  { sky: '#0f0b06', above: '#dcc8a4', below: '#30261a', sun: '#ffe0b0', ambient: 1.25, power: 3.6 },
 ];
+/** Piedra de la mesa y mineral de cada sala. */
 export const HALL = [
-  { tile: ['#4a3278', '#3e2968'], rim: '#6a4aa0', deco: '#9a6af0', ground: '#2a1a4c' }, { tile: ['#1c5a84', '#174c72'], rim: '#2a84a8', deco: '#ff8a7a', ground: '#0c3a5c' }, { tile: ['#2c6448', '#24563c'], rim: '#4a8a5a', deco: '#7ae08a', ground: '#143c2a' },
-  { tile: ['#74315c', '#642850'], rim: '#a04a78', deco: '#ffb04a', ground: '#4a1a3c' }, { tile: ['#34558c', '#2b497c'], rim: '#6a94c8', deco: '#bff0ff', ground: '#1c3058' }, { tile: ['#7a5628', '#6a4a20'], rim: '#b8863a', deco: '#40c8c0', ground: '#48300f' },
+  { tile: ['#736a7a', '#5e5668'], rim: '#2a262d', deco: '#6d4a8c' }, { tile: ['#587078', '#495e66'], rim: '#1f2a2e', deco: '#b86a5c' }, { tile: ['#64745f', '#536150'], rim: '#242b25', deco: '#3f8a62' },
+  { tile: ['#856764', '#705553'], rim: '#2f2324', deco: '#b57a38' }, { tile: ['#76808a', '#636c76'], rim: '#2a2f36', deco: '#9ab8c8' }, { tile: ['#8c795e', '#766550'], rim: '#332a1e', deco: '#2f8580' },
 ] as const;
+const LOOK: Look = { exposure: 1.25, bloom: 0.32, threshold: 0.95, vignette: 0.5, grain: 0.035, contrast: 1.07, saturation: 1 };
 
-const WEAR: Record<string, (c: string) => Part[]> = {
-  farolero: () => [tube(0.24, 0.24, 0.32, INK, [0, 1.78, 0], [0, 0, 0], 16), tube(0.36, 0.36, 0.05, INK, [0, 1.62, 0], [0, 0, 0], 18), tube(0.245, 0.245, 0.08, GOLD, [0, 1.68, 0], [0, 0, 0], 16)], marinero: () => [tube(0.28, 0.24, 0.14, W, [0, 1.68, 0], [0, 0, 0], 16), tube(0.25, 0.25, 0.06, '#2a5ac0', [0, 1.62, 0], [0, 0, 0], 16), ball(0.06, '#ff5a5a', [0, 1.78, 0])],
-  jardin: () => [tube(0.3, 0.22, 0.2, '#d8784a', [0, 1.68, 0], [0, 0, 0], 16), ...[-1, 0, 1].map((k) => ball([0.06, 0.16, 0.03], '#6ad05a', [k * 0.1, 1.86, 0], [0, 0, -k * 0.5]))], cristalero: () => [...[0, 1, 2, 3, 4, 5].map((i) => ball([0.1, 0.06, 0.1], ['#ff5a6a', '#ffe066', '#5ad08a', '#5aa0ff', '#c07aff', '#5ae0f0'][i]!, [Math.sin(i * 1.05) * 0.2, 1.64, Math.cos(i * 1.05) * 0.2])), ball([0.16, 0.12, 0.16], W, [0, 1.68, 0])],
-  polar: () => [ball([0.35, 0.2, 0.34], '#5aa0e0', [0, 1.55, -0.02]), ball(0.1, W, [0, 1.78, 0]), ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => ball(0.07, W, [Math.sin(i * 0.785) * 0.33, 1.49, Math.cos(i * 0.785) * 0.33]))], mago: () => [cone(0.27, 0.62, '#3a2a8a', [0, 1.92, 0], [0, 0, -0.12], 16), tube(0.42, 0.42, 0.04, '#3a2a8a', [0, 1.62, 0], [0, 0, 0], 18), ball(0.05, GOLD, [0.08, 1.85, 0.17]), ball(0.04, GOLD, [-0.07, 1.98, 0.13])],
-  faraon: () => [ball([0.38, 0.26, 0.36], '#ffc23a', [0, 1.5, -0.05]), ...[-1, 1].flatMap((k) => [box([0.13, 0.42, 0.13], '#ffc23a', [k * 0.33, 1.2, 0.05]), box([0.14, 0.07, 0.14], '#1a7ab8', [k * 0.33, 1.28, 0.05]), box([0.14, 0.07, 0.14], '#1a7ab8', [k * 0.33, 1.1, 0.05])]), cone(0.05, 0.18, '#40d0a0', [0, 1.72, 0.26], [0.3, 0, 0], 8)], eclipse: () => [tube(0.5, 0.5, 0.03, '#ffb03a', [0, 1.4, -0.28], [1.571, 0, 0], 28), tube(0.43, 0.43, 0.04, INK, [0.05, 1.42, -0.27], [1.571, 0, 0], 28)],
-};
-/** Lumi, la luciérnaga farolera. */
-export class Firefly {
-  readonly group = new Group();
-  private readonly wings: Group[] = [];
-  constructor(skin: string, glow: string, coat: string) {
-    this.group.add(model(fuse([
-      ball([0.33, 0.33, 0.31], '#5a4070', [0, 1.3, 0.02], [0, 0, 0], 18), ball([0.25, 0.22, 0.12], '#f8d8b8', [0, 1.26, 0.23], [0, 0, 0], 16), ball([0.29, 0.32, 0.27], coat, [0, 0.8, 0], [0, 0, 0], 18), tube(0.3, 0.3, 0.07, GOLD, [0, 0.99, 0], [0, 0, 0], 18), ball(0.05, GOLD, [0, 0.98, 0.3]),
-      ...[-1, 1].flatMap((k) => [ball([0.07, 0.1, 0.04], W, [k * 0.11, 1.3, 0.33]), ball([0.045, 0.07, 0.03], INK, [k * 0.105, 1.3, 0.36]), ball(0.017, W, [k * 0.09, 1.33, 0.39]), ball([0.05, 0.03, 0.02], '#ff9a9a', [k * 0.18, 1.2, 0.32]), tube(0.015, 0.02, 0.32, INK, [k * 0.17, 1.7, 0.1], [0.2, 0, -k * 0.5], 6), ball(0.06, glow, [k * 0.25, 1.86, 0.14]), ball([0.08, 0.08, 0.17], coat, [k * 0.3, 0.82, 0.16], [0.3, k * 0.2, 0]), ball([0.09, 0.07, 0.13], INK, [k * 0.13, 0.34, 0.08])]),
-      ...[-1, 0, 1].map((i) => ball([0.025, 0.016, 0.02], INK, [i * 0.04, 1.17 + Math.abs(i) * 0.012, 0.345])), ...(WEAR[skin] ?? WEAR.farolero!)(coat),
-    ])), model(fuse([ball([0.27, 0.3, 0.27], glow, [0, 0.5, -0.12], [-0.3, 0, 0], 18)]), bright()));
-    for (const k of [-1, 1]) {
-      const wing = new Group();
-      wing.add(model(fuse([ball([0.36, 0.17, 0.03], '#e8f4ff', [k * 0.36, 0.14, 0], [0, 0, k * 0.4], 16), ball([0.24, 0.12, 0.03], '#d0e4ff', [k * 0.27, -0.08, 0], [0, 0, -k * 0.3], 14)]), bright(0.6)));
-      wing.position.set(k * 0.1, 0.95, -0.24);
-      this.wings.push(wing);
-      this.group.add(wing);
-    }
+/** Mármol oscuro pulido: vetas claras muy finas. */
+const marble = () => {
+  const vein = (u: number, v: number) => clamp((ridge(u * 5 + fbm(u * 6, v * 6, 3) * 1.4, v * 5, 4) - 0.72) * 5, 0, 1);
+  const made = surface('prismalia-marmol', {
+    size: 1024, depth: 0.4, height: (u, v) => fbm(u * 6, v * 6, 4),
+    color: (u, v, h) => blendTone(blendTone([0.62, 0.62, 0.64], [1, 1, 1], h), tone('#f4ead8'), vein(u, v) * 0.75).map((c) => c * (0.7 + vein(u, v) * 0.7)) as [number, number, number],
+    rough: (u, v) => 0.16 + fbm(u * 9, v * 9, 4, { z: 3 }) * 0.22,
+  });
+  for (const map of [made.map, made.normalMap, made.roughnessMap]) {
+    map?.repeat.set(1 / 8, 1 / 8);
+    // El empalme cae en el borde de la mesa, no en el centro.
+    map?.offset.set(0.5, 0.5);
   }
-  flap(time: number) { this.wings.forEach((wing, i) => { wing.rotation.y = (i ? 1 : -1) * (0.5 + Math.sin(time * 26) * 0.4); }); }
+  return made;
+};
+const brushed = () => surface('prismalia-laton', { size: 256, depth: 1.2, height: (u, v) => fbm(u * 4, v * 90, 3), rough: (u, v) => 0.75 + fbm(u * 8, v * 60, 3) * 0.6 });
+
+/** Prisma mineral con punta tallada. */
+const shard = (r: number, h: number, x: number, z: number, lean: number, spin: number): Piece => {
+  const body = join([rod(r * 0.92, r, h, { at: [0, h / 2, 0] }, 6), rod(r * 0.06, r * 0.92, h * 0.32, { at: [0, h * 1.16, 0] }, 6)]);
+  body.computeVertexNormals();
+  return piece(body, { at: [x, -0.05, z], turn: [Math.cos(spin) * lean, spin, -Math.sin(spin) * lean] });
+};
+/** Cristal tallado: corona, cintura y culata, con caras planas. */
+const jewel = (): Piece => {
+  const body = turned([[0, 0.16], [0.27, 0.5], [0.29, 0.56], [0.19, 0.76], [0, 0.79]], {}, 8);
+  body.computeVertexNormals();
+  return piece(body);
+};
+const glowPrint = () => print('prismalia-haz', 64, 64, (ctx) => {
+  const fade = ctx.createLinearGradient(0, 0, 64, 0);
+  for (const [at, power] of [[0, 0], [0.3, 0.06], [0.44, 0.3], [0.5, 0.75], [0.56, 0.3], [0.7, 0.06], [1, 0]] as const) fade.addColorStop(at, `rgb(255 255 255 / ${power})`);
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, 64, 64);
+  ctx.fillStyle = fade;
+  ctx.fillRect(0, 0, 64, 64);
+});
+const spotPrint = () => print('prismalia-halo', 128, 128, (ctx) => {
+  const fade = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  for (const [at, power] of [[0, 1], [0.2, 0.55], [0.5, 0.14], [1, 0]] as const) fade.addColorStop(at, `rgb(255 255 255 / ${power})`);
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, 128, 128);
+  ctx.fillStyle = fade;
+  ctx.fillRect(0, 0, 128, 128);
+});
+const flat = (w: number, h: number, y: number): Piece => piece(new PlaneGeometry(w, h), { at: [0, y, 0], turn: [-Math.PI / 2, 0, 0] }, true);
+
+/** Metal y llama de cada farol. */
+const METAL: Record<string, readonly [string, number]> = {
+  farolero: ['#2c2a2a', 0.5], marinero: ['#b8894a', 0.25], jardin: ['#5c7a68', 0.7], cristalero: ['#8a5a44', 0.35], polar: ['#c4ccd2', 0.2], mago: ['#3a3d58', 0.3], faraon: ['#d0a040', 0.16], eclipse: ['#17161a', 0.35],
+};
+/** El farol que acompaña a la mesa y la luciérnaga que sale de él. */
+export class Lantern {
+  readonly group = new Group();
+  readonly spark = new Group();
+  private readonly lamp;
+  private readonly flame;
+  constructor(skin: string, glow: string) {
+    const [color, roughness] = METAL[skin] ?? METAL.farolero!;
+    const metal = new MeshStandardMaterial({ color, roughness, metalness: 0.92, vertexColors: true });
+    const bars = Array.from({ length: 6 }, (_, i) => rod(0.016, 0.016, 0.78, { at: [Math.sin(i * 1.047) * 0.335, 0.62, Math.cos(i * 1.047) * 0.335] }, 8));
+    const parts: [Piece[], Material, boolean][] = [
+      [[turned([[0, 0], [0.42, 0], [0.44, 0.04], [0.42, 0.1], [0.34, 0.16], [0.36, 0.22], [0, 0.22]], {}, 40), ...bars, ring(0.335, 0.018, { at: [0, 0.62, 0], turn: [Math.PI / 2, 0, 0] }), turned([[0.38, 0.99], [0.4, 1.03], [0.3, 1.14], [0.14, 1.26], [0.12, 1.36], [0.17, 1.38], [0.1, 1.44], [0, 1.46]], {}, 40), ring(0.2, 0.018, { at: [0, 1.6, 0] }), rod(0.05, 0.05, 0.12, { at: [0, 0.28, 0] })], metal, true],
+      [[turned([[0.29, 0.22], [0.31, 0.6], [0.28, 1]], {}, 40)], new MeshPhysicalMaterial({ color: '#f2efe6', transparent: true, opacity: 0.16, roughness: 0.05, clearcoat: 1, side: 2, depthWrite: false, vertexColors: true }), false],
+    ];
+    for (const [pieces, material, shadow] of parts) {
+      const mesh = new Mesh(join(pieces), material);
+      mesh.castShadow = mesh.receiveShadow = shadow;
+      this.group.add(mesh);
+    }
+    const hot = new Color(glow).lerp(new Color('#ffb060'), 0.35);
+    this.flame = new Mesh(turned([[0, 0.33], [0.055, 0.4], [0.05, 0.47], [0.018, 0.58], [0, 0.64]], {}, 16), new MeshBasicMaterial({ color: hot.clone().multiplyScalar(5) }));
+    this.lamp = new PointLight(hot, 7, 9, 1.8);
+    this.lamp.position.set(0, 0.7, 0);
+    this.group.add(this.flame, this.lamp);
+    const halo = new Mesh(new PlaneGeometry(0.62, 0.62), new MeshBasicMaterial({ map: spotPrint(), color: hot.clone().multiplyScalar(1.6), transparent: true, blending: AdditiveBlending, depthWrite: false }));
+    const body = new Mesh(orb(0.032), new MeshBasicMaterial({ color: hot.clone().multiplyScalar(7) }));
+    halo.rotation.x = -0.95;
+    this.spark.add(halo, body);
+  }
+  burn(time: number) {
+    const flick = 1 + Math.sin(time * 11) * 0.05 + Math.sin(time * 23.7) * 0.04;
+    this.flame.scale.set(1, flick, 1);
+    this.lamp.intensity = 7 * flick;
+    this.spark.scale.setScalar(0.85 + Math.sin(time * 5) * 0.15);
+  }
 }
 
-const halo = (opacity: number) => {
-  const material = bright(opacity) as MeshBasicMaterial;
-  material.blending = AdditiveBlending;
-  material.depthWrite = false;
-  return { material, shadow: false };
-};
-export class Hall extends World {
+export class Hall extends StudioWorld {
   readonly bits;
+  /** Cristales encendidos: cada uno alumbra la mesa de verdad. */
+  readonly lamps = Array.from({ length: 5 }, () => new PointLight('#ffffff', 0, 4.5, 1.9));
+  override readonly mirror = new Mirror();
   constructor() {
-    super({ mood: MOODS[0]!, near: 34, far: 74, sun: [-5, 14, 6], shadow: 10 });
-    const batch = (parts: Part[], max: number, options = {}) => new Batch(this.scene, fuse(parts), max, options);
-    const hex = (r: number, h: number, y: number) => tube(r, r, h, W, [0, y, 0], [0, 0, 0], 6);
-    this.bits = {
-      slab: batch([box([1, 1, 1], W)], 12), tile: batch([box([0.95, 0.16, 0.95], W, [0, -0.08, 0])], 70), spot: batch([tube(0.44, 0.46, 0.08, W, [0, 0.04, 0], [0, 0, 0], 24)], 14, { shadow: false }), ring: batch(Array.from({ length: 4 }, (_, i) => box([1, 0.06, 0.07], W, [Math.sin(i * 1.571) * 0.47, 0.06, Math.cos(i * 1.571) * 0.47], [0, i * 1.571, 0])), 3, { material: bright(), shadow: false }),
-      mirror: batch([box([0.92, 0.62, 0.07], GOLD, [0, 0.45, 0]), box([0.8, 0.5, 0.1], '#e4f2ff', [0, 0.45, 0]), box([0.1, 0.44, 0.11], W, [-0.16, 0.45, 0], [0, 0, -0.4]), box([0.05, 0.44, 0.11], W, [0.02, 0.45, 0], [0, 0, -0.4]), ...[-1, 1].map((k) => ball(0.09, GOLD, [k * 0.46, 0.8, 0])), tube(0.12, 0.2, 0.14, GOLD, [0, 0.1, 0], [0, 0, 0], 14)], 12), split: batch([...[-2, -1, 0, 1, 2].map((i) => box([0.08, 0.6, 0.06], '#bfa0ff', [i * 0.2, 0.45, 0])), box([0.96, 0.08, 0.1], '#f4ecff', [0, 0.78, 0]), box([0.96, 0.08, 0.1], '#f4ecff', [0, 0.14, 0]), tube(0.12, 0.2, 0.1, '#bfa0ff', [0, 0.08, 0], [0, 0, 0], 14)], 6),
-      lamp: batch([tube(0.32, 0.4, 0.2, GOLD, [0, 0.1, 0], [0, 0, 0], 18), ball([0.3, 0.3, 0.3], '#c8963a', [0, 0.45, 0], [0, 0, 0], 18), tube(0.2, 0.25, 0.34, GOLD, [0, 0.45, 0.26], [1.571, 0, 0], 18), tube(0.27, 0.27, 0.07, '#fff0c0', [0, 0.45, 0.42], [1.571, 0, 0], 18), ball(0.09, GOLD, [0, 0.79, 0])], 4), bulb: batch([ball([0.2, 0.2, 0.08], W, [0, 0.45, 0.43], [0, 0, 0], 16), ball(0.13, W, [0, 0.7, 0], [0, 0, 0], 12)], 4, { material: bright(), shadow: false }),
-      stand: batch([tube(0.36, 0.42, 0.12, GOLD, [0, 0.06, 0], [0, 0, 0], 6), tube(0.28, 0.32, 0.08, '#c8963a', [0, 0.15, 0], [0, 0, 0], 6)], 8), gem: batch([tube(0.3, 0.2, 0.46, W, [0, 0.42, 0], [0, 0, 0], 6), tube(0.02, 0.3, 0.3, W, [0, 0.8, 0], [0, 0, 0], 6)], 8), shine: batch([tube(0.3, 0.2, 0.46, W, [0, 0.42, 0], [0, 0, 0], 6), tube(0.02, 0.3, 0.3, W, [0, 0.8, 0], [0, 0, 0], 6)], 8, { material: bright(), shadow: false }),
-      dot: batch([ball(0.085, W, [0, 0, 0], [0, 0, 0], 12)], 26, { material: bright(), shadow: false }), glass: batch([box([0.62, 0.66, 0.62], W, [0, 0.4, 0])], 4, { material: bright(0.6), shadow: false }), cage: batch([...[-1, 1].flatMap((a) => [-1, 1].map((b) => box([0.08, 0.8, 0.08], GOLD, [a * 0.34, 0.4, b * 0.34]))), ...[0.05, 0.78].flatMap((y) => [0, 1, 2, 3].map((i) => box([0.76, 0.07, 0.08], GOLD, [Math.sin(i * 1.571) * 0.34, y, Math.cos(i * 1.571) * 0.34], [0, i * 1.571, 0])))], 4), gate: batch([hex(0.44, 0.1, 0.05), hex(0.34, 0.14, 0.06)], 4), swirl: batch([0, 1, 2].flatMap((a) => [0, 1, 2, 3].map((i) => ball(0.1 - i * 0.018, W, [Math.sin(a * 2.094 + i * 0.5) * (0.08 + i * 0.09), 0.45, Math.cos(a * 2.094 + i * 0.5) * (0.08 + i * 0.09)], [0, 0, 0], 10))), 8, { material: bright(), shadow: false }),
-      beam: batch([box([0.07, 0.07, 1], W)], 260, { material: bright(), shadow: false }), aura: batch([box([0.24, 0.16, 1], W)], 260, halo(0.13)), glow: batch([ball(1, W, [0, 0, 0], [0, 0, 0], 18)], 40, halo(0.1)), pool: batch([tube(1, 1, 0.01, W, [0, 0, 0], [0, 0, 0], 28)], 40, halo(0.2)),
-      spire: batch([0, 1, 2, 3].map((i) => tube(0.02, 0.26 - i * 0.03, 1.5 - i * 0.28, W, [Math.sin(i * 1.9) * 0.3 * Number(i > 0), 0.7 - i * 0.14, Math.cos(i * 1.9) * 0.3 * Number(i > 0)], [Math.cos(i * 1.9) * 0.28 * Number(i > 0), 0, -Math.sin(i * 1.9) * 0.28 * Number(i > 0)], 6)), 30), star: batch([ball(0.05, W)], 60, { material: bright(), shadow: false }), pillar: batch([box([0.9, 0.2, 0.9], W, [0, 0.1, 0]), tube(0.28, 0.32, 1.7, W, [0, 1, 0], [0, 0, 0], 12), box([0.8, 0.18, 0.8], W, [0, 1.9, 0])], 10),
+    super({ mood: MOODS[0]!, near: 30, far: 60, sun: [-6, 13, 3], shadow: 8, detail: 2048 });
+    const { scene: s, mirror } = this;
+    this.look = LOOK;
+    mirror.uniforms.wetness.value = 1;
+    this.surroundings = studio(dome('#1c1d22', '#2b2826', '#0a0909', 0.8), [[[-40, 60, 10], 30, 22, '#ffe4c4', 5], [[50, 40, -40], 12, 44, '#bcd0e4', 2.4], [[10, 26, 80], 60, 8, '#ffd9ac', 1.6], [[-70, 10, -30], 8, 50, '#e8ddd0', 1.4]]);
+    s.add(...this.lamps);
+    const [rock, brush] = [marble(), brushed()];
+    const brass = new MeshStandardMaterial({ color: '#b98d4c', roughness: 0.34, roughnessMap: brush.roughnessMap, normalMap: brush.normalMap, metalness: 1, vertexColors: true });
+    const steel = new MeshStandardMaterial({ color: '#a9adb2', roughness: 0.3, roughnessMap: brush.roughnessMap, metalness: 1, vertexColors: true });
+    const black = new MeshStandardMaterial({ color: '#141416', roughness: 0.48, metalness: 0.6, vertexColors: true });
+    const silver = new MeshPhysicalMaterial({ color: '#dfe8ee', roughness: 0.08, metalness: 0.72, envMapIntensity: 2.6, emissive: '#8fa3b0', emissiveIntensity: 0.16, vertexColors: true });
+    const stone = (polish: number) => mirror.polish(new MeshPhysicalMaterial({ map: rock.map, roughnessMap: rock.roughnessMap, roughness: 1, clearcoat: 0.7, clearcoatRoughness: 0.12, vertexColors: true }), polish);
+    /** Luz pura: por encima del blanco, para que resplandezca. */
+    const lit = (power: number, extra = {}) => new MeshBasicMaterial({ color: new Color(power, power, power), vertexColors: true, ...extra });
+    const add = (power: number, map = spotPrint()) => lit(power, { map, transparent: true, blending: AdditiveBlending, depthWrite: false });
+    const count = s.children.length;
+    const floor = {
+      base: new Prop(s, [{ pieces: [piece(new PlaneGeometry(90, 90), { turn: [-Math.PI / 2, 0, 0] })], material: new MeshStandardMaterial({ color: '#17161a', roughness: 0.8, vertexColors: true }) }]),
+      table: new Prop(s, [{ tint: true, pieces: [slab(1, 0.6, 1, 0.03)], material: new MeshPhysicalMaterial({ map: rock.map, roughness: 0.3, clearcoat: 0.6, vertexColors: true }) }], 1),
+      inlay: new Prop(s, [{ pieces: [slab(1, 0.1, 1, 0.01)], material: brass }], 2),
+      tile: new Prop(s, [{ tint: true, pieces: [slab(0.965, 0.16, 0.965, 0.012, { at: [0, -0.08, 0] })], material: stone(0.4) }], 70),
     };
+    // La mesa no se refleja en sí misma.
+    mirror.hidden.push(...s.children.slice(count));
+    const pivot = [turned([[0, 0], [0.4, 0], [0.41, 0.02], [0.4, 0.05], [0.33, 0.06], [0, 0.06]], {}, 48)];
+    const notches = Array.from({ length: 24 }, (_, i) => block(0.008, 0.004, i % 6 ? 0.03 : 0.06, { at: [Math.sin(i * 0.2618) * 0.365, 0.055, Math.cos(i * 0.2618) * 0.365], turn: [0, i * 0.2618, 0] }));
+    const frame = (thick: number): Piece[] => [...[0.16, 0.76].map((y) => slab(0.98, 0.055, thick, 0.014, { at: [0, y, 0] })), ...[-1, 1].flatMap((k) => [slab(0.055, 0.65, thick, 0.014, { at: [k * 0.463, 0.46, 0] }), rod(0.034, 0.034, 0.06, { at: [k * 0.463, 0.81, 0] }), orb(0.042, { at: [k * 0.463, 0.86, 0] }, 14)]), rod(0.05, 0.075, 0.12, { at: [0, 0.1, 0] })];
+    const hexagon = (r: number, h: number, y: number) => rod(r, r, h, { at: [0, y, 0] }, 6);
+    this.bits = {
+      ...floor,
+      mirror: new Prop(s, [{ pieces: pivot, material: black }, { pieces: notches, material: brass, shadow: false }, { pieces: frame(0.085), material: brass }, { pieces: [block(0.87, 0.55, 0.03, { at: [0, 0.46, 0] })], material: silver }], 14),
+      split: new Prop(s, [
+        { pieces: pivot, material: black }, { pieces: notches, material: steel, shadow: false }, { pieces: frame(0.07), material: steel },
+        { pieces: [-0.36, -0.216, -0.072, 0.072, 0.216, 0.36].map((x) => block(0.07, 0.55, 0.03, { at: [x, 0.46, 0] })), material: silver },
+        { shadow: false, pieces: [block(0.87, 0.55, 0.012, { at: [0, 0.46, 0] })], material: new MeshPhysicalMaterial({ color: '#c9d8e2', transparent: true, opacity: 0.22, roughness: 0.02, clearcoat: 1, depthWrite: false, vertexColors: true }) },
+      ], 8),
+      lamp: new Prop(s, [
+        { pieces: [turned([[0, 0], [0.38, 0], [0.39, 0.03], [0.36, 0.08], [0.12, 0.1], [0.1, 0.24], [0, 0.24]], {}, 40), ...[-0.3, -0.24, -0.18, -0.12].map((z) => rod(0.265, 0.265, 0.03, { at: [0, 0.45, z], turn: [Math.PI / 2, 0, 0] }, 40))], material: black },
+        { pieces: [rod(0.225, 0.225, 0.62, { at: [0, 0.45, -0.02], turn: [Math.PI / 2, 0, 0] }, 40), ring(0.215, 0.03, { at: [0, 0.45, 0.3] }), ring(0.1, 0.016, { at: [0, 0.45, 0.36] }), rod(0.13, 0.2, 0.08, { at: [0, 0.45, 0.32], turn: [Math.PI / 2, 0, 0] }, 40), rod(0.05, 0.05, 0.05, { at: [0, 0.69, -0.02] })], material: brass },
+      ], 5),
+      bulb: new Prop(s, [{ tint: true, shadow: false, pieces: [rod(0.085, 0.085, 0.02, { at: [0, 0.45, 0.365], turn: [Math.PI / 2, 0, 0] }, 24), ring(0.268, 0.013, { at: [0, 0.45, 0.06] }), orb(0.036, { at: [0, 0.72, -0.02] }, 14)], material: lit(2.6) }], 5),
+      stand: new Prop(s, [{ pieces: [turned([[0, 0], [0.36, 0], [0.37, 0.03], [0.33, 0.07], [0.14, 0.09], [0.1, 0.13], [0.13, 0.17], [0, 0.17]], {}, 40), ...[0, 1, 2, 3].map((i) => pill(0.016, 0.3, { at: [Math.sin(i * 1.571) * 0.2, 0.33, Math.cos(i * 1.571) * 0.2], turn: [Math.cos(i * 1.571) * 0.55, 0, -Math.sin(i * 1.571) * 0.55] }))], material: brass }], 10),
+      gem: new Prop(s, [{ tint: true, pieces: [jewel()], material: new MeshPhysicalMaterial({ roughness: 0.05, metalness: 0.15, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 2.6, transparent: true, opacity: 0.9, vertexColors: true, flatShading: true }) }], 10),
+      shine: new Prop(s, [
+        { tint: true, shadow: false, pieces: [jewel()], material: lit(0.85) },
+        { shadow: false, pieces: [piece(jewel(), { at: [0, -0.006, 0], scale: 1.012 })], material: new MeshPhysicalMaterial({ color: '#101010', transparent: true, opacity: 0.42, roughness: 0.03, clearcoat: 1, envMapIntensity: 3, flatShading: true, blending: AdditiveBlending, depthWrite: false, vertexColors: true }) },
+      ], 10),
+      dot: new Prop(s, [{ tint: true, shadow: false, pieces: [orb(0.052, {}, 16)], material: lit(1.25) }], 40),
+      dotRim: new Prop(s, [{ pieces: [ring(0.062, 0.015, { turn: [Math.PI / 2, 0, 0] })], material: brass, shadow: false }], 40),
+      cage: new Prop(s, [{ pieces: [slab(0.8, 0.07, 0.8, 0.02, { at: [0, 0.035, 0] }), ...[-1, 1].flatMap((a) => [-1, 1].map((b) => rod(0.025, 0.025, 0.72, { at: [a * 0.34, 0.42, b * 0.34] }, 12))), ...[0, 1, 2, 3].map((i) => slab(0.74, 0.05, 0.05, 0.012, { at: [Math.sin(i * 1.571) * 0.34, 0.78, Math.cos(i * 1.571) * 0.34], turn: [0, i * 1.571, 0] }))], material: brass }], 6),
+      glass: new Prop(s, [{ tint: true, shadow: false, pieces: [slab(0.6, 0.64, 0.6, 0.02, { at: [0, 0.4, 0] })], material: new MeshPhysicalMaterial({ transparent: true, opacity: 0.5, roughness: 0.03, clearcoat: 1, envMapIntensity: 2, emissive: '#ffffff', emissiveIntensity: 0.02, depthWrite: false, vertexColors: true }) }], 6),
+      gate: new Prop(s, [{ pieces: [hexagon(0.45, 0.09, 0.045)], material: black }, { pieces: [ring(0.36, 0.03, { at: [0, 0.1, 0], turn: [Math.PI / 2, 0, 0] }), ring(0.2, 0.02, { at: [0, 0.1, 0], turn: [Math.PI / 2, 0, 0] }), ...[0, 1, 2, 3, 4, 5].map((i) => rod(0.022, 0.022, 0.03, { at: [Math.sin(i * 1.047 + 0.52) * 0.4, 0.1, Math.cos(i * 1.047 + 0.52) * 0.4] }, 6))], material: brass }], 5),
+      swirl: new Prop(s, [{ tint: true, shadow: false, pieces: [ring(0.29, 0.016, { at: [0, 0.45, 0] }), ring(0.24, 0.012, { at: [0, 0.45, 0], turn: [0, Math.PI / 2, 0] }), ring(0.19, 0.01, { at: [0, 0.45, 0], turn: [Math.PI / 2, 0, 0] })], material: lit(1.9) }], 6),
+      beam: new Prop(s, [{ tint: true, shadow: false, pieces: [rod(0.017, 0.017, 1, { turn: [Math.PI / 2, 0, 0] }, 8)], material: lit(3.4) }], 260),
+      aura: new Prop(s, [{ tint: true, shadow: false, pieces: [flat(0.72, 1, 0)], material: add(0.62, glowPrint()) }], 260),
+      wash: new Prop(s, [{ tint: true, shadow: false, pieces: [flat(1.5, 1, 0)], material: add(0.2, glowPrint()) }], 260),
+      glow: new Prop(s, [{ tint: true, shadow: false, pieces: [piece(new PlaneGeometry(2, 2), { turn: [-0.95, 0, 0] }, true)], material: add(0.55) }], 40),
+      ring: new Prop(s, [{ tint: true, shadow: false, pieces: [ring(0.45, 0.014, { turn: [Math.PI / 2, 0, 0] })], material: lit(1.5) }], 4),
+      shard: new Prop(s, [{ tint: true, pieces: [shard(0.2, 1.05, 0, 0, 0.05, 0.4), shard(0.14, 0.72, 0.24, 0.06, 0.34, 1.3), shard(0.15, 0.6, -0.2, 0.12, 0.38, 4.9), shard(0.1, 0.46, 0.05, 0.26, 0.5, 0.2), shard(0.11, 0.5, -0.06, -0.24, 0.42, 3.1), shard(0.08, 0.3, 0.32, -0.16, 0.6, 2.1), shard(0.07, 0.26, -0.34, -0.08, 0.66, 4.3)], material: new MeshPhysicalMaterial({ roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.7, flatShading: true, vertexColors: true }) }], 34),
+      post: new Prop(s, [{ pieces: [turned([[0, 0], [0.2, 0], [0.2, 0.05], [0.1, 0.1], [0.08, 0.3], [0.13, 0.36], [0.13, 0.4], [0.05, 0.46], [0, 0.48]], {}, 28)], material: brass }], 4),
+      claw: new Prop(s, [{ pieces: [cut([[-0.3, 0], [0.3, 0], [0.22, 0.12], [-0.22, 0.12]], 0.3, 0.02)], material: black }], 4),
+    };
+  }
+  /** La niebla empieza detrás de la mesa, esté lejos o cerca la cámara. */
+  depth() {
+    const far = this.camera.position.length();
+    Object.assign(this.fog, { near: far + 4, far: far + 26 });
+  }
+  /** Reparte las luces entre los cristales encendidos. */
+  shineOn(list: readonly { x: number; z: number; color: string }[], power: number) {
+    this.lamps.forEach((lamp, i) => {
+      const at = list[i];
+      lamp.intensity = at ? 3.2 * power : 0;
+      if (!at) return;
+      lamp.position.set(at.x, 0.95, at.z);
+      lamp.color.set(at.color);
+    });
   }
   begin() { for (const b of Object.values(this.bits)) b.begin(); }
   flush() { for (const b of Object.values(this.bits)) b.flush(); }
 }
+/** Motas de polvo: siempre las mismas, a la deriva. */
+export const mote = (i: number, time: number, reach: number) => ({ x: (noise(i, 1.5) - 0.5) * reach * 2 + Math.sin(time * 0.2 + i) * 0.4, y: 0.4 + ((noise(i, 5.5) * 3 + time * 0.05) % 3), z: (noise(i, 9.5) - 0.5) * reach * 2 });
