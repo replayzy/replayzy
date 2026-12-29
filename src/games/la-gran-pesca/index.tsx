@@ -1,13 +1,14 @@
 import { createCanvasGame } from '@/game-kit';
-import { createStage } from '@/game-kit/three';
+import { createStudioStage } from '@/game-kit/studio';
 import { BAG } from './bag';
 import { LaGranPescaScene } from './scene';
 import './theme.css';
 
 export default createCanvasGame({
   view: { landscape: { width: 820, height: 660 }, portrait: { width: 440, height: 780 } },
-  background: '#f1e3c2',
-  font: '\'Trade Winds\'',
+  background: '#0c1e26',
+  look: 'studio',
+  font: "'Barlow Condensed'",
   gesture: 'drag',
   voice: { wave: 'triangle', pitch: 0.9 },
   music: {
@@ -18,7 +19,7 @@ export default createCanvasGame({
   },
   keys: { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'jump', ArrowDown: 'jump', Enter: 'jump' },
   bag: BAG,
-  stage: createStage,
+  stage: createStudioStage,
   showcase: (api) => new LaGranPescaScene(api, true),
   create: (api) => new LaGranPescaScene(api),
 });
