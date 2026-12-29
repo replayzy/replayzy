@@ -1,13 +1,14 @@
 import { createCanvasGame } from '@/game-kit';
-import { createStage } from '@/game-kit/three';
+import { createStudioStage } from '@/game-kit/studio';
 import { BAG } from './bag';
 import { CanoaBravaScene } from './scene';
 import './theme.css';
 
 export default createCanvasGame({
   view: { landscape: { width: 760, height: 620 }, portrait: { width: 460, height: 760 } },
-  background: '#ead9b5',
-  font: '\'Bevan\'',
+  background: '#141a18',
+  look: 'studio',
+  font: "'Barlow Condensed'",
   gesture: 'steer',
   voice: { wave: 'triangle', pitch: 0.7 },
   music: {
@@ -18,7 +19,7 @@ export default createCanvasGame({
   },
   keys: { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' },
   bag: BAG,
-  stage: createStage,
+  stage: createStudioStage,
   showcase: (api) => new CanoaBravaScene(api, true),
   create: (api) => new CanoaBravaScene(api),
 });

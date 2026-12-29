@@ -1,9 +1,9 @@
-import { AdditiveBlending, BackSide, BoxGeometry, BufferAttribute, Color, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, PointLight, ShaderMaterial, SphereGeometry } from 'three';
+import { AdditiveBlending, BoxGeometry, BufferAttribute, Color, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, PointLight, ShaderMaterial, SphereGeometry } from 'three';
 import type { BufferGeometry } from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, lerp } from '@/game-kit/math';
 import type { Mood } from '@/game-kit/three';
-import { blendTone, block, dome, fbm, join, Mirror, noise, orb, piece, pill, print, Prop, ridge, ring, rod, slab, spike, stone, strut, studio, StudioWorld, surface, tone, turned, Water } from '@/game-kit/studio';
+import { blendTone, block, dome, fbm, Heaven, join, Mirror, noise, orb, piece, pill, print, Prop, ridge, ring, rod, slab, spike, stone, strut, studio, StudioWorld, surface, tone, turned, Water } from '@/game-kit/studio';
 import type { Look, Piece, Tone, Triple } from '@/game-kit/studio';
 
 /** Altura del agua. */
@@ -247,33 +247,12 @@ function pack(zone: Zone, seed: number) {
   mesh.castShadow = mesh.receiveShadow = true;
   return mesh;
 }
-/** Cielo que solo se ve en el agua: nubes, o cortinas de aurora de noche. */
-function heaven({ sky, aurora }: Zone) {
-  const mesh = new Mesh(new SphereGeometry(95, 32, 24), new ShaderMaterial({
-    side: BackSide, depthWrite: false,
-    uniforms: { top: { value: new Color(sky[0]) }, middle: { value: new Color(sky[1]) }, aurora: { value: aurora }, time: { value: 0 } },
-    vertexShader: 'varying vec3 way; void main() { way = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: `uniform vec3 top, middle; uniform float aurora, time; varying vec3 way;
-      float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-      float soft(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
-      float layers(vec2 p) { return soft(p) * .5 + soft(p * 2.1 + 3.) * .27 + soft(p * 4.3 + 7.) * .15 + soft(p * 8.7) * .08; }
-      void main() { vec3 w = normalize(way); float h = max(w.y, 0.); vec3 c = mix(middle, top, pow(h, .5)); vec2 p = w.xz / (h + .25);
-        c = mix(c, vec3(dot(middle, vec3(.36))) * 1.5, smoothstep(.42, .8, layers(p * 1.6 + time * .01)) * .7 * (1. - aurora));
-        float band = p.y * .9 + sin(p.x * 1.3 + time * .12) * .35 + layers(p * 1.4 + time * .05) * .8;
-        float veil = pow(max(0., 1. - abs(fract(band) - .5) * 2.6), 2.) * (.55 + .45 * layers(vec2(p.x * 9., time * .3)));
-        c += mix(vec3(.05, .8, .42), vec3(.1, .5, .62), layers(p + 4.)) * veil * aurora * 2.6;
-        gl_FragColor = vec4(c, 1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n }`,
-  }));
-  mesh.renderOrder = -5;
-  return mesh;
-}
-
 export class Arctic extends StudioWorld {
   readonly bits;
   readonly water: Water;
   /** Focos del barco. */
   readonly beam = new PointLight('#ffe4bc', 0, 11, 1.4);
-  private readonly heaven;
+  private readonly heaven = new Heaven();
   constructor(sea: number) {
     const zone = SEAS[sea]!;
     super({ mood: zone.mood, near: 34, far: 80, sun: [-12, 11, 5], shadow: 14, detail: 2048 });
@@ -281,7 +260,7 @@ export class Arctic extends StudioWorld {
     this.surroundings = studio(dome(...zone.sky, 1), [[[-60, 44, -24], 26, 26, zone.mood.sun, 5]]);
     const s = this.scene;
     this.mirror = new Mirror();
-    this.heaven = heaven(zone);
+    this.heaven.paint(zone.sky[0], zone.sky[1], zone.sky[1], zone.aurora);
     this.water = new Water(this.mirror, [40, 34], [120, 100], SEA, [0, 1], { deep: zone.deep, shallow: zone.shallow, scale: 0.22, choppy: 0.34, gloss: 0.16 }, (x, z) => clamp(0.34 + shore(x, z) * 0.55, 0, 0.42), (x, z) => clamp(0.95 + shore(x, z) * 0.55, 0.06, 1));
     this.beam.intensity = [4, 7, 26, 14][sea]!;
     s.add(this.beam, this.heaven, this.water.mesh, pack(zone, sea));
@@ -347,7 +326,7 @@ export class Arctic extends StudioWorld {
   }
   begin(time: number) {
     this.water.update(time);
-    this.heaven.material.uniforms.time!.value = time;
+    this.heaven.update(time);
     for (const prop of Object.values(this.bits)) prop.begin();
   }
   flush() { for (const prop of Object.values(this.bits)) prop.flush(); }

@@ -25,6 +25,8 @@ export class River {
   bonus = 0;
   things: Thing[] = [];
   readonly falls: number[] = [];
+  /** Lo que ya se ha bajado en cascadas que quedaron muy atrás. */
+  private sunk = 0;
   readonly events: RiverEvent[] = [];
   readonly counts = { fish: 0, falls: 0, gates: 0, turbos: 0, streak: 0 };
   private next = 26;
@@ -62,8 +64,18 @@ export class River {
   }
   /** Altura del agua: baja un escalón en cada cascada. */
   level(d: number) {
-    let y = 0;
+    let y = this.sunk;
     for (const fall of this.falls) if (d > fall) y -= DROP * clamp((d - fall) / 1.6, 0, 1);
+    return y;
+  }
+
+  /** Altura del valle: baja lo mismo que el río, pero en cuesta. */
+  slope(d: number) {
+    let y = this.sunk;
+    for (const fall of this.falls) {
+      const t = clamp((d - fall + 2) / 24, 0, 1);
+      y -= DROP * t * t * (3 - 2 * t);
+    }
     return y;
   }
 
@@ -124,7 +136,10 @@ export class River {
     }
     for (const thing of this.things) this.touch(thing, air, dt);
     if (this.things.length > 70) this.things = this.things.filter((thing) => thing.d > this.d - 14);
-    while (this.falls.length > 12) this.falls.shift();
+    while (this.falls.length > 12) {
+      this.falls.shift();
+      this.sunk -= DROP;
+    }
   }
 
   private fly(from: number, dt: number) {

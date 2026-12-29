@@ -2,17 +2,17 @@ import type { BagConfig } from '@/game-kit';
 
 export const BAG: BagConfig = {
   title: 'El embarcadero',
-  coin: { name: 'truchas', color: '#ff9a6a' },
+  coin: { name: 'truchas', color: '#c8a890' },
   skinNoun: 'Remeros',
   skins: [
-    { id: 'castor', name: 'Dientón', hint: 'La canoa la ha hecho él, a bocados', price: 0, colors: ['#8a5430', '#c8402a'] },
-    { id: 'rana', name: 'Croaqui', hint: 'Si vuelca, le da igual', price: 120, colors: ['#4fb84a', '#ffd23f'] },
-    { id: 'alce', name: 'Alce Alfredo', hint: 'No cabe bajo los puentes', price: 280, colors: ['#9a6a42', '#2f7fb8'] },
-    { id: 'mapache', name: 'Antifaz', hint: 'Esa canoa no es suya', price: 480, colors: ['#8a8f98', '#5a4a9a'] },
-    { id: 'panda', name: 'Bambú', hint: 'Rema con la merienda', price: 800, colors: ['#ffffff', '#3f9a5a'] },
-    { id: 'cocodrilo', name: 'Coco', hint: 'Los del río son primos suyos', price: 1200, colors: ['#3f8a4a', '#ff8a2e'] },
-    { id: 'vikinga', name: 'Astrid', hint: 'Se equivocó de fiordo', price: 1800, colors: ['#ffd87a', '#c8402a'] },
-    { id: 'yeti', name: 'Copito', hint: 'Baja a la playa cada verano', price: 2800, colors: ['#d8f0ff', '#2f9fd8'] },
+    { id: 'castor', name: 'Irene', hint: 'Canoa de cedro hecha a mano', price: 0, colors: ['#b87a44', '#b8402a'] },
+    { id: 'rana', name: 'Nico', hint: 'Empezó en el canal de su pueblo', price: 120, colors: ['#a8b438', '#24282a'] },
+    { id: 'alce', name: 'Bruno', hint: 'Tres semanas de río sin ver a nadie', price: 280, colors: ['#7c2a20', '#c8a878'] },
+    { id: 'mapache', name: 'Vera', hint: 'Fibra de carbono y pocas palabras', price: 480, colors: ['#1c1e22', '#8c9094'] },
+    { id: 'panda', name: 'Kenji', hint: 'Aprendió en los ríos de Shikoku', price: 800, colors: ['#e0dcd0', '#2c5c44'] },
+    { id: 'cocodrilo', name: 'Rita', hint: 'Guía en los rápidos más bravos', price: 1200, colors: ['#c8682c', '#d0982c'] },
+    { id: 'vikinga', name: 'Astrid', hint: 'Se equivocó de fiordo', price: 1800, colors: ['#8c5c34', '#34506c'] },
+    { id: 'yeti', name: 'Pol', hint: 'Baja ríos helados en pleno invierno', price: 2800, colors: ['#3c84a4', '#e0e8ec'] },
   ],
   upgrades: [
     { id: 'paddle', name: 'Remo ligero', hint: 'Giras con más nervio', prices: [100, 220, 420, 750] },
