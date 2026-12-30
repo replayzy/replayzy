@@ -1,9 +1,8 @@
 import { Vector3 } from 'three';
 import { BaseScene, clamp, damp } from '@/game-kit';
 import type { PointerInput, SceneApi, View } from '@/game-kit';
-import { chisel, Dust, foresee, label, Notes, smooth } from '@/game-kit/studio';
+import { chisel, Dust, foresee, label, Notes, smooth, wardrobe } from '@/game-kit/studio';
 import { prepare, smear } from './cream';
-import { wardrobe } from './figure';
 import { BOSS, Duel } from './duel';
 import type { DuelEvent, Move } from './duel';
 import { glow, LAND, level, PLACES, Town } from './models';

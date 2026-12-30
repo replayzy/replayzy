@@ -183,14 +183,14 @@ export const helmet = () => shell('casco', [0.1, 0.112, 0.124], [0, 0.036, 0.014
   const crest = egg([0, 0.128, 0.03], [0.014, 0.026, 0.09])(x, y, z);
   return Math.min(blendMin(blendMax(d, -slots, 0.006), crest, 0.012), pad);
 });
-const beanie = () => shell('gorro', [0.091, 0.112, 0.108], [0, 0.036, 0.016], 0.022, 0.3, (d, x, y, z) => {
+export const beanie = () => shell('gorro', [0.091, 0.112, 0.108], [0, 0.036, 0.016], 0.022, 0.3, (d, x, y, z) => {
   const turn = Math.atan2(x, z - 0.016);
   const rim = y - (0.034 - z * 0.3);
   const cuff = blendMax(egg([0, 0.036, 0.016], [0.097, 0.118, 0.114])(x, y, z), Math.abs(rim - 0.016) - 0.021, 0.01);
   return blendMin(d, cuff, 0.006) - Math.abs(Math.sin(turn * 21)) * 0.0024;
 });
 /** Gorra de visera, algo calada. */
-const peaked = () => {
+export const peaked = () => {
   const brim = visor();
   return shell('gorra', [0.093, 0.104, 0.111], [0, 0.034, 0.015], 0.036, 0.12, (d, x, y, z) => blendMin(d, brim(x, y, z), 0.008));
 };

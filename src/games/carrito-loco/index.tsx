@@ -1,13 +1,14 @@
 import { createCanvasGame } from '@/game-kit';
-import { createStage } from '@/game-kit/three';
+import { createStudioStage } from '@/game-kit/studio';
 import { BAG } from './bag';
 import { CarritoLocoScene } from './scene';
 import './theme.css';
 
 export default createCanvasGame({
   view: { landscape: { width: 780, height: 640 }, portrait: { width: 450, height: 780 } },
-  background: '#ffe100',
-  font: '\'Luckiest Guy\'',
+  background: '#1f1b17',
+  look: 'studio',
+  font: "'Barlow Condensed'",
   gesture: 'swipe',
   voice: { wave: 'square', pitch: 1.3 },
   music: {
@@ -18,7 +19,7 @@ export default createCanvasGame({
   },
   keys: { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'jump', KeyW: 'jump', Space: 'jump' },
   bag: BAG,
-  stage: createStage,
+  stage: createStudioStage,
   showcase: (api) => new CarritoLocoScene(api, true),
   create: (api) => new CarritoLocoScene(api),
 });

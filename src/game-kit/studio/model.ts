@@ -92,6 +92,10 @@ export class Prop {
   constructor(parent: Object3D, layers: readonly { pieces: readonly Piece[]; material: Material; tint?: boolean; shadow?: boolean }[], max = 1) {
     this.layers = layers.map(({ pieces, material, tint = false, shadow = true }) => ({ tint, batch: new Batch(parent, join(pieces), max, { material, shadow }) }));
   }
+  /** Las mallas, por si hay que esconderlas de un reflejo. */
+  get meshes() {
+    return this.layers.map(({ batch }) => batch.mesh);
+  }
   begin() {
     for (const { batch } of this.layers) batch.begin();
   }

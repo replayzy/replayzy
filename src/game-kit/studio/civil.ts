@@ -1,7 +1,13 @@
 import { Color, DoubleSide, Group, MeshPhysicalMaterial, MeshStandardMaterial } from 'three';
 import type { BufferGeometry, Material } from 'three';
-import { ANKLE, blendMax, blendMin, blendTone, brick, cloth, egg, ELBOW, HAND, JOINT, KNEE, locks, melt, noise, ponytail, sculpt, SHOULDER, tone, tube } from '@/game-kit/studio';
-import type { Field, Print, Tailor, Tone, Triple } from '@/game-kit/studio';
+import type { Triple } from './model';
+import { noise } from './noise';
+import { ANKLE, beanie, cloth, ELBOW, HAND, JOINT, KNEE, locks, peaked, ponytail, SHOULDER } from './person';
+import type { Print, Tailor } from './person';
+import { blendMax, blendMin, brick, egg, melt, sculpt, tube } from './sculpt';
+import type { Field } from './sculpt';
+import { blendTone, tone } from './surface';
+import type { Tone } from './surface';
 
 const side = (p: Triple, k: number): Triple => [p[0] * k, p[1], p[2]];
 const mid = (a: Triple, b: Triple, t: number): Triple => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
@@ -131,6 +137,30 @@ const apron = () => sculpt('oeste-mandil', (x, y, z) => {
   const strap = Math.max(trunk(x, y, z) - 0.012, Math.abs(Math.abs(x) - 0.088 + Math.max(0, y - 1.25) * 0.2) - 0.012, 1.2 - y);
   return Math.min(sheet, tie, strap);
 }, [-0.24, 0.48, -0.19], [0.24, 1.43, 0.16], 0.0078);
+
+/** Chaqueta o sudadera: llega a la cadera, con cinturilla. `open` la deja abierta por delante; `hood` le pone capucha. */
+const jacket = (open: boolean, hood: boolean) => {
+  const cowl = melt(0.03, tube([-0.07, 1.41, 0.05], [0.07, 1.41, 0.05], 0.034), egg([0, 1.36, 0.115], [0.095, 0.075, 0.034]), tube([-0.075, 1.41, 0.045], [-0.05, 1.4, -0.055], 0.027, 0.018), tube([0.075, 1.41, 0.045], [0.05, 1.4, -0.055], 0.027, 0.018));
+  return sculpt(`calle-chaqueta-${open}-${hood}`, (x, y, z) => {
+    const out = Math.abs(x);
+    let d = blendMin(torso(x, y, z), seat(x, Math.max(y, 0.86), z), 0.05) - 0.0135;
+    if (near(d)) d -= 0.0105 * folds(x, Math.max(y, 0.94), z);
+    // La cinturilla recoge el vuelo.
+    if (y < 0.9) d += bell(y, 0.862, 0.02) * 0.0045;
+    d = blendMax(d, 0.835 - y, 0.008);
+    if (open && z < 0.01) d = blendMax(d, 0.018 + Math.max(0, y - 1.05) * 0.16 - out, 0.007);
+    if (hood) return blendMin(d, blendMax(cowl(x, y, z), -tube([0, 1.38, 0.03], [0, 1.5, 0.03], 0.062)(x, y, z), 0.01), 0.014);
+    const turn = blendMax(blendMax(collar(x, y, z) - 0.015, Math.abs(y - 1.428 - z * 0.1) - 0.024, 0.006), 0.016 - out + Math.min(0, -z) * 9, 0.006);
+    return Math.min(d, turn);
+  }, [-0.62, 0.81, -0.19], [0.62, 1.49, 0.2], 0.009);
+};
+/** Falda: del talle a media pierna, con vuelo. */
+const skirt = () => sculpt('calle-falda', (x, y, z) => {
+  const drop = Math.max(0, 0.97 - y);
+  const wide = Math.hypot(x / (0.15 + drop * 0.17), (z - 0.01) / (0.118 + drop * 0.2)) - 1 + Math.sin(Math.atan2(x, z) * 11) * 0.035 * Math.min(1, drop * 3);
+  const d = blendMin(wide * (0.13 + drop * 0.17), seat(x, y, z) - 0.006, 0.04);
+  return Math.max(d, y - 0.965, 0.44 - y, y < 0.8 ? -d - 0.012 : -9);
+}, [-0.32, 0.42, -0.28], [0.32, 0.985, 0.3], 0.0095);
 
 interface Bones { jaw: number; nose: number; brow: number; cheek: number; lips: number; neck: number }
 export type Build = 'ancha' | 'fina' | 'seca';
@@ -272,10 +302,37 @@ const boot = () => {
   }, [-0.075, -0.042, -0.175], [0.075, 0.18, 0.11], 0.0052);
 };
 
+/** Zapato de calle o zapatilla de suela gruesa, con el calcetín asomando. */
+const shoe = (sport: boolean) => {
+  const foot = melt(0.03, tube([0, 0.014, 0.05], [0, 0.006, -0.055], 0.0395, 0.0375), tube([0, 0.004, -0.055], [0, -0.004, -0.13], 0.0365, 0.0265), egg([0, 0.04, 0.0], [0.034, 0.034, 0.056]));
+  const sock = tube([0, 0.04, 0.03], [0, 0.17, 0.014], 0.036, 0.04);
+  const tongue = brick([0, 0.052, -0.052], [0.02, 0.006, 0.034], 0.005);
+  return sculpt(`calle-zapato-${sport}`, (x, y, z) => {
+    const upper = blendMax(blendMin(foot(x, y, z), tongue(x, y - (z + 0.05) * 0.5, z), 0.01), -0.014 - y, 0.004);
+    const lace = sport ? Math.min(...[-0.028, -0.05, -0.072].map((f) => tube([-0.02, 0.05 + (f + 0.05) * 0.55, f], [0.02, 0.05 + (f + 0.05) * 0.55, f - 0.004], 0.0032)(x, y, z))) : 9;
+    const sole = blendMax(foot(x, Math.max(y, 0), z) - (sport ? 0.006 : 0.0035), Math.abs(y + (sport ? 0.02 : 0.024)) - (sport ? 0.016 : 0.0105), 0.004);
+    return Math.min(upper, lace, sole, sock(x, y, z));
+  }, [-0.065, -0.042, -0.17], [0.065, 0.2, 0.105], 0.0046);
+};
+/** Melena por encima de los hombros. */
+const mop = () => {
+  const cap = egg([0, 0.022, 0.018], [0.0925, 0.112, 0.114]);
+  const fall = melt(0.03, tube([-0.076, 0.0, 0.03], [-0.07, -0.115, 0.03], 0.03, 0.022), tube([0.076, 0.0, 0.03], [0.07, -0.115, 0.03], 0.03, 0.022), egg([0, -0.05, 0.07], [0.08, 0.09, 0.045]));
+  return sculpt('calle-melena', (x, y, z) => blendMin(blendMax(cap(x, y, z), 0.052 - y - (z + 0.05) * 0.8 - Math.abs(x) * 0.3, 0.01), fall(x, y, z), 0.03) + (z < 0.04 && y > 0.05 ? 0.005 * Math.exp(-(((x - 0.02) / 0.004) ** 2)) : 0) - noise(Math.atan2(x, z) * 17, y * 7, 2) * 0.006, [-0.12, -0.16, -0.12], [0.12, 0.145, 0.15], 0.0055);
+};
+/** Gafas de pasta. */
+const specs = () => sculpt('calle-gafas', (px, y, z) => {
+  const x = Math.abs(px);
+  const rim = Math.max(Math.abs(Math.hypot((x - 0.0325) / 1.18, y - 0.004) - 0.0195) - 0.0021, Math.abs(z + 0.0925 - x * x * 3) - 0.0024);
+  return Math.min(rim, tube([0.055, 0.008, -0.083], [0.084, 0.008, 0.012], 0.0021)(x, y, z), tube([0, 0.008, -0.0955], [0.0105, 0.007, -0.0955], 0.0021)(x, y, z));
+}, [-0.095, -0.03, -0.105], [0.095, 0.035, 0.03], 0.0026);
+
 export interface Outfit {
   id: string; build: Build; skin: string; hair: string; eyes: string; stubble?: number; whiskers?: Whiskers; gray?: string; tail?: boolean;
-  shirt: Print; legs: Print; over?: 'chaleco' | 'guardapolvo' | 'poncho' | 'mandil'; coat?: Print; coatGrain?: Grain;
-  belt: string; cuff?: string; kerchief: string; gloves?: string; boots: string; left?: boolean;
+  shirt: Print; legs: Print; over?: 'chaleco' | 'guardapolvo' | 'poncho' | 'mandil' | 'chaqueta' | 'sudadera' | 'abierta'; coat?: Print; coatGrain?: Grain;
+  belt?: string; cuff?: string; kerchief?: string; gloves?: string; boots: string; left?: boolean;
+  /** De calle: calzado, suela, falda, peinado, gafas y gorra (color y visera). */
+  shoes?: 'zapato' | 'deportiva'; sole?: string; socks?: string; skirt?: Print; style?: 'melena' | 'mono' | 'calvo'; glasses?: string; cap?: readonly [string, string]; beanie?: string;
 }
 /** Viste a la persona con prendas de verdad, unas encima de otras. */
 export const tailor = (o: Outfit) => ({ person, neck, mane, dress, add }: Tailor) => {
@@ -286,10 +343,11 @@ export const tailor = (o: Outfit) => ({ person, neck, mane, dress, add }: Tailor
   const soft = (material: MeshPhysicalMaterial) => Object.assign(material, { roughness: 0.93, sheen: 0.18 });
   dress(creased(shirt()), grained(soft(cloth(`${o.id}-camisa`, 0.76, 1.5, false, o.shirt)), 'cotton'));
   dress(creased(trousers()), grained(soft(cloth(`${o.id}-pantalon`, 0.06, 1.1, false, o.legs)), 'cotton', 0.42));
-  dress(belt(), Object.assign(leather(), { color: new Color(o.belt) }));
-  if (o.over !== 'mandil') dress(buckle(), new MeshStandardMaterial({ color: '#c8a468', metalness: 0.9, roughness: 0.36, vertexColors: true }));
+  if (o.skirt) dress(creased(skirt()), grained(Object.assign(soft(cloth(`${o.id}-falda`, 0.4, 1, false, o.skirt)), { side: DoubleSide }), 'wool'), true);
+  if (o.belt) dress(belt(), Object.assign(leather(), { color: new Color(o.belt) }));
+  if (o.belt && o.over !== 'mandil') dress(buckle(), new MeshStandardMaterial({ color: '#c8a468', metalness: 0.9, roughness: 0.36, vertexColors: true }));
   if (o.over && o.coat) {
-    const cut = { chaleco: vest, guardapolvo: duster, poncho, mandil: apron }[o.over]();
+    const cut = { chaleco: vest, guardapolvo: duster, poncho, mandil: apron, chaqueta: () => jacket(false, false), sudadera: () => jacket(false, true), abierta: () => jacket(true, false) }[o.over]();
     const low = o.over === 'guardapolvo' ? 0.36 : 0.44;
     const material = Object.assign(soft(cloth(`${o.id}-encima`, low, 1.5, false, o.coat)), { side: DoubleSide });
     if (o.coatGrain === 'leather') material.roughness = 0.66;
@@ -305,18 +363,28 @@ export const tailor = (o: Outfit) => ({ person, neck, mane, dress, add }: Tailor
   add(person.head, lids(), (px, y) => { const x = Math.abs(px) - 0.0315; return Math.abs(y - 0.0074 + x * x * 14) < 0.0014 ? [0.1, 0.06, 0.05] : skin; }, hide);
   const strand = (css: string) => { const c = tone(css); return (x: number, y: number, z: number): Tone => { const k = 0.62 + noise(Math.atan2(x, z) * 40, y * 9, 4) * 0.62; return [c[0] * k, c[1] * k, c[2] * k]; }; };
   add(person.head, brows(), strand(o.gray ?? o.hair), fur);
-  add(person.head, locks(false, true), strand(o.hair), fur);
+  if (o.style === 'melena') add(person.head, mop(), strand(o.hair), fur);
+  else if (o.style !== 'calvo') add(person.head, locks(o.style === 'mono', !o.cap && !o.beanie), strand(o.hair), fur);
+  if (o.glasses) add(person.head, specs(), flat(o.glasses, 0), new MeshPhysicalMaterial({ roughness: 0.25, clearcoat: 0.6, vertexColors: true }));
+  if (o.cap) { const [top, peak] = [tone(o.cap[0]), tone(o.cap[1])]; add(person.hat, peaked(), (_, y, z) => (z < -0.1 || y < 0.064 - z * 0.12 ? peak : top), grained(new MeshStandardMaterial({ roughness: 0.9, vertexColors: true }), 'cotton')); }
+  if (o.beanie) { const c = tone(o.beanie); add(person.hat, beanie(), (x, _, z) => { const k = 0.78 + Math.abs(Math.sin(Math.atan2(x, z - 0.016) * 21)) * 0.24; return [c[0] * k, c[1] * k, c[2] * k]; }, grained(new MeshStandardMaterial({ roughness: 0.95, vertexColors: true }), 'wool')); }
   if (o.whiskers) add(person.head, whiskers(o.whiskers), strand(o.gray ?? o.hair), fur);
   if (o.tail) add(mane, ponytail(), strand(o.hair), fur);
   const jowl = flesh(o.skin, o.stubble ?? 0);
   add(neck, nape(), (x, y, z) => jowl(x, y - 0.27, z), hide);
-  add(neck, kerchief(), flat(o.kerchief, 0.3), grained(new MeshStandardMaterial({ roughness: 0.9, vertexColors: true }), 'cotton'));
+  if (o.kerchief) add(neck, kerchief(), flat(o.kerchief, 0.3), grained(new MeshStandardMaterial({ roughness: 0.9, vertexColors: true }), 'cotton'));
 
   const [grip, skinOf] = [o.gloves ? flat(o.gloves) : null, flesh(o.skin, 0)];
   const linen = grained(new MeshStandardMaterial({ roughness: 0.93, vertexColors: true }), 'cotton');
   const dressCuff = (at: Group) => { if (!o.gloves) add(at, wristband(), flat(o.cuff ?? '#b0a48c'), linen); };
   const palmOf = (k: number, open: boolean) => { const at = new Group(); add(at, hand(open ? 0.32 : 0.78, Boolean(o.gloves)), grip ?? ((x, y, z) => skinOf(x + 0.5, y + 0.5, z + 0.5)), o.gloves ? leather() : hide); dressCuff(at); at.children.forEach((item) => { item.scale.x = k; }); return at; };
-  const footOf = (k: number) => { const at = new Group(); const [c, dark] = [flat(o.boots), tone('#1c1411')]; add(at, boot(), (x, y, z) => (y < -0.0145 ? dark : c(x, y, z)), grained(new MeshPhysicalMaterial({ roughness: 0.42, clearcoat: 0.12, clearcoatRoughness: 0.5, vertexColors: true }), 'leather', 0.06)).scale.x = k; return at; };
+  const footOf = (k: number) => { const at = new Group();
+    if (o.shoes) {
+      const [c, sole, sock, sport] = [flat(o.boots), tone(o.sole ?? '#1c1a18'), tone(o.socks ?? '#3a3a3c'), o.shoes === 'deportiva'];
+      add(at, shoe(sport), (x, y, z) => (y < (sport ? -0.006 : -0.0145) ? sole : y > 0.075 || (y > 0.06 && z > -0.03 && z < 0.05 && Math.abs(x) < 0.036) ? sock : sport && y > 0.036 && z < -0.02 && z > -0.082 && Math.abs(x) < 0.018 ? sole : c(x, y, z)), grained(new MeshPhysicalMaterial({ roughness: sport ? 0.8 : 0.4, clearcoat: sport ? 0 : 0.2, vertexColors: true }), 'leather')).scale.x = k;
+      return at;
+    }
+    const [c, dark] = [flat(o.boots), tone('#1c1411')]; add(at, boot(), (x, y, z) => (y < -0.0145 ? dark : c(x, y, z)), grained(new MeshPhysicalMaterial({ roughness: 0.42, clearcoat: 0.12, clearcoatRoughness: 0.5, vertexColors: true }), 'leather', 0.06)).scale.x = k; return at; };
   return { hands: [palmOf(-1, Boolean(o.left)), palmOf(1, !o.left)], feet: [footOf(-1), footOf(1)] };
 };
 /** Todas las mallas que hacen falta en una partida, en el orden en que salen los rivales. */

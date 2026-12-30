@@ -2,17 +2,17 @@ import type { BagConfig } from '@/game-kit';
 
 export const BAG: BagConfig = {
   title: 'Atención al cliente',
-  coin: { name: 'cupones', color: '#ffe100' },
+  coin: { name: 'cupones', color: '#d8a830' },
   skinNoun: 'Clientes',
   skins: [
-    { id: 'abuela', name: 'Abuela Pilar', hint: 'Ha venido a por ofertas', price: 0, colors: ['#b85aa8', '#e8e8f0'] },
-    { id: 'peque', name: 'Nico', hint: 'Solo quería una chocolatina', price: 120, colors: ['#3f9fe8', '#ffd23f'] },
-    { id: 'chef', name: 'Chef Bernardo', hint: 'Le falta un tomate', price: 280, colors: ['#ffffff', '#e8392f'] },
-    { id: 'perro', name: 'Croqueta', hint: 'Los perros no pueden entrar', price: 480, colors: ['#d89a5a', '#4fb86a'] },
-    { id: 'ninja', name: 'Cajera Ninja', hint: 'Nadie la ve reponer', price: 800, colors: ['#2a2f45', '#e8392f'] },
-    { id: 'astronauta', name: 'Comandante Luna', hint: 'Allí arriba no hay pan', price: 1200, colors: ['#eef2ff', '#ff8a2e'] },
-    { id: 'dino', name: 'Rexi', hint: 'No llega a los estantes', price: 1800, colors: ['#4fc06a', '#ffe04a'] },
-    { id: 'rey', name: 'Rey Descuento', hint: 'Dueño de medio supermercado', price: 2800, colors: ['#c8302a', '#ffd23f'] },
+    { id: 'abuela', name: 'Abuela Pilar', hint: 'Ha venido a por ofertas', price: 0, colors: ['#74384c', '#b89450'] },
+    { id: 'peque', name: 'Nico', hint: 'Solo quería una chocolatina', price: 120, colors: ['#2c5c94', '#d8a83c'] },
+    { id: 'chef', name: 'Chef Bernardo', hint: 'Le falta un tomate', price: 280, colors: ['#dcd8d0', '#9c2820'] },
+    { id: 'perro', name: 'Amaya', hint: 'Ha dejado al perro en la puerta', price: 480, colors: ['#3c6848', '#d8d0bc'] },
+    { id: 'ninja', name: 'Cajera Nines', hint: 'Nadie la ve reponer', price: 800, colors: ['#24262c', '#a02820'] },
+    { id: 'astronauta', name: 'Comandante Luna', hint: 'Allí arriba no hay pan', price: 1200, colors: ['#c0642c', '#2c3444'] },
+    { id: 'dino', name: 'Rexi', hint: 'Llega a todos los estantes', price: 1800, colors: ['#3c6040', '#b08834'] },
+    { id: 'rey', name: 'Rey Descuento', hint: 'Dueño de medio supermercado', price: 2800, colors: ['#6c1c24', '#c89c34'] },
   ],
   upgrades: [
     { id: 'wheels', name: 'Ruedas engrasadas', hint: 'Cambias de pasillo más rápido', prices: [90, 200, 400, 700] },
