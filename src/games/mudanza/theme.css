@@ -1,14 +1,16 @@
-/* Manual de montaje: línea negra, papel y un par de colores planos. */
+/* Mudanza: cinta de carrocero, cartón y etiquetas de almacén. */
+@import '@fontsource/barlow-condensed/latin-500.css';
+@import '@fontsource/barlow-condensed/latin-600.css';
 @import '@fontsource/londrina-solid/latin-400.css';
 
 :is(.stage, .game-page)[data-game='mudanza'] {
-  --kit-display: 'Londrina Solid', serif;
-  --kit-panel: #fff;
-  --kit-hud: #fff;
-  --kit-hot: #ffcc00;
-  --kit-on-hot: #1b1b1b;
-  --kit-radius: 999px;
-
-  & .kit-play { font-size: 2rem; border-width: 4px; letter-spacing: .03em; }
-  & .kit-panel { border-radius: 0; border-width: 4px; background-image: radial-gradient(circle at 26px 26px, #1b1b1b 7px, transparent 8px), radial-gradient(circle at calc(100% - 26px) 26px, #1b1b1b 7px, transparent 8px); }
+  --kit-display: 'Barlow Condensed', sans-serif;
+  --kit-text: 'Barlow Condensed', sans-serif;
+  --kit-panel: #1e1c19;
+  --kit-line: #f4efe4;
+  --kit-hot: #d8a43c;
+  --kit-on-hot: #1e1c19;
 }
+.stage[data-game='mudanza'] .kit-tip { bottom: 10px; }
+/* En vertical los botones van abajo: la indicación sube por encima de ellos. */
+@media (orientation: portrait) { .stage[data-game='mudanza'] .kit-tip { bottom: 104px; } }
