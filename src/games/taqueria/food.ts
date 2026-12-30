@@ -119,7 +119,8 @@ export function icon(ctx: Pen, item: Food | Drink, x: number, y: number, size: n
   if (!art) {
     art = document.createElement('canvas');
     art.width = art.height = 128;
-    DRAW[item](art.getContext('2d')!, dice(item.length));
+    const pen = art.getContext('2d');
+    if (pen) DRAW[item](pen, dice(item.length));
     icons.set(item, art);
   }
   ctx.drawImage(art, x - size / 2, y - size / 2, size, size);
