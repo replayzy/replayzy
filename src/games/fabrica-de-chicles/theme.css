@@ -1,16 +1,15 @@
-/* Máquina de bolas: esmalte rojo, cristal y rosa chicle. */
-@import '@fontsource/chicle/latin-400.css';
+/* Máquina antigua: hierro esmaltado, cristal y latón. */
+@import '@fontsource/barlow-condensed/latin-500.css';
+@import '@fontsource/barlow-condensed/latin-600.css';
 
 :is(.stage, .game-page)[data-game='fabrica-de-chicles'] {
-  --kit-display: 'Chicle', serif;
-  --kit-panel: #fff4e4;
-  --kit-hud: #fff4e4;
-  --kit-hot: #ffc928;
-  --kit-on-hot: #3b1431;
-  --kit-radius: 99px;
-
-  & .kit-play { border: 5px solid #3b1431; border-radius: 99px; box-shadow: inset 0 10px 0 #ffffff40, 0 9px 0 #3b1431; font-size: 2.2rem; }
-  & .kit-panel { border: 16px solid #c9132c; border-radius: 56px; outline: 5px solid #3b1431; box-shadow: inset 0 0 0 5px #3b1431; }
-  & .kit-title { font-size: 2.6rem; color: #c9132c; }
-  & .kit-hud dd { font-size: 1.5rem; }
+  --kit-display: 'Barlow Condensed', sans-serif;
+  --kit-text: 'Barlow Condensed', sans-serif;
+  --kit-panel: #1c1210;
+  --kit-line: #f2e8d4;
+  --kit-hot: #dcaa4c;
+  --kit-on-hot: #1c1210;
 }
+
+/* La primera indicación va al pie, sin tapar el cañón. */
+.stage[data-game='fabrica-de-chicles'] .kit-tip { bottom: 10px; }

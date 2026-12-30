@@ -2,17 +2,17 @@ import type { BagConfig } from '@/game-kit';
 
 export const BAG: BagConfig = {
   title: 'Pastelería del pueblo',
-  coin: { name: 'estrellas de sheriff', color: '#ffcf3a' },
-  skinNoun: 'Sombreros',
+  coin: { name: 'estrellas de sheriff', color: '#e0b058' },
+  skinNoun: 'Personajes',
   skins: [
-    { id: 'sheriff', name: 'Sheriff', hint: 'La ley de la nata', price: 0, colors: ['#b8683a', '#e8483a'] },
-    { id: 'bandido', name: 'Bandido', hint: 'Pañuelo negro y cara de malo', price: 120, colors: ['#33303c', '#5a5a6a'] },
-    { id: 'charro', name: 'Mariachi', hint: 'Un sombrero como una plaza', price: 280, colors: ['#e8485a', '#ffd23f'] },
-    { id: 'pastelero', name: 'Pastelero', hint: 'Las hace y las lanza', price: 480, colors: ['#ffffff', '#5ab8e8'] },
-    { id: 'minero', name: 'Minera', hint: 'Lleva luz propia', price: 800, colors: ['#ffc02a', '#8a5a3a'] },
-    { id: 'vikingo', name: 'Vikingo', hint: 'Se equivocó de película', price: 1200, colors: ['#a8b4c4', '#e8b04a'] },
-    { id: 'fantasma', name: 'Jinete fantasma', hint: 'Da un poco de frío', price: 1800, colors: ['#7ae8d8', '#d8fff8'] },
-    { id: 'oro', name: 'Leyenda', hint: 'La mano más rápida del Oeste', price: 2800, colors: ['#ffcc2a', '#ffffff'] },
+    { id: 'sheriff', name: 'Sheriff', hint: 'Chaleco de cuero y estrella', price: 0, colors: ['#9c7044', '#5c3820'] },
+    { id: 'bandido', name: 'Bandido', hint: 'Guardapolvo negro y pocas palabras', price: 120, colors: ['#1c1a1e', '#54505c'] },
+    { id: 'charro', name: 'Charro', hint: 'Ala ancha y botonadura de oro', price: 280, colors: ['#74241f', '#d0a850'] },
+    { id: 'pastelero', name: 'Pastelero', hint: 'Las hace y las lanza', price: 480, colors: ['#dcd8cc', '#34608c'] },
+    { id: 'minero', name: 'Minera', hint: 'Casco de latón con lámpara', price: 800, colors: ['#a87c34', '#8c4030'] },
+    { id: 'vikingo', name: 'Trampero', hint: 'Baja de la montaña dos veces al año', price: 1200, colors: ['#7c6448', '#3c2c20'] },
+    { id: 'fantasma', name: 'Jinete pálido', hint: 'Nadie lo ha visto llegar', price: 1800, colors: ['#a4b0ae', '#2c3438'] },
+    { id: 'oro', name: 'Leyenda', hint: 'La mano más rápida del Oeste', price: 2800, colors: ['#dcd4c4', '#c09840'] },
   ],
   upgrades: [
     { id: 'life', name: 'Tarta de reserva', hint: 'Una vida más', prices: [360, 1200] },

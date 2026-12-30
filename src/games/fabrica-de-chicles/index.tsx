@@ -1,13 +1,14 @@
 import { createCanvasGame } from '@/game-kit';
-import { createStage } from '@/game-kit/three';
+import { createStudioStage } from '@/game-kit/studio';
 import { BAG } from './bag';
 import { FabricaDeChiclesScene } from './scene';
 import './theme.css';
 
 export default createCanvasGame({
   view: { landscape: { width: 820, height: 720 }, portrait: { width: 430, height: 740 } },
-  background: '#ffd3e2',
-  font: '\'Chicle\'',
+  background: '#1c1210',
+  look: 'studio',
+  font: "'Barlow Condensed'",
   gesture: 'drag',
   voice: { wave: 'triangle', pitch: 1.5 },
   music: {
@@ -18,7 +19,7 @@ export default createCanvasGame({
   },
   keys: { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'fire', ArrowUp: 'fire', ArrowDown: 'down' },
   bag: BAG,
-  stage: createStage,
+  stage: createStudioStage,
   showcase: (api) => new FabricaDeChiclesScene(api, true),
   create: (api) => new FabricaDeChiclesScene(api),
 });

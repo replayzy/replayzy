@@ -2,17 +2,17 @@ import type { BagConfig } from '@/game-kit';
 
 export const BAG: BagConfig = {
   title: 'Taller de muñecas',
-  coin: { name: 'botones', color: '#f6c445' },
+  coin: { name: 'botones', color: '#c49c54' },
   skinNoun: 'Colecciones',
   skins: [
-    { id: 'clasica', name: 'Clásicas', hint: 'Pañuelo, flor y mofletes', price: 0, colors: ['#e8553d', '#f6c445'] },
-    { id: 'gatas', name: 'Gatunas', hint: 'Maúllan bajito', price: 120, colors: ['#ef8f3b', '#fff3d6'] },
-    { id: 'pinguinas', name: 'Pingüinas', hint: 'Dentro hace fresquito', price: 280, colors: ['#1d2f6f', '#ffffff'] },
-    { id: 'conejas', name: 'Conejitas', hint: 'Siempre hay una más', price: 480, colors: ['#f0a0b8', '#ffffff'] },
-    { id: 'setas', name: 'Setas', hint: 'Con sombrero de lunares', price: 800, colors: ['#e8404a', '#ffffff'] },
-    { id: 'robots', name: 'Robóticas', hint: 'Se abren con un clic', price: 1200, colors: ['#8a9ab0', '#4ae0ff'] },
-    { id: 'brujas', name: 'Brujitas', hint: 'Cada una con su hechizo', price: 1800, colors: ['#5a3a94', '#8ae04a'] },
-    { id: 'zarinas', name: 'Zarinas', hint: 'Doce coronas de oro', price: 2800, colors: ['#ffd23f', '#d93a6a'] },
+    { id: 'clasica', name: 'Mercado', hint: 'Pañuelo, delantal y rosas', price: 0, colors: ['#a03426', '#c4943c'] },
+    { id: 'gatas', name: 'Pirograbado', hint: 'La madera a la vista, dibujada a fuego', price: 120, colors: ['#b48450', '#40240f'] },
+    { id: 'pinguinas', name: 'Porcelana', hint: 'Blanco y azul cobalto', price: 280, colors: ['#dcdcd6', '#1c3464'] },
+    { id: 'conejas', name: 'Tiza', hint: 'Colores gastados por el sol', price: 480, colors: ['#c8a89c', '#a4ac94'] },
+    { id: 'setas', name: 'Jojlomá', hint: 'Negro, rojo y oro', price: 800, colors: ['#961a14', '#c8983c'] },
+    { id: 'robots', name: 'Estaño', hint: 'Grabadas a buril', price: 1200, colors: ['#a4a8ac', '#54585c'] },
+    { id: 'brujas', name: 'Noche de invierno', hint: 'Tinta azul y plata', price: 1800, colors: ['#182238', '#b0bac4'] },
+    { id: 'zarinas', name: 'Pan de oro', hint: 'Doce piezas de vitrina', price: 2800, colors: ['#d8a848', '#841e2c'] },
   ],
   upgrades: [
     { id: 'saw', name: 'Sierra afilada', hint: 'Empiezas con una sierra más', prices: [200, 550] },

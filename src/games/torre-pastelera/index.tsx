@@ -1,13 +1,14 @@
 import { createCanvasGame } from '@/game-kit';
-import { createStage } from '@/game-kit/three';
+import { createStudioStage } from '@/game-kit/studio';
 import { BAG } from './bag';
 import { TorrePasteleraScene } from './scene';
 import './theme.css';
 
 export default createCanvasGame({
   view: { landscape: { width: 760, height: 620 }, portrait: { width: 460, height: 740 } },
-  background: '#ffe3e6',
-  font: '\'Pacifico\'',
+  background: '#191310',
+  look: 'studio',
+  font: "'Barlow Condensed'",
   gesture: 'tap',
   voice: { wave: 'triangle', pitch: 1.1 },
   music: {
@@ -17,7 +18,7 @@ export default createCanvasGame({
   },
   keys: { Space: 'tap', Enter: 'tap', ArrowDown: 'tap' },
   bag: BAG,
-  stage: createStage,
+  stage: createStudioStage,
   showcase: (api) => new TorrePasteleraScene(api, true),
   create: (api) => new TorrePasteleraScene(api),
 });
