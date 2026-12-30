@@ -32,4 +32,4 @@ export type { Field } from './sculpt';
 export { grained, tailor, wardrobe } from './civil';
 export type { Build, Outfit as Clothes, Whiskers } from './civil';
 export { Gait } from './gait';
-export { apron, area, dot, fill, jeans, line, pullover, shirt, SEAM, uniform, zipped } from './prints';
+export { apron, area, cardigan, dot, fill, flight, jeans, line, pullover, shirt, SEAM, skirt, suit, uniform, zipped } from './prints';

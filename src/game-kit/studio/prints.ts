@@ -57,3 +57,33 @@ export const uniform = (color: string, trim: string, { badge = '#d8d4c8', tie = 
   for (const k of [-1, 1]) line(ctx, SEAM, 0.003, [[k * 0.055, 1.27], [k * 0.12, 1.27], [k * 0.12, 1.18], [k * 0.055, 1.18], [k * 0.055, 1.27]]);
   area(ctx, badge, [[0.06, 1.285], [0.118, 1.285], [0.118, 1.305], [0.06, 1.305]]);
 };
+/** Falda de cuadros o lisa, con tablas. */
+export const skirt = (color: string, check = ''): Print => (ctx) => {
+  fill(ctx, color);
+  if (check) for (let v = 0.4; v < 1; v += 0.06) { line(ctx, check, 0.014, [[-0.5, v], [0.5, v]]); line(ctx, check, 0.014, [[v - 0.7, 0.4], [v - 0.7, 1]]); }
+  for (let x = -0.4; x < 0.4; x += 0.07) line(ctx, 'rgb(0 0 0 / .2)', 0.004, [[x, 0.4], [x * 0.5, 0.95]]);
+};
+/** Rebeca de punto con botones. */
+export const cardigan = (color: string, button: string): Print => (ctx, back) => {
+  fill(ctx, color);
+  for (let y = 0.83; y < 1.48; y += 0.011) line(ctx, 'rgb(0 0 0 / .13)', 0.0035, [[-0.64, y], [0.64, y]]);
+  if (back) return;
+  for (const k of [-1, 1]) line(ctx, 'rgb(0 0 0 / .3)', 0.003, [[k * 0.045, 0.84], [k * 0.045, 1.1], [k * 0.09, 1.42]]);
+  for (let y = 0.88; y < 1.1; y += 0.055) { ctx.fillStyle = button; ctx.beginPath(); ctx.arc(-0.032, y, 0.0075, 0, 7); ctx.fill(); }
+};
+/** Traje con solapas y raya diplomática. */
+export const suit = (color: string, dark: string, stripe = ''): Print => (ctx, back) => {
+  fill(ctx, color);
+  if (stripe) for (let x = -0.62; x < 0.62; x += 0.022) line(ctx, stripe, 0.0014, [[x, 0.8], [x, 1.5]]);
+  if (back) { line(ctx, 'rgb(0 0 0 / .4)', 0.003, [[0, 0.83], [0, 1.45]]); return; }
+  for (const k of [-1, 1]) { area(ctx, dark, [[k * 0.018, 1.08], [k * 0.05, 1.42], [k * 0.12, 1.36], [k * 0.105, 1.29], [k * 0.125, 1.27]]); line(ctx, 'rgb(0 0 0 / .45)', 0.006, [[k * 0.08, 0.94], [k * 0.15, 0.95]]); }
+  for (const y of [0.98, 1.06]) { ctx.fillStyle = '#181614'; ctx.beginPath(); ctx.arc(-0.03, y, 0.0085, 0, 7); ctx.fill(); }
+};
+/** Mono de vuelo: parches, bandera y bolsillos con cremallera. */
+export const flight = (color: string): Print => (ctx, back) => {
+  zipped(color, 'rgb(0 0 0 / .4)', '#d8d4c8')(ctx, back);
+  for (const k of [-1, 1]) line(ctx, '#d8d8d0', 0.012, [[k * 0.16, 0.84], [k * 0.17, 1.4]]);
+  if (back) return;
+  area(ctx, '#24406c', [[0.05, 1.25], [0.12, 1.25], [0.12, 1.31], [0.05, 1.31]]); line(ctx, '#e8e4d8', 0.006, [[0.058, 1.28], [0.112, 1.28]]);
+  ctx.fillStyle = '#e8e4d8'; ctx.beginPath(); ctx.arc(-0.09, 1.28, 0.034, 0, 7); ctx.fill(); ctx.fillStyle = '#24406c'; ctx.beginPath(); ctx.arc(-0.09, 1.28, 0.027, 0, 7); ctx.fill(); ctx.fillStyle = '#e8e4d8'; ctx.beginPath(); ctx.arc(-0.082, 1.285, 0.013, 0, 7); ctx.fill();
+};

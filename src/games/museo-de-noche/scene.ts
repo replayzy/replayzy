@@ -1,45 +1,53 @@
-import { BaseScene, circle, clamp, damp, roundRect, text } from '@/game-kit';
+import { BaseScene, clamp, damp } from '@/game-kit';
 import type { PointerInput, SceneApi, View } from '@/game-kit';
-import { Sparks } from '@/game-kit/three';
-import { BAG } from './bag';
+import { Dust, label, Notes, Spring } from '@/game-kit/studio';
 import { LEVELS, WINGS } from './levels';
-import { ARTS, MOODS, Museum, Raccoon, WING } from './models';
+import { ARTS, MOODS, Museum } from './models';
 import { caught, guardAt, laserOn, lit, LOOK, parse, solve, step, WAYS } from './patrol';
 import type { Room, State } from './patrol';
+import { Guard, Photographer } from './people';
 
-const INK = '#1c1830';
-const CREAM = '#fff4e0';
-const GOLD = '#f0b84a';
+const PAPER = '#f4ead5';
+const GOLD = '#d8ac58';
+const RED = '#d8483c';
+const TYPE = { family: "'Barlow Condensed'" };
 /** Segundos que tarda un turno en dibujarse. */
 const BEAT = 0.17;
+/** Cuánto se abre una puerta al tener la llave. */
+const AJAR = 1.5;
 
 /** Mapi fotografía los cuadros de noche. Los vigilantes solo se mueven cuando se mueve ella. */
 export class MuseoDeNocheScene extends BaseScene {
   readonly level;
   readonly room: Room;
-  readonly world = new Museum();
+  readonly world: Museum;
   state: State;
   /** Adonde vuelve si la pillan: la última foto o la entrada. */
   private safe: State;
-  private readonly sparks: Sparks;
-  private readonly hero: Raccoon;
+  private readonly dust: Dust;
+  private readonly hero: Photographer;
+  private readonly guards: Guard[];
   private readonly show: boolean;
   private readonly body: { x: number; y: number };
   private readonly eyes: { x: number; y: number; yaw: number }[];
   private yaw = 0;
   private turn = 0;
-  private stride = 0;
+  private readonly doors = new Spring(6, 0.7);
+  private readonly notes = new Notes();
+  private speed = 0;
+  private readonly paces: number[];
+  private drawn = 0;
   private wait = 0;
   private path: [number, number][] = [];
   private careful = false;
   private hearts: number;
   private hints: number;
   private times = 0;
+  private told = false;
   private hides = 0;
   private alarm = 0;
   private flash = 0;
   private finished = 0;
-  private note = { text: '', t: 0 };
 
   constructor(api: SceneApi, show = false) {
     super(api);
@@ -52,10 +60,13 @@ export class MuseoDeNocheScene extends BaseScene {
       const { cell, dir } = guardAt(this.room, i, 0);
       return { ...this.xy(cell), yaw: this.facing(dir) };
     });
-    this.sparks = new Sparks(this.world.scene, { max: 300 });
-    const skin = BAG.skins.find(({ id }) => id === api.skin) ?? BAG.skins[0]!;
-    this.hero = new Raccoon(skin.id, ...skin.colors);
+    this.world = new Museum(this.room, this.zone, [...new Set(this.room.photos.map((_, i) => this.art(i)))]);
+    this.dust = new Dust(this.world.scene, 160, 3, 0.4);
+    this.paces = this.eyes.map(() => 0);
+    this.hero = new Photographer(api.skin);
+    this.guards = this.room.guards.map((_, i) => new Guard(i));
     this.world.scene.add(this.hero.group);
+    this.guards.forEach((guard, i) => { if (!this.room.guards[i]!.spins) this.world.scene.add(guard.group); });
     this.hearts = 3 + api.upgrade('heart');
     this.hints = 1 + api.upgrade('hint');
     if (show) this.path = solve(this.room) ?? [];
@@ -122,7 +133,7 @@ export class MuseoDeNocheScene extends BaseScene {
       return;
     }
     if (this.hints < 1 || this.alarm > 0) {
-      this.note = { text: 'Ya no quedan más planos', t: 2 };
+      this.notes.say('Ya no quedan más planos', PAPER, 2);
       return;
     }
     const path = solve(this.room, this.state);
@@ -130,7 +141,7 @@ export class MuseoDeNocheScene extends BaseScene {
     this.hints -= 1;
     this.careful = false;
     this.path = path.slice(0, 5);
-    this.note = { text: 'El plano dice: cinco pasos por aquí', t: 2.4 };
+    this.notes.say('El plano dice: cinco pasos por aquí', PAPER, 2.4);
     this.api.play('boost');
   }
 
@@ -141,15 +152,15 @@ export class MuseoDeNocheScene extends BaseScene {
     if (!next) {
       this.path = [];
       const cell = state.cell + dx + dy * room.cols;
-      if (cell === room.exit) this.note = { text: 'Antes de salir faltan fotos', t: 2 };
-      else if (room.doors.has(cell)) this.note = { text: 'Esa puerta necesita la llave', t: 2 };
+      if (cell === room.exit) this.notes.say('Antes de salir faltan fotos', PAPER, 2);
+      else if (room.doors.has(cell)) this.notes.say('Esa puerta necesita la llave', PAPER, 2);
       api.play('hit', 1.5);
       return;
     }
     const danger = caught(room, next.cell, next.turn, state.cell);
     if (danger && this.careful) {
       this.path = [];
-      this.note = { text: 'Cuidado: ahí te verían', t: 1.6 };
+      this.notes.say('Cuidado: ahí te verían', PAPER, 1.6);
       return;
     }
     this.state = next;
@@ -162,15 +173,9 @@ export class MuseoDeNocheScene extends BaseScene {
     if (next.seen !== state.seen) this.shoot(next);
     else if (next.key !== state.key) {
       api.play('coin');
-      this.note = { text: '¡La llave!', t: 1.5 };
-      this.burst(next.cell, '#ffd23f', 20);
+      this.notes.say('La llave', PAPER, 1.5);
     } else if (next.cell === room.exit) this.finale();
     else api.play('tap', dx || dy ? 0.8 : 0.5);
-  }
-
-  private burst(cell: number, color: string, count: number) {
-    const { x, y } = this.xy(cell);
-    this.sparks.burst(x, 0.8, y, { count, color: [color, '#ffffff'], speed: 5, size: 0.14, up: 4 });
   }
 
   private shoot(next: State) {
@@ -181,8 +186,7 @@ export class MuseoDeNocheScene extends BaseScene {
     this.path = [];
     this.careful = false;
     this.api.play('catch');
-    this.note = { text: `Foto: «${ARTS[art]}»`, t: 2.2 };
-    this.burst(next.cell, '#ffffff', 26);
+    this.notes.say(`Foto: «${ARTS[art]}»`, PAPER, 2.2);
   }
 
   private art(index: number) { return (LEVELS.indexOf(this.level) * 2 + index) % ARTS.length; }
@@ -194,7 +198,7 @@ export class MuseoDeNocheScene extends BaseScene {
     this.times += 1;
     this.shake.add(9);
     this.api.play('hit');
-    this.burst(this.state.cell, '#ff4a5a', 24);
+    this.notes.say('¡Alto ahí!', RED, 1.4);
     if (this.hearts > 0) return;
     this.finished = 0.001;
     this.end('Te acompañan a la puerta', {
@@ -207,7 +211,6 @@ export class MuseoDeNocheScene extends BaseScene {
     const { api, level, state, times, room } = this;
     this.finished = 0.001;
     api.play('win');
-    this.burst(state.cell, GOLD, 60);
     if (this.show) return;
     const slack = api.upgrade('slack') * 4;
     const quick = state.turn <= level.par * 1.5 + 4 + slack;
@@ -243,22 +246,24 @@ export class MuseoDeNocheScene extends BaseScene {
 
   override update(dt: number) {
     super.update(dt);
-    this.sparks.update(dt);
-    this.note.t -= dt;
-    this.flash = Math.max(0, this.flash - dt * 2.5);
+    this.dust.update(dt);
+    this.notes.update(dt);
+    this.flash = Math.max(0, this.flash - dt * 1.5);
     if (this.finished) this.finished += dt;
-    const swing = (from: number, to: number) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * Math.min(1, dt * 14);
+    const swing = (from: number, to: number) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * Math.min(1, dt * 11);
     const goal = this.xy(this.state.cell);
-    const before = this.body.x + this.body.y;
-    this.body.x = damp(this.body.x, goal.x, 17, dt);
-    this.body.y = damp(this.body.y, goal.y, 17, dt);
-    this.stride += Math.abs(this.body.x + this.body.y - before);
+    const [bx, by] = [this.body.x, this.body.y];
+    this.body.x = damp(this.body.x, goal.x, 13, dt);
+    this.body.y = damp(this.body.y, goal.y, 13, dt);
+    this.speed = damp(this.speed, Math.hypot(this.body.x - bx, this.body.y - by) / Math.max(dt, 0.001), 18, dt);
     this.turn = swing(this.turn, this.yaw);
     this.eyes.forEach((eye, i) => {
       const { cell, dir } = guardAt(this.room, i, this.state.turn);
       const to = this.xy(cell);
-      eye.x = damp(eye.x, to.x, 15, dt);
-      eye.y = damp(eye.y, to.y, 15, dt);
+      const [ex, ey] = [eye.x, eye.y];
+      eye.x = damp(eye.x, to.x, 12, dt);
+      eye.y = damp(eye.y, to.y, 12, dt);
+      this.paces[i] = damp(this.paces[i]!, Math.hypot(eye.x - ex, eye.y - ey) / Math.max(dt, 0.001), 18, dt);
       eye.yaw = swing(eye.yaw, this.facing(dir));
     });
   }
@@ -267,59 +272,60 @@ export class MuseoDeNocheScene extends BaseScene {
     return [{ label: WINGS[this.zone]!, value: `N.º ${this.level.id}` }, { label: 'Fotos', value: `${this.taken}/${this.room.photos.length}` }, { label: 'Turnos', value: `${this.state.turn}/${this.level.par}`, hot: this.state.turn > this.level.par * 1.5 + 4 }];
   }
 
+  /** Lo que se ve alrededor de la sala: piezas grandes y cordones. */
   private halls() {
-    const { room, world: { bits, props } } = this;
-    const look = WING[this.zone]!;
-    bits.slab.put(0, -0.62, 0, { sx: 70, sy: 1, sz: 70, color: look.out });
-    const inside = (cell: number) => cell >= 0 && cell < room.walls.length && !room.walls[cell];
-    room.walls.forEach((wall, cell) => {
-      const { x, y } = this.xy(cell);
-      const [col, row] = [cell % room.cols, Math.floor(cell / room.cols)];
-      if (!wall) {
-        bits.tile.put(x, 0, y, { color: look.floor[(col + row) % 2] });
-        return;
-      }
-      if (![-1, 0, 1].some((dy) => [-1, 0, 1].some((dx) => col + dx >= 0 && col + dx < room.cols && inside(cell + dx + dy * room.cols)))) return;
-      const s = row > 0 && inside(cell - room.cols) ? 0.45 : 0.85;
-      bits.wall.put(x, -0.1, y, { sy: s + 0.1, color: look.wall });
-      bits.cap.put(x, (s - 1) * 0.9, y, { color: look.top });
-    });
+    const { room, world: { bits, shown } } = this;
     const [w, h] = [room.cols / 2, room.rows / 2];
-    for (let i = 0; i < 8; i++) {
-      const side = i % 2 ? 1 : -1;
-      if (i < 4) props[this.zone]!.put((i - 1.5) * 3, -0.12, -h - 2.1, { ry: (i - 1.5) * -0.2 });
-      else props[this.zone]!.put(side * (w + 2.2), -0.12, -h + (i - 3) * 1.7, { ry: -side * 0.6 });
-    }
-    for (let i = 0; i < 12; i++) bits.rope.put((i - 5.5) * 1.3, -0.12, h + 1.1);
+    const show = (i: number, x: number, z: number, ry: number) => {
+      shown[i % shown.length]!.put(x, -0.1, z, { ry });
+      bits.halo.put(x, -0.085, z, { s: 3, color: '#54401f' });
+    };
+    for (let i = 0; i < 4; i++) show(i, (i - 1.5) * 3.1, -h - 2.1, (i - 1.5) * -0.12);
+    for (const side of [-1, 1]) for (let i = 0; i < 2; i++) show(i + (side > 0 ? 1 : 0), side * (w + 2.1), -h + 2 + i * 3.4, -side * 0.7);
+    for (let i = 0; i < 5; i++) bits.rope.put((i - 2) * 1.3, -0.1, h + 0.75);
   }
 
-  private things(time: number) {
-    const { room, state, world: { bits, arts } } = this;
-    const { cols } = room;
+  private things(time: number, dt: number) {
+    const { room, state, world } = this;
+    const { bits, arts } = world;
+    const alert = this.alarm > 0;
     room.photos.forEach((cell, i) => {
       const { x, y } = this.xy(cell);
       const done = (state.seen & (1 << i)) !== 0;
-      bits.mat.put(x, 0, y, { color: done ? '#5ad08a' : '#ffffff', s: 0.9 });
-      arts[this.art(i)]!.put(x, 0.62, y - 0.4, { rx: -0.42 });
-      if (!done) bits.star.put(x + 0.42, 1.05, y - 0.35, { color: '#ffffff', s: 0.9 + Math.sin(time * 5 + i) * 0.35, rz: time });
+      const hung = (world.tops[cell - room.cols] ?? 0) > 0.6;
+      const [py, pz, rx] = hung ? [0.66, y - 0.455, -0.07] : [0.68, y - 0.4, -0.2];
+      arts.get(this.art(i))!.put(x, py, pz, { rx });
+      bits.picture.put(x, py, pz, { rx });
+      if (!hung) bits.easel.put(x, 0, y - 0.46);
+      bits.halo.put(x, 0.004, y - 0.12, { s: 1.2, color: '#5c4826' });
+      bits.goal.put(x, 0.012, y, { color: done ? '#5c9c6c' : '#f4ead5' });
     });
     const out = this.xy(room.exit);
-    bits.exit.put(out.x, 0, out.y - 0.46, { color: this.open ? '#6af08a' : '#8a5a4a' });
-    bits.sign.put(out.x, 0, out.y - 0.42, { color: this.open ? '#6af08a' : '#ff6a5a', rx: -0.1 });
-    bits.mat.put(out.x, 0, out.y, { color: this.open ? '#6af08a' : '#7a7088' });
+    bits.exit.put(out.x, 0, out.y - 0.45);
+    bits.sign.put(out.x, 0, out.y - 0.4, { color: this.open ? '#ffffff' : '#4c5450', rx: -0.1 });
+    bits.rug.put(out.x, 0, out.y);
+    if (this.open) bits.goal.put(out.x, 0.024, out.y, { color: '#58c880', s: 1 + Math.sin(time * 3) * 0.05 });
     for (const cell of room.plants) {
       const { x, y } = this.xy(cell);
-      bits.plant.put(x, 0, y, { ry: cell, s: state.cell === cell ? 1.18 + Math.sin(time * 6) * 0.02 : 1 });
+      const near = Math.hypot(this.body.x - x, this.body.y - y) < 0.4;
+      const shiver = near ? Math.min(1, this.speed * 0.6) : 0;
+      // Se agacha detrás: la maceta queda delante.
+      bits.plant.put(x, 0, y + (near ? 0.2 : 0), { ry: cell, rz: Math.sin(time * 19) * 0.05 * shiver + Math.sin(time * 0.8 + cell) * 0.012, s: 1 });
     }
     if (room.key >= 0 && !state.key) {
       const { x, y } = this.xy(room.key);
-      bits.key.put(x, 0.55 + Math.sin(time * 3) * 0.08, y, { ry: time * 2 });
+      bits.key.put(x, 0.42 + Math.sin(time * 2) * 0.025, y, { ry: time * 1.1, s: 1.15 });
+      bits.goal.put(x, 0.012, y, { color: GOLD });
     }
+    const swing = this.doors.to(state.key ? AJAR : 0, dt);
     for (const cell of room.doors) {
       const { x, y } = this.xy(cell);
-      bits.door.put(x, state.key ? -0.92 : -0.05, y, { ry: room.walls[cell - 1] && room.walls[cell + 1] ? 0 : 1.571 });
+      const across = room.walls[cell - 1] && room.walls[cell + 1];
+      const ry = across ? 0 : Math.PI / 2;
+      bits.jamb.put(x, 0, y, { ry });
+      bits.leaf.put(x - Math.cos(ry) * 0.47, 0, y + Math.sin(ry) * 0.47, { ry: ry + swing });
     }
-    // Lo alumbrado ahora, en amarillo; lo que se alumbrará en el próximo turno, solo el borde.
+    // Lo alumbrado ahora, con velo de luz; lo que se alumbrará en el próximo turno, solo las esquinas.
     const now = new Set<number>();
     const soon = new Set<number>();
     room.guards.forEach((_, i) => {
@@ -328,101 +334,111 @@ export class MuseoDeNocheScene extends BaseScene {
     });
     for (const cell of now) {
       const { x, y } = this.xy(cell);
-      bits.light.put(x, 0.005, y, { color: this.alarm > 0 ? '#ff5a4a' : '#ffcc10' });
+      bits.watch.put(x, 0.008, y, { color: alert ? '#d03018' : '#d89c30' });
     }
     for (const { cell, late } of room.lasers) {
       const { x, y } = this.xy(cell);
-      const ry = room.walls[cell - 1] || room.walls[cell + 1] ? 0 : 1.571;
+      const ry = room.walls[cell - 1] || room.walls[cell + 1] ? 0 : Math.PI / 2;
       bits.post.put(x, 0, y, { ry });
-      if (laserOn(late, state.turn)) bits.ray.put(x, 0, y, { ry, color: '#ff3a5a' });
+      if (laserOn(late, state.turn)) {
+        bits.ray.put(x, 0, y, { ry });
+        bits.watch.put(x, 0.008, y, { color: '#b02c1c' });
+      }
       if (laserOn(late, state.turn + 1)) soon.add(cell);
     }
     for (const cell of soon) {
       const { x, y } = this.xy(cell);
-      bits.soon.put(x, 0, y, { color: now.has(cell) ? '#b86a00' : '#ff7a2a', s: 0.96 + Math.sin(time * 5) * 0.03 });
+      bits.soon.put(x, 0.016, y, { color: '#e8843c' });
     }
     this.eyes.forEach((eye, i) => {
       const { spins } = room.guards[i]!;
-      bits[spins ? 'turret' : 'guard'].put(eye.x, spins ? 0 : Math.abs(Math.sin((eye.x + eye.y) * 3)) * 0.05, eye.y, { ry: eye.yaw, color: spins ? '#e8ecf4' : '#dce4f4' });
-      const length = lit(room, guardAt(room, i, state.turn)).length - 0.5;
-      bits.cone.put(eye.x, 0.5, eye.y, { ry: eye.yaw, sz: length, sx: 0.7, color: '#fff0a0' });
-      if (this.alarm > 0) bits.alarm.put(eye.x, 1.75 + Math.sin(time * 14) * 0.06, eye.y, { color: '#ff3a4a', s: 1.2 });
+      const [dx, dz] = [Math.sin(eye.yaw), Math.cos(eye.yaw)];
+      let from: [number, number, number] = [eye.x + dx * 0.22, 0.91, eye.y + dz * 0.22];
+      if (spins) bits.turret.put(eye.x, 0, eye.y, { ry: eye.yaw });
+      else {
+        const guard = this.guards[i]!;
+        guard.group.position.set(eye.x, 0, eye.y);
+        guard.group.rotation.y = eye.yaw + Math.PI;
+        guard.pose(time, dt, this.paces[i]!, alert);
+        from = [guard.lamp.x, guard.lamp.y, guard.lamp.z];
+      }
+      const reach = lit(room, guardAt(room, i, state.turn)).length - 0.5;
+      const beam = world.beams[i]!;
+      beam.position.set(from[0] + dx * 0.1, from[1], from[2] + dz * 0.1);
+      beam.target.position.set(eye.x + dx * 2.6, 0.1, eye.y + dz * 2.6);
+      beam.target.updateMatrixWorld();
+      beam.color.set(alert ? '#ffb090' : '#ffe8b8');
+      world.haze.lamp(from[0], from[1], from[2], alert ? '#ff9070' : '#ffe4b0', 2.6, clamp(reach, 0.6, 3.4) + 0.3, [dx, -0.2, dz], 0.945);
     });
-    if (cols > 0 && this.flash > 0) bits.light.put(this.body.x, 0.02, this.body.y, { s: 1 + (1 - this.flash) * 2.4, sy: 1, color: '#ffffff' });
   }
 
   protected draw(ctx: CanvasRenderingContext2D, view: View) {
     const { world, time, tall, api, room, body } = this;
+    const dt = clamp(time - this.drawn, 0, 0.05);
+    this.drawn = time;
     const mood = MOODS[this.zone]!;
     world.blend(mood, mood, 0);
     world.begin();
     this.halls();
-    this.things(time);
+    this.things(time, dt);
     world.flush();
     const { group } = this.hero;
     const hidden = room.plants.has(this.state.cell);
-    group.position.set(body.x, this.finished && this.hearts > 0 ? Math.abs(Math.sin(time * 8)) * 0.3 : Math.abs(Math.sin(this.stride * Math.PI)) * 0.06, body.y + (hidden ? -0.12 : 0.06));
-    group.rotation.y = this.finished && this.hearts > 0 ? Math.sin(time * 5) * 0.5 : this.turn;
-    group.scale.setScalar(hidden ? 0.74 : 0.84);
-    this.hero.pose(time, this.stride);
-    this.sparks.render();
+    const won = this.finished > 0 && this.hearts > 0;
+    group.position.set(body.x, 0, body.y + (hidden ? -0.13 : 0.08));
+    group.rotation.y = (won ? 0.5 : this.turn) + Math.PI;
+    world.follow.position.set(body.x + 0.25, 1.5, body.y + 0.75);
+    this.hero.pose(time, dt, { speed: this.speed, hidden: hidden && this.speed < 1.2, aim: this.flash, caught: this.alarm > 0 || (this.finished > 0 && this.hearts <= 0), won });
+    this.dust.render();
     world.light(0, 0, 0);
     const jolt = this.shake.offset();
-    const [jx, jy] = [jolt.x * 0.01, jolt.y * 0.01];
+    const [jx, jy] = [jolt.x * 0.007, jolt.y * 0.007];
     const [w, h] = [room.cols / 2, room.rows / 2];
     if (this.show) {
-      if (tall) world.aim(view, 34, [2, 12, 9], [0, 0, 0], true);
-      else world.aim(view, 32, [-4.4, 8.6, 9], [-1.2, 0, 0], true);
+      if (tall) world.aim(view, 34, [2, 9, 8], [0.2, 1.1, 0.6], true);
+      else world.aim(view, 26, [-3.6, 5.8, 8.2], [-1.3, 0.35, 0], true);
       return;
     }
-    const free = { top: view.top + (api.party ? 78 : 42), low: view.height - view.bottom - (tall ? 100 : 12) };
-    const points: [number, number, number][] = [[-w, 0, h], [w + (tall ? 0 : 1.2), 0, h], [-w, 0.8, -h], [w, 0.8, -h]];
-    world.frame(view, 28, free, points, (d, s) => [[jx + (tall ? 0 : 0.5), d * 0.82 + jy, d * 0.57 + s], [jx + (tall ? 0 : 0.5), jy, s]]);
+    const free = { top: view.top + (api.party ? 78 : 40), low: view.height - view.bottom - (tall ? 100 : 12) };
+    const points: [number, number, number][] = [[-w + 0.4, 0, h - 0.4], [w - 0.4 + (tall ? 0 : 1.2), 0, h - 0.4], [-w + 0.4, 1, -h + 0.6], [w - 0.4, 1, -h + 0.6]];
+    world.frame(view, 28, free, points, (d, s) => [[jx + (tall ? 0 : 0.5), d * 0.79 + jy, d * 0.61 + s], [jx + (tall ? 0 : 0.5), jy, s]]);
     this.overlay(ctx, view);
   }
 
   private overlay(ctx: CanvasRenderingContext2D, view: View) {
     const { time } = this;
-    if (this.flash > 0.6) {
-      ctx.fillStyle = `rgba(255,255,255,${(this.flash - 0.6) * 1.2})`;
+    if (this.flash > 0.72) {
+      ctx.fillStyle = `rgb(255 250 240 / ${(this.flash - 0.72) * 2.4})`;
       ctx.fillRect(0, 0, view.width, view.height);
     }
     const y = view.top + (this.api.party ? 56 : 20);
     const total = 3 + this.api.upgrade('heart');
+    // Avisos que quedan: tarjetas de visitante, tachadas al gastarlas.
+    label(ctx, 'Avisos', view.width / 2, y - 5, 14, 'rgb(244 234 213 / .72)', TYPE);
     for (let i = 0; i < total; i++) {
-      const x = view.width / 2 + (i - (total - 1) / 2) * 34;
-      for (const [r, color] of [[13, INK], [10, i < this.hearts ? '#ff6a7a' : '#5a5470']] as const) {
-        ctx.fillStyle = color;
-        ctx.beginPath();
-        ctx.moveTo(x, y + r);
-        ctx.bezierCurveTo(x - r * 1.7, y - r * 0.2, x - r * 0.8, y - r * 1.4, x, y - r * 0.4);
-        ctx.bezierCurveTo(x + r * 0.8, y - r * 1.4, x + r * 1.7, y - r * 0.2, x, y + r);
-        ctx.fill();
-      }
+      const x = view.width / 2 + (i - (total - 1) / 2) * 22 - 7;
+      ctx.fillStyle = i < this.hearts ? PAPER : 'rgb(244 234 213 / .2)';
+      ctx.fillRect(x, y + 7, 14, 5);
     }
     if (!this.finished) for (const i of [0, 1]) {
       const { x, y: py } = this.tool(i);
-      circle(ctx, x, py, 38, INK);
-      circle(ctx, x, py, 34, i === 0 ? CREAM : this.hints > 0 ? GOLD : '#9a90a8');
+      const on = i === 0 || this.hints > 0;
+      ctx.fillStyle = 'rgb(16 17 22 / .78)';
+      ctx.beginPath(); ctx.arc(x, py, 36, 0, 7); ctx.fill();
+      ctx.strokeStyle = on ? 'rgb(244 234 213 / .55)' : 'rgb(244 234 213 / .2)'; ctx.lineWidth = 1.4; ctx.stroke();
+      const ink = on ? PAPER : 'rgb(244 234 213 / .4)';
       if (i === 0) {
-        for (const k of [-1, 1]) roundRect(ctx, x + k * 7 - 4, py - 18, 8, 20, 3, INK);
-        text(ctx, 'ESPERA', x, py + 14, 11, INK);
-      } else {
-        text(ctx, String(this.hints), x, py - 6, 22, INK);
-        text(ctx, 'PLANO', x, py + 14, 11, INK);
-      }
+        ctx.fillStyle = ink;
+        for (const k of [-1, 1]) ctx.fillRect(x + k * 5.5 - 2, py - 18, 4, 17);
+      } else label(ctx, String(this.hints), x, py - 9, 24, on ? GOLD : ink, TYPE);
+      label(ctx, i ? 'Plano' : 'Esperar', x, py + 13, 15, ink, TYPE);
     }
-    const tips: Record<string, string> = { 1: 'Haz la foto y sal. Todos se mueven a la vez que tú', 2: 'Detrás de la planta no te ven', 3: 'El borde naranja avisa de lo que alumbrarán después', 7: 'Las torretas giran un cuarto en cada turno', 13: 'Busca la llave para abrir la puerta', 19: 'El láser: dos turnos encendido, dos apagado' };
+    const tips: Record<string, string> = { 1: 'Haz la foto y sal. Todos se mueven a la vez que tú', 2: 'Detrás de la planta no te ven', 3: 'Las esquinas naranjas avisan de lo que alumbrarán después', 7: 'Las torretas giran un cuarto en cada turno', 13: 'Busca la llave para abrir la puerta', 19: 'El láser: dos turnos encendido, dos apagado' };
     const intro = tips[this.level.id];
-    const message = this.note.t > 0 ? this.note.text : intro && time < 7 ? intro : '';
-    if (!message) return;
-    const wide = Math.min(view.width - 16, message.length * 9 + 40);
-    const my = this.tall ? y + 44 : view.height - view.bottom - 34;
-    ctx.save();
-    ctx.globalAlpha = clamp((this.note.t > 0 ? this.note.t : 7 - time) * 4, 0, 1);
-    roundRect(ctx, view.width / 2 - wide / 2, my - 20, wide, 40, 4, GOLD);
-    roundRect(ctx, view.width / 2 - wide / 2 + 3, my - 17, wide - 6, 34, 2, INK);
-    text(ctx, message, view.width / 2, my + 1, 17, CREAM, 'center', wide - 26);
-    ctx.restore();
+    if (intro && !this.told && time > 0.3) {
+      this.told = true;
+      this.notes.say(intro, PAPER, 7);
+    }
+    this.notes.render(ctx, view.width / 2, this.tall ? y + 46 : view.height - view.bottom - 34, 22, TYPE, true);
   }
 }
