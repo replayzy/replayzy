@@ -1,14 +1,15 @@
 import { createCanvasGame } from '@/game-kit';
 import { LEVELS } from './levels';
-import { createStage } from '@/game-kit/three';
+import { createStudioStage } from '@/game-kit/studio';
 import { BAG } from './bag';
 import { MudanzaScene } from './scene';
 import './theme.css';
 
 export default createCanvasGame({
   view: { landscape: { width: 820, height: 620 }, portrait: { width: 460, height: 740 } },
-  background: '#f7f3ea',
-  font: '\'Londrina Solid\'',
+  background: '#1e1c19',
+  look: 'studio',
+  font: "'Barlow Condensed'",
   gesture: 'swipe',
   calm: false,
   voice: { wave: 'square', pitch: 0.9 },
@@ -21,7 +22,7 @@ export default createCanvasGame({
   keys: { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', KeyA: 'left', KeyD: 'right', KeyW: 'up', KeyS: 'down', KeyZ: 'undo', Backspace: 'undo', KeyR: 'reset', KeyP: 'hint' },
   levels: { noun: 'Piso', unlock: 'sequential', scoring: 'stars', items: LEVELS.map(({ id, name }) => ({ id, name })) },
   bag: BAG,
-  stage: createStage,
+  stage: createStudioStage,
   showcase: (api) => new MudanzaScene(api, true),
   create: (api) => new MudanzaScene(api),
 });

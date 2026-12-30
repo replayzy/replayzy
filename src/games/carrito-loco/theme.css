@@ -1,16 +1,14 @@
-/* Folleto de ofertas: amarillo chillón, estrellas y precios. */
-@import '@fontsource/luckiest-guy/latin-400.css';
+/* Supermercado de barrio: papel de folleto, tinta y rojo de rótulo. */
+@import '@fontsource/barlow-condensed/latin-500.css';
+@import '@fontsource/barlow-condensed/latin-600.css';
+@import '@fontsource/barlow-condensed/latin-700.css';
 
 :is(.stage, .game-page)[data-game='carrito-loco'] {
-  --kit-display: 'Luckiest Guy', serif;
-  --kit-panel: #fff;
-  --kit-hud: #fff;
-  --kit-hot: #e4002b;
-  --kit-on-hot: #fff;
-  --kit-radius: 8px;
-
-  & .kit-play { transform: rotate(-3deg); border-width: 5px; padding-top: 8px; box-shadow: 7px 7px 0 #0072ce; }
-  & .kit-play:hover { transform: rotate(0deg) scale(1.04); }
-  & .kit-panel { border-width: 5px; border-top: 34px solid #e4002b; box-shadow: 12px 12px 0 #0072ce; }
-  & .kit-hud dd, & .kit-title { padding-top: 5px; }
+  --kit-display: 'Barlow Condensed', sans-serif;
+  --kit-text: 'Barlow Condensed', sans-serif;
+  --kit-panel: #1f1b17;
+  --kit-line: #f4f0e4;
+  --kit-hot: #a82820;
+  --kit-on-hot: #ffffff;
 }
+.stage[data-game='carrito-loco'] .kit-tip { bottom: 10px; }

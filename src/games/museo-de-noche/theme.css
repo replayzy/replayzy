@@ -1,17 +1,16 @@
-/* Sala de museo cerrada: marcos dorados y cartela. */
+/* Museo de madrugada: papel de catálogo, latón y negro. */
+@import '@fontsource/barlow-condensed/latin-500.css';
+@import '@fontsource/barlow-condensed/latin-600.css';
 @import '@fontsource/abril-fatface/latin-400.css';
 
 :is(.stage, .game-page)[data-game='museo-de-noche'] {
-  --kit-display: 'Abril Fatface', serif;
-  --kit-panel: #2a1d2c;
-  --kit-line: #c9a04e;
-  --kit-hud: #10131fd9;
-  --kit-hot: #ffd97a;
-  --kit-on-hot: #10131f;
-  --kit-radius: 2px;
-
-  & .kit-play { border: 5px double #10131f; box-shadow: 0 0 0 3px #c9a04e; }
-  & .kit-panel { border: 14px ridge #c9a04e; box-shadow: 0 0 0 3px #10131f, 0 0 90px #ffe29633; }
-  & .kit-hud dl div { border-width: 1px; }
-  & .kit-round { border-radius: 50%; border-width: 2px; }
+  --kit-display: 'Barlow Condensed', sans-serif;
+  --kit-text: 'Barlow Condensed', sans-serif;
+  --kit-panel: #14151b;
+  --kit-line: #f4ead5;
+  --kit-hot: #c9a04e;
+  --kit-on-hot: #14151b;
 }
+.stage[data-game='museo-de-noche'] .kit-tip { bottom: 10px; }
+/* En vertical los botones van abajo: la indicación sube por encima de ellos. */
+@media (orientation: portrait) { .stage[data-game='museo-de-noche'] .kit-tip { bottom: 104px; } }

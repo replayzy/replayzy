@@ -2,17 +2,17 @@ import type { BagConfig } from '@/game-kit';
 
 export const BAG: BagConfig = {
   title: 'Furgoneta de Berta',
-  coin: { name: 'propinas', color: '#ffcc00' },
+  coin: { name: 'propinas', color: '#d8a43c' },
   skinNoun: 'Uniformes',
   skins: [
-    { id: 'gorra', name: 'Gorra azul', hint: 'El uniforme de la empresa', price: 0, colors: ['#9ab0c8', '#0057a8'] },
-    { id: 'casco', name: 'Casco', hint: 'Por si se cae la lámpara', price: 120, colors: ['#a8b8b0', '#ffcc00'] },
-    { id: 'jardinera', name: 'Jardinera', hint: 'También traslada macetas', price: 280, colors: ['#8ac0a0', '#e8604a'] },
-    { id: 'verano', name: 'Agosto', hint: 'Mudanza con chanclas', price: 480, colors: ['#ffb8c8', '#22a0b0'] },
-    { id: 'detective', name: 'Detective', hint: '¿Dónde está el mando?', price: 800, colors: ['#b0a090', '#6a4a34'] },
-    { id: 'chef', name: 'Chef', hint: 'La cocina, lo primero', price: 1200, colors: ['#d0c8e0', '#ffffff'] },
-    { id: 'astronauta', name: 'Astronauta', hint: 'Mudanzas a la Luna', price: 1800, colors: ['#8a9ae8', '#f4f6fa'] },
-    { id: 'dorada', name: 'Empleada del año', hint: 'Cien pisos sin un rasguño', price: 2800, colors: ['#ffd23f', '#b03a6a'] },
+    { id: 'gorra', name: 'Gorra azul', hint: 'El uniforme de la empresa', price: 0, colors: ['#1c4c84', '#d8d4c8'] },
+    { id: 'casco', name: 'Chaleco naranja', hint: 'Que te vean cargando y descargando', price: 120, colors: ['#c8641c', '#d8a424'] },
+    { id: 'jardinera', name: 'Jardinera', hint: 'También traslada macetas', price: 280, colors: ['#3c5c44', '#a83c30'] },
+    { id: 'verano', name: 'Agosto', hint: 'A la sombra, por favor', price: 480, colors: ['#2c8088', '#d4ccb8'] },
+    { id: 'detective', name: 'Detective', hint: '¿Dónde está el mando?', price: 800, colors: ['#a08860', '#6c5c44'] },
+    { id: 'chef', name: 'Chef', hint: 'La cocina, lo primero', price: 1200, colors: ['#3c4450', '#e4e0d8'] },
+    { id: 'astronauta', name: 'Astronauta', hint: 'Mudanzas a la Luna', price: 1800, colors: ['#ccd0d4', '#2c3444'] },
+    { id: 'dorada', name: 'Empleada del año', hint: 'Cien pisos sin un rasguño', price: 2800, colors: ['#6c1c38', '#c89c3c'] },
   ],
   upgrades: [
     { id: 'hint', name: 'Manual', hint: 'Una ayuda más en cada piso', prices: [150, 380, 800] },

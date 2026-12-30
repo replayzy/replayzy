@@ -2,17 +2,17 @@ import type { BagConfig } from '@/game-kit';
 
 export const BAG: BagConfig = {
   title: 'Mochila de Mapi',
-  coin: { name: 'postales', color: '#f0b84a' },
+  coin: { name: 'postales', color: '#d8ac58' },
   skinNoun: 'Trajes',
   skins: [
-    { id: 'capucha', name: 'Capucha', hint: 'Para pasar desapercibida', price: 0, colors: ['#8a92a8', '#e8504a'] },
-    { id: 'boina', name: 'Artista', hint: 'Entiende mucho de cuadros', price: 120, colors: ['#9a8a80', '#2a6ab0'] },
-    { id: 'momia', name: 'Momia', hint: 'Nadie sospecha en Egipto', price: 280, colors: ['#c8b898', '#fff4dc'] },
-    { id: 'dino', name: 'Dinosauria', hint: 'Rugido incluido', price: 480, colors: ['#9ab0a0', '#5ab84a'] },
-    { id: 'buzo', name: 'Buceadora', hint: 'Directa al acuario', price: 800, colors: ['#7aa0c0', '#ffc83a'] },
-    { id: 'cometa', name: 'Astronauta', hint: 'Pasos sin gravedad', price: 1200, colors: ['#b0a8d8', '#f4f8ff'] },
-    { id: 'espia', name: 'Espía', hint: 'Esmoquin y pajarita', price: 1800, colors: ['#7a7a90', '#2a2438'] },
-    { id: 'joya', name: 'Joya de la corona', hint: 'La pieza más valiosa', price: 2800, colors: ['#ffd76a', '#b03ab8'] },
+    { id: 'capucha', name: 'Capucha', hint: 'Para pasar desapercibida', price: 0, colors: ['#7c2c28', '#2c3440'] },
+    { id: 'boina', name: 'Artista', hint: 'Entiende mucho de cuadros', price: 120, colors: ['#28344c', '#a83428'] },
+    { id: 'momia', name: 'Restauradora', hint: 'Nadie pregunta a quien lleva bata', price: 280, colors: ['#dcd8cc', '#7c98a8'] },
+    { id: 'dino', name: 'Paleontóloga', hint: 'Lleva siempre el cepillo encima', price: 480, colors: ['#6c6438', '#b0a47c'] },
+    { id: 'buzo', name: 'Buceadora', hint: 'Directa al acuario', price: 800, colors: ['#1c2830', '#d8a424'] },
+    { id: 'cometa', name: 'Astronauta', hint: 'Pasos sin gravedad', price: 1200, colors: ['#c8ccd0', '#38404c'] },
+    { id: 'espia', name: 'Espía', hint: 'Esmoquin y pajarita', price: 1800, colors: ['#1c1c22', '#e8e4dc'] },
+    { id: 'joya', name: 'Joya de la corona', hint: 'La pieza más valiosa', price: 2800, colors: ['#5c1c4c', '#d8b050'] },
   ],
   upgrades: [
     { id: 'heart', name: 'Buena excusa', hint: 'Te perdonan una pillada más', prices: [220, 560] },

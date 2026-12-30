@@ -1,27 +1,9 @@
 import { DoubleSide, LatheGeometry, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, Vector2, Vector3 } from 'three';
 import type { Object3D } from 'three';
 import { clamp } from '@/game-kit/math';
-import { blendMin, Drag, egg, join, melt, noise, orb, Person, piece, pulse, rod, sculpt, smooth, Spring, stone, tinted, tube, turned, waver } from '@/game-kit/studio';
-import type { Piece, Print, Triple } from '@/game-kit/studio';
-import { grained, tailor } from './figure';
-import type { Outfit } from './figure';
+import { apron, area, blendMin, dot, Drag, egg, fill, grained, jeans, join, line, melt, noise, orb, Person, piece, pulse, rod, sculpt, shirt, smooth, Spring, stone, tailor, tinted, tube, turned, waver } from '@/game-kit/studio';
+import type { Clothes as Outfit, Piece, Print, Triple } from '@/game-kit/studio';
 
-type Pen = CanvasRenderingContext2D;
-type Line = readonly (readonly [number, number])[];
-const fill = (ctx: Pen, color: string) => { ctx.fillStyle = color; ctx.fillRect(-1, 0, 2, 2); };
-const area = (ctx: Pen, color: string, points: Line) => { ctx.fillStyle = color; ctx.beginPath(); points.forEach(([x, y]) => ctx.lineTo(x, y)); ctx.fill(); };
-const line = (ctx: Pen, color: string, width: number, points: Line) => { ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath(); points.forEach(([x, y]) => ctx.lineTo(x, y)); ctx.stroke(); };
-const dot = (ctx: Pen, color: string, x: number, y: number, r: number) => { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); };
-const SEAM = 'rgb(0 0 0 / .4)';
-/** Camisa de botones, lisa, a rayas o a cuadros. */
-const shirt = (color: string, { stripes = '', checks = '', button = '#cfc6b0' } = {}): Print => (ctx, back) => {
-  fill(ctx, color);
-  if (stripes) for (let x = -0.62; x < 0.62; x += 0.026) line(ctx, stripes, 0.0045, [[x, 0.7], [x, 1.5]]);
-  if (checks) { for (let x = -0.62; x < 0.62; x += 0.05) line(ctx, checks, 0.02, [[x, 0.7], [x, 1.5]]); for (let y = 0.7; y < 1.5; y += 0.05) line(ctx, checks, 0.02, [[-0.62, y], [0.62, y]]); }
-  if (back) { line(ctx, SEAM, 0.0025, [[-0.18, 1.33], [0.18, 1.33]]); return; }
-  for (const x of [-0.013, 0.013]) line(ctx, SEAM, 0.002, [[x, 0.8], [x, 1.45]]);
-  for (const y of [1.0, 1.08, 1.16, 1.24, 1.32, 1.39]) { dot(ctx, 'rgb(0 0 0 / .4)', 0.0006, y - 0.0012, 0.0062); dot(ctx, button, 0, y, 0.0054); }
-};
 const cloth = (color: string, { chain = false, badge = false, dark = 'rgb(0 0 0 / .45)', trim = '' } = {}): Print => (ctx, back) => {
   fill(ctx, color);
   if (back) { line(ctx, dark, 0.003, [[0, 0.8], [0, 1.45]]); if (trim) line(ctx, trim, 0.012, [[-0.2, 0.95], [0.2, 0.95]]); area(ctx, dark, [[-0.055, 1.02], [0.055, 1.02], [0.055, 1.028], [-0.055, 1.028]]); return; }
@@ -34,14 +16,6 @@ const cloth = (color: string, { chain = false, badge = false, dark = 'rgb(0 0 0 
   if (chain) { ctx.strokeStyle = '#d0a850'; ctx.lineWidth = 0.0046; ctx.setLineDash([0.006, 0.0024]); ctx.beginPath(); ctx.moveTo(-0.02, 1.07); ctx.quadraticCurveTo(0.05, 0.99, 0.095, 1.035); ctx.stroke(); ctx.setLineDash([]); }
   if (badge) { ctx.fillStyle = '#d0b070'; ctx.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.012 : 0.029; ctx.lineTo(-0.094 + Math.sin(i * 0.628) * r, 1.275 + Math.cos(i * 0.628) * r); } ctx.fill(); dot(ctx, '#8c6c34', -0.094, 1.275, 0.006); }
 };
-/** Mandil: pespunte, bolsillo y manchas de harina y mermelada. */
-const apron = (color: string, dark: string): Print => (ctx, back) => {
-  fill(ctx, color);
-  if (back) return;
-  line(ctx, dark, 0.003, [[-0.097, 1.02], [-0.097, 1.238], [0.097, 1.238], [0.097, 1.02]]);
-  line(ctx, dark, 0.004, [[-0.1, 0.86], [-0.1, 0.72], [0.1, 0.72], [0.1, 0.86], [-0.1, 0.86]]); line(ctx, dark, 0.003, [[0, 0.72], [0, 0.86]]);
-  for (let i = 0; i < 40; i++) { const [x, y] = [(noise(i * 2.3, 1, 4) - 0.5) * 0.5, 0.52 + noise(i * 1.7, 5, 4) * 0.7]; const r = 0.012 + (i % 5) * 0.009; const smudge = ctx.createRadialGradient(x, y, 0, x, y, r); smudge.addColorStop(0, 'rgb(104 70 40 / .2)'); smudge.addColorStop(1, 'rgb(104 70 40 / 0)'); ctx.fillStyle = smudge; ctx.fillRect(x - r, y - r, r * 2, r * 2); }
-};
 const duster = (color: string, dark: string): Print => (ctx, back) => {
   fill(ctx, color);
   line(ctx, dark, 0.004, back ? [[0, 0.4], [0, 1.2]] : [[-0.09, 0.4], [-0.07, 1.1]]);
@@ -53,13 +27,6 @@ const blanket = (base: string, bands: readonly string[]): Print => (ctx) => {
   fill(ctx, base);
   for (const [y, tall, i] of [[0.84, 0.03, 0], [0.885, 0.012, 1], [0.915, 0.022, 2], [1.0, 0.012, 1], [1.03, 0.03, 0], [1.24, 0.012, 1], [1.27, 0.026, 0]] as const) area(ctx, bands[i]!, [[-0.7, y], [0.7, y], [0.7, y + tall], [-0.7, y + tall]]);
   for (let x = -0.65; x < 0.65; x += 0.06) { area(ctx, bands[0]!, [[x, 1.165], [x + 0.03, 1.2], [x + 0.06, 1.165], [x + 0.03, 1.13]]); area(ctx, bands[1]!, [[x + 0.015, 1.165], [x + 0.03, 1.183], [x + 0.045, 1.165], [x + 0.03, 1.147]]); }
-};
-const jeans = (color: string, seam = 'rgb(210 160 90 / .4)'): Print => (ctx, back) => {
-  fill(ctx, color);
-  // Rodillas y muslos gastados.
-  for (const k of [-1, 1]) for (const [x, y, r, a] of [[0.134, 0.44, 0.07, 0.17], [0.11, 0.66, 0.08, 0.12]] as const) { const glow = ctx.createRadialGradient(k * x, y, 0, k * x, y, r); glow.addColorStop(0, `rgb(225 210 185 / ${back ? a / 2 : a})`); glow.addColorStop(1, 'rgb(225 210 185 / 0)'); ctx.fillStyle = glow; ctx.fillRect(k * x - r, y - r, r * 2, r * 2); }
-  for (const k of [-1, 1]) { line(ctx, seam, 0.0022, [[k * 0.18, 0.92], [k * 0.215, 0.5], [k * 0.245, 0.08]]); if (back) line(ctx, seam, 0.0022, [[k * 0.03, 0.87], [k * 0.03, 0.77], [k * 0.075, 0.745], [k * 0.12, 0.77], [k * 0.12, 0.87], [k * 0.03, 0.87]]); else line(ctx, seam, 0.0022, [[k * 0.06, 0.925], [k * 0.1, 0.87], [k * 0.16, 0.86]]); }
-  if (!back) line(ctx, SEAM, 0.003, [[0, 0.93], [0.004, 0.8]]);
 };
 type Cut = { wide: number; tall: number; curl: number; color: string; band: string; pinch?: number };
 type Hat = Cut | 'toque' | 'lamp' | 'gorro';

@@ -2,17 +2,17 @@ import type { BagConfig } from '@/game-kit';
 
 export const BAG: BagConfig = {
   title: 'Tu puesto',
-  coin: { name: 'pesos', color: '#ffc72c' },
+  coin: { name: 'pesos', color: '#d8a43c' },
   skinNoun: 'Puestos',
   skins: [
-    { id: 'taco', name: 'El Taco Feliz', hint: 'Donde empezó todo', price: 0, colors: ['#e5262b', '#fff5e1'] },
-    { id: 'cactus', name: 'El Nopal', hint: 'Pincha, pero con cariño', price: 150, colors: ['#1f8f5a', '#ffe08a'] },
-    { id: 'sombrero', name: 'Don Bigote', hint: 'Con sombrero de los buenos', price: 350, colors: ['#ff6a2b', '#3a1330'] },
-    { id: 'chile', name: 'La Llorona', hint: 'De puro picante', price: 650, colors: ['#c4176a', '#ffc72c'] },
-    { id: 'pez', name: 'La Sirena', hint: 'Huele a mar', price: 1000, colors: ['#00a19a', '#ffffff'] },
-    { id: 'calavera', name: 'Calaverita', hint: 'Abierto hasta en noviembre', price: 1500, colors: ['#7a3bd1', '#ffb43a'] },
-    { id: 'lucha', name: 'El Enmascarado', hint: 'Máscara contra hambre', price: 2300, colors: ['#1f4fd8', '#ffc72c'] },
-    { id: 'sol', name: 'Sol de Oro', hint: 'Se ve desde el pueblo de al lado', price: 4000, colors: ['#ffc72c', '#c4176a'] },
+    { id: 'taco', name: 'El Taco Feliz', hint: 'Donde empezó todo', price: 0, colors: ['#a8342c', '#e4d8bc'] },
+    { id: 'cactus', name: 'El Nopal', hint: 'Pincha, pero con cariño', price: 150, colors: ['#3c6c4c', '#d8c894'] },
+    { id: 'sombrero', name: 'Don Bigote', hint: 'Con sombrero de los buenos', price: 350, colors: ['#b8602c', '#3c2c28'] },
+    { id: 'chile', name: 'La Llorona', hint: 'De puro picante', price: 650, colors: ['#8c2440', '#d8a43c'] },
+    { id: 'pez', name: 'La Sirena', hint: 'Huele a mar', price: 1000, colors: ['#2c7c7c', '#e8e4d8'] },
+    { id: 'calavera', name: 'Calaverita', hint: 'Abierto hasta en noviembre', price: 1500, colors: ['#54406c', '#d8a450'] },
+    { id: 'lucha', name: 'El Enmascarado', hint: 'Máscara contra hambre', price: 2300, colors: ['#2c4c84', '#d8ac3c'] },
+    { id: 'sol', name: 'Sol de Oro', hint: 'Se ve desde el pueblo de al lado', price: 4000, colors: ['#c8943c', '#8c2440'] },
   ],
   upgrades: [
     { id: 'grill', name: 'Fogón', hint: 'Todo se hace más rápido', prices: [120, 260, 480, 800, 1300] },

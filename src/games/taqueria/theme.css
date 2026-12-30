@@ -1,17 +1,13 @@
-/* Papel picado, rosa mexicano y rótulo pintado a mano. */
-@import '@fontsource/ribeye/latin-400.css';
+/* Taquería: madera, acero y letra de rótulo. */
+@import '@fontsource/barlow-condensed/latin-500.css';
+@import '@fontsource/barlow-condensed/latin-600.css';
 
 :is(.stage, .game-page)[data-game='taqueria'] {
-  --kit-display: 'Ribeye', serif;
-  --kit-panel: #fff5e1;
-  --kit-line: #ffc72c;
-  --kit-hud: #3a1330;
-  --kit-hot: #ffc72c;
-  --kit-on-hot: #3a1330;
-  --kit-radius: 16px;
-
-  & .kit-panel { --ink: #3a1330; color: #3a1330; border-color: #3a1330; }
-  & .kit-play { border-color: #3a1330; border-width: 5px; border-radius: 14px; box-shadow: 0 0 0 5px #00a19a, 0 0 0 9px #3a1330; }
-  & .kit-panel { border-width: 6px; box-shadow: 0 0 0 8px #ff6a2b, 0 0 0 14px #3a1330; }
-  & .kit-title { font-size: 1.7rem; }
+  --kit-display: 'Barlow Condensed', sans-serif;
+  --kit-text: 'Barlow Condensed', sans-serif;
+  --kit-panel: #1c1815;
+  --kit-line: #f4ecdc;
+  --kit-hot: #e0ac44;
+  --kit-on-hot: #1c1815;
 }
+.stage[data-game='taqueria'] .kit-tip { bottom: 10px; }

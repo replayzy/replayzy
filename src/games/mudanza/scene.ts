@@ -1,34 +1,45 @@
-import { BaseScene, circle, clamp, damp, line, roundRect, text } from '@/game-kit';
+import { BaseScene, clamp, damp, line } from '@/game-kit';
 import type { PointerInput, SceneApi, View } from '@/game-kit';
-import { Sparks } from '@/game-kit/three';
-import { BAG } from './bag';
+import { Dust, label, Notes, Spring } from '@/game-kit/studio';
 import { HOUSES, LEVELS } from './levels';
-import { Elephant, HOMES, House, MOODS } from './models';
+import { HOMES, House, MOODS } from './models';
+import { Mover } from './people';
 import { isOpen, move, parse, pieceAt, placed, solve, solved, WAYS } from './rooms';
 import type { Room, State } from './rooms';
 
-const INK = '#2a2430';
-const CREAM = '#fffaf0';
-const YELLOW = '#ffcc00';
+const INK = '#f4efe4';
+const GOLD = '#e0b04c';
+const TAPE = '#2468ac';
+const GREEN = '#4ca860';
+const TYPE = { family: "'Barlow Condensed'" };
 const TOOLS = ['back', 'reset', 'hint'] as const;
+const NAMES = { back: 'Deshacer', reset: 'Reiniciar', hint: 'Manual' } as const;
 
-/** Berta la elefanta coloca los muebles empujando. Nunca tira de ellos. */
+/** Berta coloca los muebles empujando. Nunca tira de ellos. */
 export class MudanzaScene extends BaseScene {
   readonly level;
   readonly room: Room;
-  readonly world = new House();
+  readonly world: House;
   state: State;
-  private readonly sparks: Sparks;
-  private readonly hero: Elephant;
+  private readonly dust: Dust;
+  private readonly hero: Mover;
+  private readonly notes = new Notes();
+  private readonly doors = new Spring(7, 0.75);
+  /** Cada mueble se asienta al llegar a su marca. */
+  private readonly settle: Spring[];
   private readonly show: boolean;
   /** Posición dibujada de cada mueble y de Berta: persiguen a la real. */
   private readonly seen: { x: number; y: number }[];
   private body: { x: number; y: number };
   private yaw = 0;
   private turn = 0;
-  private stride = 0;
+  private speed = 0;
   private lean = 0;
+  private stuck = 0;
+  private near = 0;
   private door = 0;
+  private drawn = 0;
+  private told = false;
   private history: State[] = [];
   private path: [number, number][] = [];
   private pace = 0;
@@ -36,7 +47,6 @@ export class MudanzaScene extends BaseScene {
   private slides = 0;
   private from: { x: number; y: number } | null = null;
   private swiped = false;
-  private note = { text: '', t: 0 };
   private finished = 0;
 
   constructor(api: SceneApi, show = false) {
@@ -47,9 +57,10 @@ export class MudanzaScene extends BaseScene {
     this.state = this.room.start;
     this.seen = this.state.at.map((at) => this.xy(at));
     this.body = this.xy(this.state.hero);
-    this.sparks = new Sparks(this.world.scene, { max: 300 });
-    const skin = BAG.skins.find(({ id }) => id === api.skin) ?? BAG.skins[0]!;
-    this.hero = new Elephant(skin.id, ...skin.colors);
+    this.settle = this.state.at.map(() => new Spring(11, 0.45));
+    this.world = new House(this.room, this.zone, this.level.id);
+    this.dust = new Dust(this.world.scene, 200, 2, 0.5);
+    this.hero = new Mover(api.skin);
     this.world.scene.add(this.hero.group);
     this.hints = 1 + api.upgrade('hint');
     if (show) this.path = solve(this.room) ?? [];
@@ -144,12 +155,12 @@ export class MudanzaScene extends BaseScene {
   /** El manual enseña el siguiente empujón de la mejor solución. */
   private hint() {
     if (this.hints < 1) {
-      this.note = { text: 'Ya has gastado el manual', t: 2 };
+      this.notes.say('Ya has gastado el manual', INK, 2);
       return;
     }
     const path = solve(this.room, this.state);
     if (!path) {
-      this.note = { text: 'Desde aquí ya no se puede: deshaz unos pasos', t: 3 };
+      this.notes.say('Desde aquí ya no se puede: deshaz unos pasos', INK, 3);
       this.api.play('hit', 1.2);
       return;
     }
@@ -164,7 +175,7 @@ export class MudanzaScene extends BaseScene {
       return stop;
     });
     this.path = end < 0 ? path : path.slice(0, end);
-    this.note = { text: 'Página 12 del manual: así', t: 2 };
+    this.notes.say('Página 12 del manual: así', INK, 2);
     this.api.play('boost');
   }
 
@@ -177,6 +188,7 @@ export class MudanzaScene extends BaseScene {
     if (!result) {
       this.path = [];
       this.lean = 0.6;
+      this.stuck = 1;
       api.play('hit', 1.5);
       return;
     }
@@ -189,8 +201,11 @@ export class MudanzaScene extends BaseScene {
       const home = placed(room, result.piece, at);
       api.play(home ? 'coin' : result.slid ? 'boost' : 'bounce', home ? 1 : 0.7);
       const { x, y } = this.xy(at);
-      this.sparks.burst(x, 0.2, y, home ? { count: 22, color: [YELLOW, '#ffffff', '#3ab85a'], speed: 5, size: 0.14, up: 4 } : { count: 5, color: [result.slid ? '#a8e8ff' : '#fff4e0'], speed: 2, size: 0.12, up: 1.5 });
-    } else api.play('tap', 0.7);
+      if (!result.slid) for (const k of [-1, 1]) this.dust.burst(x - dx * 0.4 + dy * k * 0.3, 0.05, y - dy * 0.4 + dx * k * 0.3, { count: 3, color: ['#c8bca8', '#b0a490'], speed: 0.6, size: 0.16, up: 0.4 });
+    } else {
+      this.lean = Math.min(this.lean, 0.12);
+      api.play('tap', 0.7);
+    }
     if (isOpen(room, this.state) !== before) {
       api.play('catch', before ? 0.6 : 1.1);
       this.shake.add(4);
@@ -204,7 +219,6 @@ export class MudanzaScene extends BaseScene {
     this.path = [];
     this.yaw = 0;
     api.play('win');
-    this.sparks.burst(0, 1.5, 0, { count: 80, color: [YELLOW, '#0f78c8', '#ff7a5a', '#ffffff'], speed: 8, size: 0.18, up: 8 });
     if (this.show) return;
     const slack = api.upgrade('back') * 3;
     const stars = moves <= level.par * 1.15 + 2 + slack ? 3 : moves <= level.par * 1.7 + 6 + slack ? 2 : 1;
@@ -232,20 +246,21 @@ export class MudanzaScene extends BaseScene {
 
   override update(dt: number) {
     super.update(dt);
-    this.sparks.update(dt);
-    this.note.t -= dt;
+    this.dust.update(dt);
+    this.notes.update(dt);
+    this.stuck = damp(this.stuck, 0, 5, dt);
     if (this.finished) this.finished += dt;
     const chase = (item: { x: number; y: number }, to: { x: number; y: number }, speed: number) => {
-      const before = item.x + item.y;
+      const [x, y] = [item.x, item.y];
       item.x = damp(item.x, to.x, speed, dt);
       item.y = damp(item.y, to.y, speed, dt);
-      return Math.abs(item.x + item.y - before);
+      return Math.hypot(item.x - x, item.y - y) / Math.max(dt, 0.001);
     };
-    this.stride += chase(this.body, this.xy(this.state.hero), 15);
-    this.seen.forEach((item, i) => chase(item, this.xy(this.state.at[i]!), this.lean > 0.2 ? 15 : 11));
-    this.lean = damp(this.lean, 0, 5, dt);
-    this.turn += Math.atan2(Math.sin(this.yaw - this.turn), Math.cos(this.yaw - this.turn)) * Math.min(1, dt * 14);
-    this.door = damp(this.door, isOpen(this.room, this.state) ? 1 : 0, 9, dt);
+    this.speed = damp(this.speed, chase(this.body, this.xy(this.state.hero), 12), 18, dt);
+    this.seen.forEach((item, i) => chase(item, this.xy(this.state.at[i]!), this.lean > 0.2 ? 12 : 9));
+    this.lean = damp(this.lean, 0, 3.4, dt);
+    this.turn += Math.atan2(Math.sin(this.yaw - this.turn), Math.cos(this.yaw - this.turn)) * Math.min(1, dt * 11);
+    this.door = this.doors.to(isOpen(this.room, this.state) ? 1 : 0, dt);
   }
 
   override hud() {
@@ -254,127 +269,136 @@ export class MudanzaScene extends BaseScene {
     return [{ label: HOUSES[this.zone]!, value: `N.º ${level.id}` }, { label: 'Pasos', value: `${this.moves}/${level.par}`, hot: this.moves > level.par * 1.15 + 2 + this.api.upgrade('back') * 3 }, { label: 'Muebles', value: `${done}/${room.pieces.length}` }];
   }
 
-  private house(time: number) {
+  /** La calle: furgoneta, cajas por subir y lo que crece alrededor. */
+  private street() {
+    const { room, zone, world: { bits } } = this;
+    const { outside, leaf } = HOMES[zone]!;
+    const [w, h] = [room.cols / 2, room.rows / 2];
+    const at = -0.18;
+    const hash = (i: number, k: number) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5; return v - Math.floor(v); };
+    if (this.tall) bits.van.put(w * 0.1, at, h + 3.4, { ry: 1.571 });
+    else bits.van.put(-w - 2.5, at, 0.4, { ry: 0.08 });
+    bits.pile.put(-w - 0.5, at, h - 0.2, { ry: 0.5 });
+    bits.pile.put(-w + 0.6, at, h + 0.5, { ry: -0.3 });
+    if (outside === 'calle') { bits.kerb.put(0, 0, h + 1.9); bits.road.put(0, 0, h + 1.9); }
+    const green = outside === 'jardin';
+    for (let i = 0; i < 6; i++) bits.trunk.put((i - 2.5) * 3.6 + hash(i, 1), at, -h - 3 - hash(i, 2) * 1.6, { s: 0.5 + hash(i, 3) * 0.14, ry: i * 2, color: leaf });
+    // Seto recortado al fondo y a la derecha.
+    for (let i = 0; i < 26; i++) bits.bush.put((i - 12.5) * 0.72, at + 0.28, -h - 1.5 + hash(i, 4) * 0.1, { s: 0.42 + hash(i, 5) * 0.08, ry: i * 1.7, color: leaf });
+    for (let i = 0; i < 9; i++) if (outside !== 'calle') bits.bush.put(w + 2.1 + hash(i, 6) * 0.2, at + 0.22, -h + i * 0.9, { s: 0.36 + hash(i, 7) * 0.1, ry: i * 2.1, color: leaf });
+    const tufts = green ? 300 : outside === 'tierra' ? 110 : 0;
+    for (let i = 0; i < tufts; i++) {
+      const [x, z] = [(hash(i, 8) - 0.5) * 24, (hash(i, 9) - 0.5) * 18];
+      if (Math.abs(x) < w + 0.1 && Math.abs(z) < h + 0.1) continue;
+      bits.grass.put(x, at, z, { s: 0.1 + hash(i, 10) * 0.1, ry: i, color: green ? '#788c50' : '#c0a468' });
+    }
+  }
+
+  private house(dt: number) {
     const { room, state, world: { bits, items } } = this;
     const home = HOMES[this.zone]!;
-    const [w, h] = [room.cols / 2, room.rows / 2];
-    bits.slab.put(0, -0.75, 0, { sx: 80, sy: 1, sz: 80, color: home.ground });
-    bits.slab.put(0, -0.7, h + 5, { sx: 80, sy: 1, sz: 3, color: home.path });
-    bits.slab.put(w - 2, -0.69, h + 2, { sx: 1.6, sy: 1, sz: 5, color: home.path });
-    const inside = (cell: number) => cell >= 0 && cell < room.walls.length && !room.walls[cell];
-    room.walls.forEach((wall, cell) => {
-      const { x, y } = this.xy(cell);
-      const [col, row] = [cell % room.cols, Math.floor(cell / room.cols)];
-      if (!wall) {
-        bits.plank.put(x, 0, y, { color: home.floor[(col + row) % 2] });
-        if (room.wet[cell]) bits.water.put(x, 0, y);
-        return;
-      }
-      // Solo se levantan las paredes que rodean una habitación.
-      const near = [-1, 0, 1].some((dy) => [-1, 0, 1].some((dx) => col + dx >= 0 && col + dx < room.cols && inside(cell + dx + dy * room.cols)));
-      if (!near) return;
-      const s = row > 0 && inside(cell - room.cols) ? 0.24 : 0.72;
-      bits.wall.put(x, 0, y, { sy: s, color: home.wall });
-      bits.cap.put(x, (s - 1) * 0.9, y, { color: home.top });
-    });
+    this.street();
     for (const cell of room.goals) {
       const { x, y } = this.xy(cell);
-      bits.goal.put(x, 0, y, { color: '#1a78d8', s: 1 + Math.sin(time * 3) * 0.03 });
+      bits.goal.put(x, 0.012, y, { color: TAPE });
     }
     for (const plate of room.plates) {
       const { x, y } = this.xy(plate);
-      bits.plate.put(x, this.door * -0.04, y, { color: this.door > 0.5 ? '#6ae07a' : '#ff5a5a' });
+      bits.plate.put(x, this.door * -0.012, y, { color: this.door > 0.5 ? GREEN : '#d8382c' });
     }
+    const fold = Math.max(0, this.door) * 1.47;
     for (const door of room.doors) {
       const { x, y } = this.xy(door);
-      bits.door.put(x, -this.door * 0.97, y, { ry: room.walls[door - 1] && room.walls[door + 1] ? 0 : 1.571 });
+      const base = room.walls[door - 1] && room.walls[door + 1] ? 0 : Math.PI / 2;
+      const [c, s] = [Math.cos(base), Math.sin(base)];
+      const put = (px: number, pz: number, ry: number) => bits.leaf.put(x + px * c + pz * s, 0, y - px * s + pz * c, { ry: base + ry });
+      const [fx, fz] = [0.234 * Math.cos(fold), 0.234 * Math.sin(fold)];
+      put(-0.468, 0, -fold);
+      put(-0.468 + fx, fz, fold);
+      put(0.468, 0, Math.PI + fold);
+      put(0.468 - fx, fz, Math.PI - fold);
+      bits.jamb.put(x, 0, y, { ry: base });
     }
-    // Cada hueco de sofá es una alfombra de dos casillas.
+    // El hueco del sofá son dos casillas juntas.
     const rugs = [...room.sofas];
     while (rugs.length > 0) {
       const cell = rugs.shift()!;
       const next = [1, room.cols].find((step) => rugs.includes(cell + step)) ?? 1;
       if (rugs.includes(cell + next)) rugs.splice(rugs.indexOf(cell + next), 1);
       const { x, y } = this.xy(cell);
-      bits.rug.put(x + (next === 1 ? 0.5 : 0), 0, y + (next === 1 ? 0 : 0.5), { ry: next === 1 ? 0 : 1.571, color: '#1a78d8' });
+      bits.rug.put(x + (next === 1 ? 0.5 : 0), 0.012, y + (next === 1 ? 0 : 0.5), { ry: next === 1 ? 0 : 1.571, color: TAPE });
     }
-    room.pieces.forEach((piece, i) => {
+    room.pieces.forEach((item, i) => {
       const { x, y } = this.seen[i]!;
       const fit = placed(room, i, state.at[i]!);
-      const hop = this.finished ? Math.max(0, Math.sin(this.finished * 9 - i * 0.7)) * 0.25 : 0;
-      const [cx, cy] = [x + piece.dx / 2, y + piece.dy / 2];
-      if (piece.long) bits.sofa.put(cx, hop, cy, { ry: piece.dy ? 1.571 : 0, color: home.sofa });
-      else items[i % items.length]!.put(cx, hop, cy);
-      if (fit) bits.tick.put(cx, 1.45 + hop + Math.sin(time * 3 + i) * 0.06, cy, { s: 0.75, rx: -0.6 });
+      const down = this.settle[i]!.to(fit ? 1 : 0, dt);
+      const squash = 1 + (down - (fit ? 1 : 0)) * 0.05;
+      // Se inclina una pizca al arrancar: pesa.
+      const to = this.xy(state.at[i]!);
+      const [tx, tz] = [clamp((to.x - x) * 0.05, -0.04, 0.04), clamp((to.y - y) * 0.05, -0.04, 0.04)];
+      const [cx, cy] = [x + item.dx / 2, y + item.dy / 2];
+      if (item.long) bits.sofa.put(cx, 0, cy, { ry: item.dy ? 1.571 : 0, sy: squash, color: home.sofa });
+      else items[i % items.length]!.put(cx, 0, cy, { rx: tz, rz: -tx, sy: squash, color: home.sofa });
+      if (down > 0.05) (item.long ? bits.fits : bits.fit).put(cx, 0.016, cy, { ry: item.dy ? 1.571 : 0, s: 1.04 - down * 0.04, color: GREEN });
     });
-    for (let i = 0; i < 10; i++) {
-      const side = i % 2 ? 1 : -1;
-      bits.tree.put(side * (w + 1.9 + (i % 3) * 1.1), -0.25, -h - 1.4 + i * 1.15, { color: home.leaf, s: 0.8 + (i % 4) * 0.12 });
-    }
-    for (let i = 0; i < 26; i++) bits.flower.put(Math.sin(i * 7.3) * (w + 4), -0.25, i % 2 ? h + 1.6 + (i % 5) * 0.35 : -h - 1.1 - (i % 5) * 0.8, { color: ['#ff7a9a', '#ffd23f', '#ffffff', '#b08aff'][i % 4], s: 0.8 });
-    if (this.tall) bits.van.put(-w * 0.45, -0.2, h + 4.8, { ry: 1.571 });
-    else bits.van.put(-w - 4.2, -0.2, h - 1.8, { ry: 0.5 });
   }
 
   protected draw(ctx: CanvasRenderingContext2D, view: View) {
     const { world, time, tall, api, room, body } = this;
+    const dt = clamp(time - this.drawn, 0, 0.05);
+    this.drawn = time;
     const mood = MOODS[this.zone]!;
     world.blend(mood, mood, 0);
     world.begin();
-    this.house(time);
+    this.house(dt);
     world.flush();
     const { group } = this.hero;
-    group.position.set(body.x, this.finished ? Math.abs(Math.sin(time * 8)) * 0.3 : Math.abs(Math.sin(this.stride * Math.PI)) * 0.06, body.y);
-    group.rotation.y = this.finished ? Math.sin(time * 5) * 0.5 : this.turn;
-    group.scale.setScalar(0.92);
-    this.hero.pose(time, this.stride, this.lean);
-    this.sparks.render();
+    // Al empujar se pega al mueble.
+    this.near = damp(this.near, this.finished ? 0 : clamp(this.lean * 2.4, 0, 1) * 0.17, 14, dt);
+    group.position.set(body.x + Math.sin(this.turn) * this.near, 0, body.y + Math.cos(this.turn) * this.near);
+    group.rotation.y = (this.finished ? 0.3 : this.turn) + Math.PI;
+    this.hero.pose(time, dt, { speed: this.speed, push: this.finished ? 0 : clamp(this.lean * 2.4, 0, 1), stuck: this.stuck, done: this.finished > 0 });
+    this.dust.render();
     world.light(0, 0, 0);
     const jolt = this.shake.offset();
-    const [jx, jy] = [jolt.x * 0.01, jolt.y * 0.01];
-    const [w, h] = [room.cols / 2, room.rows / 2];
+    const [jx, jy] = [jolt.x * 0.006, jolt.y * 0.006];
+    const [w, h] = [room.cols / 2 - 0.75, room.rows / 2 - 0.75];
     if (this.show) {
-      if (tall) world.aim(view, 34, [3, 14, 12], [0, 0, 0], true);
-      else world.aim(view, 32, [-5, 9.5, 11], [-1.4, 0, 0.2], true);
+      if (tall) world.aim(view, 34, [2.5, 13, 10.5], [0, 0, 0.6], true);
+      else world.aim(view, 28, [-4.6, 8.4, 10.6], [-1.7, 0, 0], true);
       return;
     }
-    const free = { top: view.top + (api.party ? 42 : 10), low: view.height - view.bottom - (tall ? 92 : 14) };
-    const points: [number, number, number][] = [[-w - 0.1, 0, h], [w + 0.1 + (tall ? 0 : 1.1), 0, h], [-w - 0.1, 0.8, -h], [w + 0.1, 0.8, -h]];
-    world.frame(view, 28, free, points, (d, s) => [[jx, d * 0.8 + jy, d * 0.6 + s], [jx, jy, s]]);
+    const free = { top: view.top + (api.party ? 42 : 10), low: view.height - view.bottom - (tall ? 96 : 20) };
+    const points: [number, number, number][] = [[-w - 0.1, 0, h], [w + 0.1 + (tall ? 0 : 0.9), 0, h], [-w - 0.1, 1, -h], [w + 0.1, 1, -h]];
+    world.frame(view, 28, free, points, (d, s) => [[jx, d * 0.82 + jy, d * 0.57 + s], [jx, jy, s]]);
     this.overlay(ctx, view);
   }
 
   private overlay(ctx: CanvasRenderingContext2D, view: View) {
-    const { time } = this;
     if (!this.finished) TOOLS.forEach((tool, i) => {
       const { x, y } = this.tool(i);
-      circle(ctx, x, y, 32, INK);
-      circle(ctx, x, y, 28.5, tool === 'hint' ? (this.hints > 0 ? YELLOW : '#d0c8b8') : CREAM);
-      if (tool === 'hint') {
-        text(ctx, String(this.hints), x, y + 6, 22, INK);
-        text(ctx, 'MANUAL', x, y - 13, 10, INK);
-        return;
+      const on = tool === 'hint' ? this.hints > 0 : this.history.length > 0;
+      const ink = on ? INK : 'rgb(244 239 228 / .45)';
+      ctx.fillStyle = 'rgb(28 27 25 / .84)';
+      ctx.beginPath(); ctx.arc(x, y, 36, 0, 7); ctx.fill();
+      ctx.strokeStyle = on ? 'rgb(244 239 228 / .5)' : 'rgb(244 239 228 / .2)'; ctx.lineWidth = 1.4; ctx.stroke();
+      if (tool === 'hint') label(ctx, String(this.hints), x, y - 9, 24, on ? GOLD : ink, TYPE);
+      else {
+        ctx.strokeStyle = ink; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+        ctx.beginPath();
+        if (tool === 'back') ctx.arc(x + 1, y - 7, 8, Math.PI, Math.PI * 2.4);
+        else ctx.arc(x, y - 9, 8.5, -Math.PI * 0.3, Math.PI * 1.35);
+        ctx.stroke();
+        line(ctx, tool === 'back' ? [[x - 12, y - 11], [x - 7, y - 5], [x - 1, y - 9]] : [[x - 9, y - 21], [x - 4, y - 16], [x - 8, y - 11]], ink, 2.6);
       }
-      ctx.beginPath();
-      if (tool === 'back') ctx.arc(x + 1, y + 4, 10, Math.PI, Math.PI * 2.4);
-      else ctx.arc(x, y, 11, -Math.PI * 0.3, Math.PI * 1.35);
-      ctx.lineWidth = 4.5;
-      ctx.strokeStyle = INK;
-      ctx.stroke();
-      if (tool === 'back') line(ctx, [[x - 15, y - 3], [x - 9, y + 6], [x - 1, y]], INK, 4.5);
-      else line(ctx, [[x - 13, y - 14], [x - 5, y - 10], [x - 9, y - 2]], INK, 4.5);
+      label(ctx, NAMES[tool], x, y + 13, 14, ink, TYPE);
     });
     const tips: Record<string, string> = { 1: 'Empuja la nevera hasta la marca azul', 2: 'Solo se empuja: cuidado con las esquinas', 11: 'El sofá ocupa dos casillas y no gira', 19: 'En lo mojado los muebles resbalan hasta el final', 25: 'La puerta se abre con peso encima de la placa roja' };
     const intro = tips[this.level.id];
-    const message = this.note.t > 0 ? this.note.text : intro && time < 6 ? intro : '';
-    if (!message) return;
-    const wide = Math.min(view.width - 16, message.length * 9 + 36);
-    const y = view.top + (this.api.party ? 58 : 24);
-    ctx.save();
-    ctx.globalAlpha = clamp((this.note.t > 0 ? this.note.t : 6 - time) * 4, 0, 1);
-    roundRect(ctx, view.width / 2 - wide / 2, y - 20, wide, 40, 20, INK);
-    roundRect(ctx, view.width / 2 - wide / 2 + 3, y - 17, wide - 6, 34, 17, CREAM);
-    text(ctx, message, view.width / 2, y + 1, 18, INK, 'center', wide - 24);
-    ctx.restore();
+    if (intro && !this.told && this.time > 0.3) {
+      this.told = true;
+      this.notes.say(intro, INK, 6);
+    }
+    this.notes.render(ctx, view.width / 2, view.top + (this.api.party ? 66 : 34), 22, TYPE, true);
   }
 }

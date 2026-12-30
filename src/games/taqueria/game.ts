@@ -11,15 +11,15 @@ export default defineGame({
   tags: ['cocina', 'pedidos', 'restaurante', '3d', 'tacos'],
   publishedAt: '2026-12-26',
   popularity: 96,
-  accent: '#ffc72c',
-  world: { paper: '#c4176a', ink: '#ffffff', primary: '#ffc72c', onPrimary: '#3a1330' },
+  accent: '#a8342c',
+  world: { paper: '#1c1815', ink: '#f4ecdc', primary: '#e0ac44', onPrimary: '#1c1815' },
   flagship: true,
   status: 'published',
   fullscreen: true,
   mobile: { supported: true, orientation: 'any' },
   howToPlay: [
     'Pon una tortilla y carne en la plancha.',
-    'Añade lo que sale en el bocadillo.',
+    'Añade lo que pone en su comanda.',
     'Toca el taco terminado para servirlo.',
   ],
   controls: {
