@@ -1,5 +1,5 @@
 import { createCanvasGame } from '@/game-kit';
-import { createStage } from '@/game-kit/three';
+import { createStudioStage } from '@/game-kit/studio';
 import { BAG } from './bag';
 import { DAYS } from './days';
 import { StandShowcase, TaqueriaScene } from './scene';
@@ -7,8 +7,9 @@ import './theme.css';
 
 export default createCanvasGame({
   view: { landscape: { width: 900, height: 590 }, portrait: { width: 450, height: 800 } },
-  background: '#c4176a',
-  font: '\'Ribeye\'',
+  background: '#1c1815',
+  look: 'studio',
+  font: "'Barlow Condensed'",
   gesture: 'tap',
   voice: { wave: 'square', pitch: 1.1 },
   music: {
@@ -23,7 +24,7 @@ export default createCanvasGame({
     KeyQ: 'b0', KeyW: 'b1', KeyE: 'b2', KeyA: 'g0', KeyS: 'g1', KeyD: 'g2', KeyF: 'g3', KeyZ: 'd0', KeyX: 'd1',
   },
   bag: BAG,
-  stage: createStage,
+  stage: createStudioStage,
   showcase: (api) => new StandShowcase(api),
   create: (api) => new TaqueriaScene(api),
 });
