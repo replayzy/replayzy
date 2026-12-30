@@ -18,7 +18,7 @@ export default defineGame({
   fullscreen: true,
   mobile: { supported: true, orientation: 'any' },
   howToPlay: [
-    'Desliza a los lados para cambiar de pasillo y hacia arriba para saltar.',
+    'Cambia de pasillo con las flechas o deslizando, y salta hacia arriba.',
     'Coge solo lo que sale en la lista.',
     'Cajas, charcos y latas quitan paciencia.',
   ],

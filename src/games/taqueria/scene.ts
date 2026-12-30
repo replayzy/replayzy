@@ -530,6 +530,7 @@ export class TaqueriaScene extends BaseScene {
       const r = tall ? 9 : 10;
       ctx.lineCap = 'butt';
       ctx.fillStyle = PLATE; ctx.beginPath(); ctx.arc(p.x, p.y, r + 3, 0, 7); ctx.fill();
+      ctx.strokeStyle = 'rgb(240 236 226 / .3)'; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.arc(p.x, p.y, r - 1.2, 0, 7); ctx.stroke();
       ctx.strokeStyle = ready ? (over > 0.6 ? (Math.sin(time * 14) > 0 ? RED : GOLD) : GREEN) : PAPER;
       ctx.lineWidth = 3.4; ctx.beginPath(); ctx.arc(p.x, p.y, r - 1.2, -HALF, -HALF + Math.PI * 2 * (ready ? 1 - over : slot.heat / kitchen.cook)); ctx.stroke();
       if (ready) { ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(p.x - 3.6, p.y + 0.2); ctx.lineTo(p.x - 0.8, p.y + 3); ctx.lineTo(p.x + 4, p.y - 3); ctx.stroke(); }

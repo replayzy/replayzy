@@ -325,7 +325,6 @@ export class CarritoLocoScene extends BaseScene {
       meter(ctx, 20, row + 23, 102, 3, left / full, '#f0c040');
       row += 38;
     }
-    if (shop.time < 2.4) label(ctx, tall ? 'Desliza a los lados y hacia arriba' : 'Flechas para cambiar de pasillo y saltar', view.width / 2, view.height - 34, tall ? 20 : 24, PAPER, TYPE);
     this.notes.render(ctx, view.width / 2, view.height * (tall ? 0.3 : 0.31), 27, TYPE, true);
   }
 
