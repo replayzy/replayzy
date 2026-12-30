@@ -26,12 +26,21 @@ export interface Wear {
   /** Botas de agua, lisas y altas, en vez de botas de esquí. */
   wellies?: boolean;
   gloves: string; boots: string; buckles?: string; buff: string; pack?: string; bulk?: number;
+  /** Cuerpo y ropa propios de un juego, en vez de los de siempre: comparten huesos y posturas. */
+  build?: (tools: Tailor) => { hands: Group[]; feet: Group[] };
+}
+type Paint = (x: number, y: number, z: number) => Tone;
+/** Con qué se viste a una persona: `dress` se dobla con el cuerpo; `add` va fijo a una parte. */
+export interface Tailor {
+  person: Person; neck: Group; mane: Group;
+  dress: (geometry: BufferGeometry, material: Material, skirt?: boolean) => void;
+  add: (parent: Object3D, geometry: BufferGeometry, tint: Paint, material: Material) => Mesh;
 }
 
 // Postura de reposo: brazos y piernas algo abiertos. Todo en metros, con los pies en y = 0.
 const HIP = 0.9;
-const [SHOULDER, ELBOW, HAND] = [[0.185, 1.31, 0], [0.377, 1.079, 0], [0.551, 0.847, 0]] as const;
-const [JOINT, KNEE, ANKLE] = [[0.09, 0.86, 0], [0.134, 0.422, 0], [0.178, -0.016, 0]] as const;
+export const [SHOULDER, ELBOW, HAND] = [[0.185, 1.31, 0], [0.377, 1.079, 0], [0.551, 0.847, 0]] as const;
+export const [JOINT, KNEE, ANKLE] = [[0.09, 0.86, 0], [0.134, 0.422, 0], [0.178, -0.016, 0]] as const;
 const mirror = (p: Triple, k: number): Triple => [p[0] * k, p[1], p[2]];
 const along = (a: Triple, b: Triple, t: number): Triple => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const bell = (v: number, at: number, wide: number) => Math.exp(-(((v - at) / wide) ** 2));
@@ -85,6 +94,8 @@ const weighed = new WeakSet<BufferGeometry>();
 /** Reparte cada punto entre los huesos que tiene cerca, para que doble como una sola pieza. */
 function weigh(geometry: BufferGeometry, skirt: boolean): BufferGeometry {
   if (weighed.has(geometry)) return geometry;
+  // Cada juego puede traer sus propias arrugas en `userData.folds`.
+  const fold = (geometry.userData.folds as Field | undefined) ?? crease;
   const spots = geometry.getAttribute('position');
   const [who, how, shade] = [new Uint16Array(spots.count * 4), new Float32Array(spots.count * 4), new Float32Array(spots.count * 3)];
   for (let i = 0; i < spots.count; i++) {
@@ -95,7 +106,7 @@ function weigh(geometry: BufferGeometry, skirt: boolean): BufferGeometry {
     const sum = best.reduce((total, [, w]) => total + w, 0);
     best.forEach(([n, w], j) => { who[i * 4 + j] = n; how[i * 4 + j] = w / sum; });
     // El fondo de cada arruga queda más oscuro.
-    shade.fill(0.6 + Math.min(1, crease(x, y, z) * 1.5) * 0.4, i * 3, i * 3 + 3);
+    shade.fill(0.6 + Math.min(1, fold(x, y, z) * 1.5) * 0.4, i * 3, i * 3 + 3);
   }
   geometry.setAttribute('skinIndex', new BufferAttribute(who, 4)).setAttribute('skinWeight', new BufferAttribute(how, 4)).setAttribute('color', new BufferAttribute(shade, 3));
   weighed.add(geometry);
@@ -104,7 +115,7 @@ function weigh(geometry: BufferGeometry, skirt: boolean): BufferGeometry {
 
 const WIDE = 1.3;
 /** Tela con el dibujo proyectado por delante y por detrás. */
-function cloth(name: string, low: number, high: number, race: boolean, draw: Print, oilskin = false) {
+export function cloth(name: string, low: number, high: number, race: boolean, draw: Print, oilskin = false) {
   const [w, h] = [768, Math.round((768 * (high - low)) / WIDE)];
   const map = print(`ropa-${name}`, w * 2, h, (ctx) => {
     for (const back of [false, true]) {
@@ -201,7 +212,7 @@ const goggleForm = (grow: number, tall: number, wide: number): Field => {
 const frame = () => sculpt('gafas-marco', goggleForm(0.006, 0.041, 0.082), [-0.1, -0.05, -0.14], [0.1, 0.075, 0], 0.005);
 const lens = () => sculpt('gafas-cristal', goggleForm(0.0125, 0.032, 0.074), [-0.1, -0.05, -0.14], [0.1, 0.075, 0], 0.005);
 const strap = (wide: number) => sculpt(`gafas-cinta-${wide}`, (x, y, z) => blendMax(blendMax(egg([0, 0.034, 0.014], [wide, wide * 1.12, wide * 1.21])(x, y, z), Math.abs(y - 0.016 - z * 0.12) - 0.0155, 0.004), -0.055 - z, 0.004), [-0.125, -0.03, -0.08], [0.125, 0.07, 0.155], 0.0055);
-const locks = (bun: boolean, full = false) => {
+export const locks = (bun: boolean, full = false) => {
   const cap = full ? egg([0, 0.02, 0.02], [0.089, 0.11, 0.1125]) : egg([0, 0.018, 0.02], [0.084, 0.1, 0.1]);
   const nape = egg([0, -0.06, 0.062], [0.066, 0.05, 0.05]);
   const knot = egg([0, -0.045, 0.125], [0.042, 0.038, 0.034]);
@@ -214,7 +225,7 @@ const locks = (bun: boolean, full = false) => {
   }, [-0.11, -0.13, -0.11], [0.11, 0.14, 0.18], 0.0058);
 };
 /** Coleta, colgada de su goma. */
-const ponytail = () => {
+export const ponytail = () => {
   const long = melt(0.03, tube([0, 0, 0], [0, -0.08, 0.036], 0.022, 0.03), tube([0, -0.08, 0.036], [0.01, -0.23, 0.04], 0.03, 0.008));
   return sculpt('coleta', (x, y, z) => long(x, y, z) - noise(Math.atan2(x, z - 0.03) * 5, y * 9, 2) * 0.006, [-0.06, -0.26, -0.05], [0.06, 0.05, 0.1], 0.005);
 };
@@ -293,7 +304,7 @@ export class Person {
   private readonly feet: Group[];
 
   constructor(wear: Wear) {
-    const { race = false, bulk = 1 } = wear;
+    const { bulk = 1 } = wear;
     const rests = LIMBS.map(({ from, to }, n) => {
       const bone = new Bone();
       bone.position.set(...from);
@@ -311,15 +322,31 @@ export class Person {
       this.group.add(mesh);
       mesh.bind(skeleton, new Matrix4());
     };
-    dress(sculpt(`cuerpo-${race}`, upperBody(race), [-0.68, 0.76, -0.2], [0.68, 1.5, 0.2], 0.0115), cloth(`${wear.id}-arriba`, 0.76, 1.5, race, wear.jacket, wear.oilskin), !race);
-    dress(sculpt(`piernas-${race}`, lowerBody(race), [-0.3, 0.07, -0.2], [0.3, 1.09, 0.2], 0.0115), cloth(`${wear.id}-abajo`, 0.06, 1.1, race, wear.trousers, wear.oilskin));
-
-    const add = (parent: Object3D, geometry: BufferGeometry, tint: (x: number, y: number, z: number) => Tone, material: Material) => {
+    const add = (parent: Object3D, geometry: BufferGeometry, tint: Paint, material: Material) => {
       const mesh = new Mesh(tinted(geometry, tint), material);
       mesh.castShadow = mesh.receiveShadow = true;
       parent.add(mesh);
       return mesh;
     };
+    this.mane.position.set(0, -0.045, 0.1);
+    this.group.add(this.neck);
+    this.head.add(this.mane, this.hat);
+    this.head.position.set(0, 0.7, -0.012);
+    this.torso.add(this.head, this.pack);
+    ({ hands: this.hands, feet: this.feet } = wear.build ? wear.build({ person: this, neck: this.neck, mane: this.mane, dress, add }) : this.usual(wear, dress, add));
+    this.group.add(...this.hands, ...this.feet);
+    this.torso.scale.set(bulk, 1, bulk);
+    this.head.scale.set(1.06 / bulk, 1.06, 1.06 / bulk);
+    for (const bone of this.bones) bone.scale.set(bulk, 1, bulk);
+    this.group.add(this.torso);
+  }
+
+  /** Ropa de montaña, de carreras o de faena. */
+  private usual(wear: Wear, dress: Tailor['dress'], add: Tailor['add']) {
+    const { race = false } = wear;
+    dress(sculpt(`cuerpo-${race}`, upperBody(race), [-0.68, 0.76, -0.2], [0.68, 1.5, 0.2], 0.0115), cloth(`${wear.id}-arriba`, 0.76, 1.5, race, wear.jacket, wear.oilskin), !race);
+    dress(sculpt(`piernas-${race}`, lowerBody(race), [-0.3, 0.07, -0.2], [0.3, 1.09, 0.2], 0.0115), cloth(`${wear.id}-abajo`, 0.06, 1.1, race, wear.trousers, wear.oilskin));
+
     const matte = new MeshStandardMaterial({ roughness: 0.85, vertexColors: true });
     const flesh = new MeshPhysicalMaterial({ roughness: 0.52, sheen: 0.08, sheenRoughness: 0.4, vertexColors: true });
     const hard = new MeshPhysicalMaterial({ roughness: 0.3, clearcoat: 0.9, clearcoatRoughness: 0.12, vertexColors: true });
@@ -348,23 +375,14 @@ export class Person {
     const hair = (x: number, y: number, z: number): Tone => { const k = 0.72 + noise(Math.atan2(x, z) * 22, y * 10, 4) * 0.5; return [strand[0] * k, strand[1] * k, strand[2] * k]; };
     add(this.head, locks(Boolean(wear.bun), !wear.lens && (wear.head === 'bare' || wear.head === 'band')), hair, matte);
     if (wear.tail) add(this.mane, ponytail(), hair, matte);
-    this.mane.position.set(0, -0.045, 0.1);
     if (wear.beard) { const c = tone(wear.beard); add(this.head, beard(), (x, y) => { const k = 0.7 + noise(x * 90, y * 45, 3) * 0.55; return [c[0] * k, c[1] * k, c[2] * k]; }, matte); }
     add(this.neck, buff(), flat(wear.buff), matte);
-    this.group.add(this.neck);
-    this.head.add(this.mane, this.hat);
-    this.head.position.set(0, 0.7, -0.012);
-    this.head.scale.setScalar(1.06);
-    this.torso.add(this.head, this.pack);
     if (wear.pack) { const [bag, dark] = [tone(wear.pack), tone('#1c1f22')]; const mesh = add(this.pack, backpack(), (_, y, z) => (z < 0.13 || Math.abs(y - 1.262) < 0.007 || (z > 0.27 && Math.abs(y - 1.15) < 0.006) ? dark : bag), matte); mesh.position.y = -HIP; }
     const [grip, cuff, plastic, metal, sole] = [tone(wear.gloves), blendTone(tone(wear.gloves), [0.08, 0.09, 0.1], 0.6), tone(wear.boots), tone(wear.buckles ?? '#b4b8bc'), tone('#1c1e20')];
-    const place = (geometry: BufferGeometry, tint: (x: number, y: number, z: number) => Tone, material: Material) => [-1, 1].map((k) => { const at = new Group(); add(at, geometry, tint, material).scale.x = k; this.group.add(at); return at; });
-    this.hands = place(glove(), (_, y) => (y < -0.066 ? cuff : grip), matte);
-    this.feet = place(boot(race ? 0.21 : wear.wellies ? 0.2 : 0.155, wear.wellies), (x, y, z) => (y < -0.014 ? sole : wear.wellies ? plastic : z < -0.02 && x > -0.022 && x < 0.046 && [0.045, 0.07, 0.125, race ? 0.175 : 0.07].some((h) => Math.abs(y - h) < 0.0085) ? metal : Math.abs(y - 0.1) < 0.006 ? sole : plastic), hard);
-    this.torso.scale.set(bulk, 1, bulk);
-    this.head.scale.set(1.06 / bulk, 1.06, 1.06 / bulk);
-    for (const bone of this.bones) bone.scale.set(bulk, 1, bulk);
-    this.group.add(this.torso);
+    const place = (geometry: BufferGeometry, tint: (x: number, y: number, z: number) => Tone, material: Material) => [-1, 1].map((k) => { const at = new Group(); add(at, geometry, tint, material).scale.x = k; return at; });
+    const hands = place(glove(), (_, y) => (y < -0.066 ? cuff : grip), matte);
+    const feet = place(boot(race ? 0.21 : wear.wellies ? 0.2 : 0.155, wear.wellies), (x, y, z) => (y < -0.014 ? sole : wear.wellies ? plastic : z < -0.02 && x > -0.022 && x < 0.046 && [0.045, 0.07, 0.125, race ? 0.175 : 0.07].some((h) => Math.abs(y - h) < 0.0085) ? metal : Math.abs(y - 0.1) < 0.006 ? sole : plastic), hard);
+    return { hands, feet };
   }
 
   private bend(n: number, from: Vector3, to: Vector3, pole: Vector3, a: number, b: number, end: Vector3) {
@@ -380,6 +398,12 @@ export class Person {
     fore.position.copy(middle);
     aimed(upper.quaternion, D.copy(middle).sub(from), pole);
     aimed(fore.quaternion, D.copy(end).sub(middle), pole);
+  }
+
+  /** Punto de una mano, en el espacio de la persona: `along` hacia los dedos y `up` hacia fuera de la palma. */
+  palm(i: 0 | 1, along: number, up: number, out: Vector3) {
+    const hand = this.hands[i]!;
+    return out.set(0, along, up).applyQuaternion(hand.quaternion).add(hand.position);
   }
 
   /** `grips` es la dirección del bastón en cada mano; `wind`, cuánto levanta el aire la coleta. */

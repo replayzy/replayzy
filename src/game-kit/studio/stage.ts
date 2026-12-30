@@ -1,5 +1,5 @@
 import { ACESFilmicToneMapping, Color, DepthTexture, HalfFloatType, Material, Mesh, PCFShadowMap, PMREMGenerator, Points, ShaderMaterial, Vector2, WebGLRenderer, WebGLRenderTarget } from 'three';
-import type { Scene } from 'three';
+import type { Object3D, Scene } from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -7,6 +7,8 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import type { Stage } from '../types';
 import { World } from '../three/world';
+import { ContactPass } from './contact';
+import type { Contact } from './contact';
 import { HazePass } from './haze';
 import type { Haze } from './haze';
 import type { Mirror } from './mirror';
@@ -27,6 +29,10 @@ export class StudioWorld extends World {
   /** Suelo mojado que refleja la escena, y niebla con volumen. */
   mirror: Mirror | null = null;
   haze: Haze | null = null;
+  /** Sombras de contacto en rincones y apoyos. */
+  contact: Contact | null = null;
+  /** Lo que saldrá pronto: sus materiales se preparan en segundo plano para que no dé un tirón. */
+  readonly soon: Object3D[] = [];
 }
 
 const GRADE = {
@@ -60,6 +66,8 @@ function release(world: StudioWorld) {
 /** Pintor para los juegos con acabado de estudio. Si el dispositivo va justo, quita efectos antes que velocidad. */
 export function createStudioStage(canvas: HTMLCanvasElement): Stage {
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  // En la web no: preguntar por errores obliga a esperar a la gráfica cada vez que sale un material nuevo.
+  renderer.debug.checkShaderErrors = import.meta.env.DEV;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
   renderer.toneMapping = ACESFilmicToneMapping;
@@ -67,8 +75,9 @@ export function createStudioStage(canvas: HTMLCanvasElement): Stage {
   const bloom = new UnrealBloomPass(new Vector2(1, 1), 0.25, 0.5, 1);
   const grade = new ShaderPass(new ShaderMaterial(GRADE));
   const pass = new RenderPass(new World({ mood: { sky: '#000', above: '#000', below: '#000', sun: '#000', ambient: 0, power: 0 }, near: 1, far: 2 }).scene, null!);
-  const haze = new HazePass();
-  for (const step of [pass, haze, bloom, new OutputPass(), grade]) composer.addPass(step);
+  const contact = new ContactPass();
+  const haze = new HazePass(contact);
+  for (const step of [pass, contact, haze, bloom, new OutputPass(), grade]) composer.addPass(step);
   const pmrem = new PMREMGenerator(renderer);
   let shown: StudioWorld | null = null;
   let mirror: WebGLRenderTarget | null = null;
@@ -108,7 +117,15 @@ export function createStudioStage(canvas: HTMLCanvasElement): Stage {
         if (item instanceof Points && item.material instanceof ShaderMaterial && item.material.uniforms.tall) item.material.uniforms.tall.value = buffer;
       });
       world.mirror?.render(renderer, world.scene, world.camera, [1, 0.6, 0][quality]!);
+      const coming = world.soon.pop();
+      if (coming) {
+        if (quality < 2) renderer.setRenderTarget(composer.readBuffer);
+        // Si falla, ya se prepararán al salir en pantalla.
+        void renderer.compileAsync(coming, world.camera, world.scene).catch(() => {});
+        renderer.setRenderTarget(null);
+      }
       if (quality < 2) {
+        Object.assign(contact, { contact: world.contact, camera: world.camera, enabled: quality === 0 && world.contact !== null });
         Object.assign(haze, { haze: world.haze, camera: world.camera, enabled: world.haze !== null });
         pass.scene = world.scene;
         pass.camera = world.camera;

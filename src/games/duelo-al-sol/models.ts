@@ -1,23 +1,24 @@
-import { BufferAttribute, Color, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, PointLight } from 'three';
+import { BufferAttribute, Color, LatheGeometry, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, PointLight, Vector2 } from 'three';
+import type { BufferGeometry } from 'three';
 import { clamp, lerp } from '@/game-kit/math';
 import { bright } from '@/game-kit/three';
 import type { Mood } from '@/game-kit/three';
-import { blendTone, block, cable, cut, dome, fbm, Heaven, noise, orb, piece, print, Prop, ring, rod, slab, stone, studio, StudioWorld, surface, tone, turned } from '@/game-kit/studio';
+import { blendMax, blendMin, blendTone, block, cable, cut, dome, fbm, Heaven, noise, orb, piece, print, Prop, ring, rod, sculpt, slab, stone, studio, StudioWorld, surface, tone, turned } from '@/game-kit/studio';
 import type { Look, Piece, Surface, Tone } from '@/game-kit/studio';
-import { boulders, butte, foliage, rockSkin, saguaro, tuft } from '@/game-kit/studio/nature';
+import { boulders, butte, foliage, saguaro, tuft } from '@/game-kit/studio/nature';
 
 const times = (c: Tone, k: number): Tone => [c[0] * k, c[1] * k, c[2] * k];
 export const PLACES = ['Pueblo Merengue', 'Cañón Canela', 'Mina de Azúcar', 'Pueblo Fantasma'] as const;
 /** Mediodía de polvo, atardecer en el cañón, mañana fría en la mina y noche con farolillos. */
 export const MOODS: readonly Mood[] = [
-  { sky: '#c8b090', above: '#c8d4dc', below: '#a07c54', sun: '#ffe0b0', ambient: 0.9, power: 3.5 },
-  { sky: '#c08860', above: '#b8a4a4', below: '#94543c', sun: '#ffb070', ambient: 0.85, power: 3.4 },
-  { sky: '#b4c0c4', above: '#d0dce4', below: '#8c8474', sun: '#fff0d8', ambient: 0.95, power: 2.9 },
+  { sky: '#c9bda6', above: '#a8c0d8', below: '#a87c50', sun: '#ffdcae', ambient: 0.75, power: 4.6 },
+  { sky: '#c49878', above: '#a0a4bc', below: '#a05c3c', sun: '#ffb47c', ambient: 0.7, power: 4.4 },
+  { sky: '#bcc6c8', above: '#c0d0dc', below: '#8c8474', sun: '#fff0dc', ambient: 0.9, power: 3.5 },
   { sky: '#1c2838', above: '#7c94b8', below: '#4c4038', sun: '#a8bce0', ambient: 0.8, power: 1.5 },
 ];
-const look = (exposure: number, extra: Partial<Look> = {}): Look => ({ exposure, bloom: 0.12, threshold: 1.1, vignette: 0.42, grain: 0.035, contrast: 1.08, saturation: 0.96, ...extra });
+const look = (exposure: number, extra: Partial<Look> = {}): Look => ({ exposure, bloom: 0.12, threshold: 1.1, vignette: 0.42, grain: 0.035, contrast: 1.07, saturation: 0.9, ...extra });
 export const LOOKS: readonly Look[] = [look(1.02), look(1, { shades: '#fff0ec', lights: '#fff8f0' }), look(0.9), look(1.2, { bloom: 0.3, threshold: 0.9 })];
-const SKIES = [['#4c7ca4', '#c0b498', 0], ['#54607c', '#d8945c', 0], ['#5c8cb0', '#c0ccd0', 0], ['#050a14', '#1c2a40', -0.7]] as const;
+const SKIES = [['#2c6498', '#9cb8c4', 0], ['#4c6488', '#d0a07c', 0], ['#4c80a8', '#b8c8d0', 0], ['#050a14', '#1c2a40', -0.7]] as const;
 export const LAND = [
   { sand: '#c89c68', road: '#d0a878', rock: '#c08c6c', walls: ['#a0644c', '#b89c70', '#6c8078', '#a88458'], leaf: '#8c8c54', lamp: 0 },
   { sand: '#b46c44', road: '#bc7c54', rock: '#b4947c', walls: ['#8c5438', '#b08c60', '#7c4438', '#947060'], leaf: '#847848', lamp: 0.35 },
@@ -25,30 +26,134 @@ export const LAND = [
   { sand: '#64605c', road: '#6c6864', rock: '#545460', walls: ['#686c74', '#74686c', '#5c6c70', '#786c64'], leaf: '#5c6454', lamp: 1 },
 ] as const;
 
-/** Tablas a la intemperie: junta oscura, clavos y pintura que se va. */
+/** Veta: fibras largas en `u`, aguas alrededor de los nudos y alguna grieta. */
+const fibre = (u: number, v: number, rows: number) => {
+  const row = Math.floor(v * rows);
+  const [x, y] = [u + noise(row, 4, 9, rows) * 7, (v * rows) % 1];
+  const flow = y * 5 + (fbm(x * 2.2, y * 1.1 + row * 5, 3) - 0.5) * 3.4;
+  const rings = 0.5 + Math.sin(flow * 9) * 0.5;
+  const thread = noise(u * 26 + row * 3, v * rows * 58, 5) * 0.6 + noise(u * 60, v * rows * 130, 6) * 0.4;
+  const crack = Math.max(0, 1 - Math.abs(noise(u * 4 + row * 9, v * rows * 15, 7) - 0.5) * 34) * (noise(u * 9, row * 7, 8) > 0.52 ? 1 : 0);
+  return { row, y, rings, thread, crack };
+};
+/** Tablas pintadas hace años: en `r` va la madera, en `g` la pintura y en `b` lo que queda de ella. */
 const siding = () => surface('oeste-tablas', {
   size: 1024, depth: 5,
-  height: (u, v) => { const row = (v * 5) % 1; return clamp(Math.min(row * 9, (1 - row) * 3.4 + 0.35), 0, 0.8) + fbm(u * 5, v * 90, 4, { period: 0 }) * 0.22; },
-  color: (u, v, h) => {
-    const [row, id] = [(v * 5) % 1, noise(Math.floor(v * 5), 3, 7, 5)];
-    const worn = clamp((fbm(u * 5, v * 34, 4, { period: 0 }) - 0.5) * 4 + (fbm(u * 3, v * 3, 3, { period: 3 }) - 0.5) * 3, 0, 1);
-    return times(blendTone([1, 1, 1], tone('#a89884'), worn * 0.8), (0.72 + id * 0.24) * (0.5 + Math.min(1, row * 12, h * 1.5) * 0.5));
+  height: (u, v) => { const { y, thread, crack } = fibre(u, v, 5); return clamp(Math.min(y * 14, (1 - y) * 2.6 + 0.45), 0, 0.75) + thread * 0.13 - crack * 0.3; },
+  color: (u, v) => {
+    const { row, y, rings, thread, crack } = fibre(u, v, 5);
+    const gap = Math.min(1, y * 16) * Math.min(1, (1 - y) * 40);
+    const nail = Math.min(...[0.06, 0.56].map((n) => Math.hypot((((u - n + row * 0.13) % 0.5) + 0.5) % 0.5 * 5, (y - 0.25) * 1) ));
+    const wood = (0.42 + rings * 0.16 + thread * 0.36) * (1 - crack * 0.75) * (0.8 + noise(row, 2, 7, 5) * 0.3) * gap;
+    const left = clamp((fbm(u * 5, v * 21, 5, { period: 0 }) - 0.41 + (y - 0.35) * 0.14) * 13 + thread * 2 - 0.2, 0, 1) * (1 - crack);
+    const paint = (0.7 + thread * 0.2 + (fbm(u * 3, v * 3, 3, { period: 3 }) - 0.5) * 0.5) * (0.55 + gap * 0.45) * (nail < 0.05 ? 0.55 : 1);
+    return [wood, paint, left];
   },
-  rough: (_, __, h) => 0.95 - h * 0.12,
+  rough: (_, __, h) => 0.98 - h * 0.14,
 });
 const timber = () => surface('oeste-madera', {
-  size: 512, depth: 4, height: (u, v) => fbm(u * 4, v * 40, 4, { period: 0 }) * 0.8 + noise(u * 10, v * 160, 2) * 0.2,
-  color: (u, v, h) => times(blendTone(tone('#4c3c30'), tone('#c0a88c'), clamp(h * 1.3 - 0.1, 0, 1)), 0.8 + (fbm(u * 3, v * 3, 3, { period: 3 }) - 0.5) * 0.4),
+  size: 1024, depth: 4.5,
+  height: (u, v) => { const { rings, thread, crack } = fibre(u, v, 4); return 0.4 + thread * 0.3 + rings * 0.1 - crack * 0.5; },
+  color: (u, v) => {
+    const { row, rings, thread, crack } = fibre(u, v, 4);
+    const k = 0.3 + rings * 0.2 + thread * 0.5;
+    const gray = fbm(u * 3, v * 3, 4, { period: 3 });
+    return times(blendTone(blendTone(tone('#5c4836'), tone('#b89c7c'), k), blendTone(tone('#58534c'), tone('#b0a89c'), k), clamp((gray - 0.42) * 4, 0, 0.85)), (1 - crack * 0.7) * (0.88 + noise(row, 3, 5, 4) * 0.2));
+  },
+  rough: (_, __, h) => 0.99 - h * 0.16,
 });
-/** Tierra pisada: polvo, guijarros y algún terrón. */
+/** Tierra pisada: polvo fino, grava suelta y terrones, con la sombra de cada piedra. */
 const dirt = () => surface('oeste-tierra', {
-  size: 1024, depth: 3.4,
-  height: (u, v) => fbm(u * 12, v * 12, 6, { period: 12 }) * 0.7 + Math.max(0, noise(u * 90, v * 90, 5, 90) - 0.72) * 1.2,
-  color: (u, v, h) => times([1, 1, 1], 0.62 + h * 0.5 + (fbm(u * 4, v * 4, 4, { period: 4 }) - 0.5) * 0.4),
+  size: 1024, depth: 5,
+  height: (u, v) => fbm(u * 10, v * 10, 6, { period: 10 }) * 0.55 + grit(u, v) * 0.24,
+  color: (u, v, h) => {
+    const stone0 = grit(u, v);
+    const base = 0.66 + (fbm(u * 4, v * 4, 5, { period: 4 }) - 0.5) * 0.5 + (fbm(u * 40, v * 40, 3, { period: 40 }) - 0.5) * 0.28 + h * 0.12;
+    const gray = stone0 > 0.12 ? 0.35 : 0;
+    const c = blendTone([base, base * 0.985, base * 0.96], [base * 0.9, base * 0.94, base * 0.99], gray);
+    return times(c, stone0 > 0.12 ? 0.82 + noise(Math.floor(u * 60), Math.floor(v * 60), 4, 60) * 0.42 : 1);
+  },
 });
+/** Grava: guijarros sueltos de varios tamaños. */
+function grit(u: number, v: number): number {
+  let top = 0;
+  for (const [n, few, seed] of [[64, 0.84, 5], [28, 0.93, 9]] as const) {
+    const [x, y] = [u * n, v * n];
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+      const [a, b] = [Math.floor(x) + i, Math.floor(y) + j];
+      const pick = spot(((a % n) + n) % n, ((b % n) + n) % n, seed);
+      if (pick < few) continue;
+      const [cx, cy] = [a + 0.2 + spot(((a % n) + n) % n, ((b % n) + n) % n, seed + 1) * 0.6, b + 0.2 + spot(((a % n) + n) % n, ((b % n) + n) % n, seed + 2) * 0.6];
+      const r = 0.2 + ((pick - few) / (1 - few)) * 0.32;
+      const d = Math.hypot((x - cx) * (0.8 + pick * 0.5), y - cy) / r;
+      if (d < 1) top = Math.max(top, Math.sqrt(1 - d * d));
+    }
+  }
+  return top;
+}
+const spot = (a: number, b: number, seed: number) => { const k = Math.sin(a * 127.1 + b * 311.7 + seed * 74.7) * 43758.5453; return k - Math.floor(k); };
+/** Paredón de arenisca: estratos con su color, grietas verticales y derrubios. Se mide en metros grandes. */
+const sandstone = () => {
+  const skin = surface('oeste-arenisca', {
+    size: 1024, depth: 9,
+    height: (u, v) => { const bend = v + (fbm(u * 3, v * 3, 3, { period: 3 }) - 0.5) * 0.05; const bed = noise(3, bend * 22, 4, 22) * 0.6 + noise(5, bend * 64, 4, 64) * 0.25; const cleft = Math.max(0, 1 - Math.abs(fbm(u * 9, v * 2, 4, { period: 0 }) - 0.5) * 9); return bed + fbm(u * 24, v * 24, 4, { period: 24 }) * 0.45 - cleft * 0.2; },
+    color: (u, v, h) => { const bend = v + (fbm(u * 3, v * 3, 3, { period: 3 }) - 0.5) * 0.05; const bed = noise(9, bend * 14, 4, 14); return times(blendTone(blendTone([0.72, 0.62, 0.56], [1, 0.96, 0.88], bed), [0.86, 0.66, 0.56], noise(2, bend * 33, 6, 33) * 0.6), 0.52 + clamp(h, 0, 1) * 0.62); },
+  });
+  return skin.map!;
+};
+/** Roca sin costuras: el dibujo se proyecta por los tres lados y el relieve sale de él. */
+function rocky(map: Surface['map'], scale: number): MeshStandardMaterial {
+  const material = new MeshStandardMaterial({ map, roughness: 1, vertexColors: true });
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 restAt; varying vec3 restWay;').replace('#include <begin_vertex>', '#include <begin_vertex>\nrestAt = position; restWay = normal;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <map_pars_fragment>', `#include <map_pars_fragment>
+        varying vec3 restAt; varying vec3 restWay;
+        vec3 cliff() { vec3 p = restAt * ${scale.toFixed(3)}, w = pow(abs(normalize(restWay)), vec3(4.)); w /= w.x + w.y + w.z;
+          return texture2D(map, p.zy).rgb * w.x + texture2D(map, p.xz).rgb * w.y + texture2D(map, p.xy).rgb * w.z; }`)
+      .replace('#include <map_fragment>', 'vec3 cliffs = cliff(); diffuseColor.rgb *= cliffs;')
+      .replace('#include <normal_fragment_maps>', `
+        { float at = dot(cliffs, vec3(.5)) * ${(0.05 / scale).toFixed(3)}; vec2 slope = clamp(vec2(dFdx(at), dFdy(at)), -.4, .4);
+          vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), rx = cross(sy, normal), ry = cross(normal, sx); float turn = dot(sx, rx) * faceDirection;
+          normal = normalize(abs(turn) * normal - sign(turn) * (slope.x * rx + slope.y * ry)); }`);
+  };
+  material.customProgramCacheKey = () => `oeste-roca-${scale}`;
+  return material;
+}
+/** Gira la textura para que la veta siga el lado largo de cada pieza, y la corre para que no haya dos iguales. */
+let boardId = 0;
+function along(p: Piece): Piece {
+  p.computeBoundingBox();
+  const { min, max } = p.boundingBox!;
+  const [dx, dy, dz] = [max.x - min.x, max.y - min.y, max.z - min.z];
+  const long = dy >= dx && dy >= dz ? 1 : dz > dx ? 2 : 0;
+  const [uv, way] = [p.getAttribute('uv'), p.getAttribute('normal')];
+  const [ou, ov] = [(boardId * 0.37) % 1, Math.floor(boardId * 1.7) * 0.25 + 0.02];
+  boardId += 1;
+  for (let i = 0; i < uv.count; i += 3) {
+    const [nx, ny, nz] = [0, 1, 2].map((axis) => Math.abs([0, 1, 2].reduce((sum, k) => sum + way.getComponent(i + k, axis), 0))) as [number, number, number];
+    const face = ny >= nx && ny >= nz ? 1 : nx >= nz ? 0 : 2;
+    const swap = (long === 1 && face !== 1) || (long === 2 && face === 1);
+    for (let k = i; k < i + 3; k++) { const [a, b] = [uv.getX(k), uv.getY(k)]; uv.setXY(k, (swap ? b : a) * 0.55 + ou, (swap ? a : b) * 0.8 + ov); }
+  }
+  return p;
+}
+/** Pintura desconchada: donde ya no queda, asoma la madera gris. */
+function painted<T extends MeshStandardMaterial>(material: T): T {
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', 'vec3 coat = texture2D(map, vMapUv).rgb;').replace('#include <color_fragment>', `
+      vec3 bare = mix(vec3(.035, .024, .016), vec3(.36, .3, .235), coat.r * 1.25);
+      vec3 full = vColor.rgb * (.35 + coat.g * 1.15);
+      diffuseColor.rgb = mix(bare, full, smoothstep(.12, .3, coat.b));`);
+  };
+  material.customProgramCacheKey = () => 'oeste-pintura';
+  return material;
+}
 const textured = ({ map, normalMap, roughnessMap }: Surface, extra: object = {}) => new MeshStandardMaterial({ map, normalMap, roughnessMap, roughness: 1, vertexColors: true, ...extra });
 const std = (color: string, roughness: number, metalness = 0) => new MeshStandardMaterial({ color, roughness, metalness, vertexColors: true });
 
+/** Altura de la calle, para que las botas pisen de verdad. */
+export const level = (x: number, z: number) => (fbm(x * 0.35 + 40, z * 0.35 + 90, 4) - 0.5) * 0.1;
 /** Suelo con la calle más clara y las rodadas hundidas. */
 function ground(wide: number, long: number, nx: number, nz: number, street: boolean): Piece {
   const plane = new PlaneGeometry(wide, long, nx, nz).rotateX(-Math.PI / 2);
@@ -58,11 +163,12 @@ function ground(wide: number, long: number, nx: number, nz: number, street: bool
   for (let i = 0; i < spots.count; i++) {
     const [x, z] = [spots.getX(i), spots.getZ(i)];
     const rut = street ? Math.max(...[-0.95, 0.95].map((c) => Math.exp(-(((x - c - Math.sin(z * 0.16) * 0.25) / 0.17) ** 2)))) : 0;
-    const bump = (fbm(x * 0.35 + 40, z * 0.35 + 90, 4) - 0.5) * (street ? 0.12 : 0.5);
+    const bump = level(x, z) * (street ? 1 : 3.4);
     spots.setY(i, bump - rut * 0.07 - (street ? Math.max(0, Math.abs(x) - wide / 2 + 1.4) * 0.12 : 0));
-    const k = 1 - rut * 0.26 + bump * 0.6;
+    const damp = fbm(x * 0.9 + 7, z * 0.55 + 3, 5);
+    const k = (1 - rut * 0.3 + bump * 0.5) * (0.74 + damp * 0.5);
     shade.set([k, k, k], i * 3);
-    uv.setXY(i, x * 0.17, z * 0.17);
+    uv.setXY(i, x * 0.29 + Math.sin(z * 0.21) * 0.12, z * 0.29);
   }
   plane.computeVertexNormals();
   const made = piece(plane, {}, true);
@@ -70,6 +176,54 @@ function ground(wide: number, long: number, nx: number, nz: number, street: bool
   const source = plane.index!;
   const colors = made.getAttribute('color') as BufferAttribute;
   for (let i = 0; i < source.count; i++) { const j = source.getX(i) * 3; colors.setXYZ(i, shade[j]!, shade[j + 1]!, shade[j + 2]!); }
+  return made;
+}
+
+/** Nata montada con manga: un cordón estriado que sube en espiral, sobre un fondo alisado. */
+const whipped = () => sculpt('oeste-nata', (x, y, z) => {
+  const peak = (cx: number, cz: number, base: number, wide: number, tall: number, spin: number) => {
+    const t = clamp((y - base) / tall, 0, 1);
+    const bend = t * t * 0.012;
+    const [px, pz] = [x - cx - bend, z - cz];
+    const turn = Math.atan2(pz, px) + spin;
+    const r = wide * (1 - t ** 2.2 * 0.9) * (1 + Math.sin(turn * 7 - t * 7.5) * 0.12 * (1 - t * 0.6)) + Math.sin(t * 15 - turn) * 0.0035 * (1 - t);
+    return Math.max((Math.hypot(px, pz) - r) * 0.62, base - 0.02 - y, y - base - tall);
+  };
+  let d = blendMax(Math.hypot(x, z) - 0.205, Math.abs(y - 0.092 - (fbm(x * 16 + 5, z * 16 + 5, 3) - 0.5) * 0.016) - 0.016, 0.014);
+  for (let i = 0; i < 8; i++) { const a = i * 0.7854 + 0.2; d = blendMin(d, peak(Math.cos(a) * 0.15, Math.sin(a) * 0.15, 0.1, 0.055, 0.056 + (i % 3) * 0.005, i), 0.006); }
+  d = blendMin(d, peak(0, 0, 0.1, 0.098, 0.108, 1), 0.01);
+  return d;
+}, [-0.225, 0.065, -0.225], [0.225, 0.235, 0.225], 0.0066);
+/** Masa quebrada: borde pellizcado con los dedos, hojaldrado y más tostado en las crestas. */
+const pastry = () => sculpt('oeste-masa', (x, y, z) => {
+  const [r, a] = [Math.hypot(x, z), Math.atan2(z, x)];
+  const pinch = Math.sin(a * 22 + Math.sin(a * 5) * 0.5);
+  const rim = Math.hypot(r - 0.243 - pinch * 0.007, (y - 0.094 - pinch * 0.0065) * 1.15) - 0.021 - Math.sin(a * 22 + (r - 0.243) * 90) * 0.003;
+  const wall = blendMax(Math.abs(r - 0.177 - y * 0.5) - 0.008, Math.abs(y - 0.05) - 0.046, 0.004);
+  return blendMin(rim, wall, 0.012) - (noise(x * 130, y * 200, z * 130) - 0.5) * 0.0036;
+}, [-0.29, -0.005, -0.29], [0.29, 0.135, 0.29], 0.0072);
+/** Molde de hojalata, con el borde rizado y algún golpe. */
+const tinplate = () => {
+  const made = new LatheGeometry([[0, 0], [0.186, 0], [0.194, 0.006], [0.234, 0.082], [0.262, 0.086], [0.266, 0.09], [0.26, 0.092], [0.232, 0.088]].map(([x, y]) => new Vector2(x, y)), 88);
+  const at = made.getAttribute('position');
+  for (let i = 0; i < at.count; i++) { const [x, y, z] = [at.getX(i), at.getY(i), at.getZ(i)]; const k = 1 + Math.sin(Math.atan2(z, x) * 44) * 0.0045 * Math.min(1, y * 14) + (noise(x * 9 + 4, z * 9 + 4, 3) - 0.5) * 0.012; at.setXYZ(i, x * k, y, z * k); }
+  made.computeVertexNormals();
+  return made;
+};
+/** Malla esculpida lista para copiarse; la masa lleva su tueste. */
+function skinned(source: BufferGeometry, baked: boolean): Piece {
+  const made = piece(source.clone(), {}, false);
+  if (!baked) return made;
+  const [at, color] = [made.getAttribute('position'), made.getAttribute('color') as BufferAttribute];
+  const [pale, toast, burnt] = [new Color('#d8a868'), new Color('#a8642c'), new Color('#5c2c10')];
+  const c = new Color();
+  for (let i = 0; i < at.count; i++) {
+    const [x, y, z] = [at.getX(i), at.getY(i), at.getZ(i)];
+    const spots = fbm(x * 26 + 9, z * 26 + 9, 4, { z: y * 26 });
+    const heat = clamp((y - 0.07) * 13 + (spots - 0.5) * 2.4 + (Math.hypot(x, z) - 0.24) * 9, 0, 1);
+    c.copy(pale).lerp(toast, heat).lerp(burnt, clamp(heat * 1.6 - 1.15, 0, 0.75));
+    color.setXYZ(i, c.r, c.g, c.b);
+  }
   return made;
 }
 
@@ -136,13 +290,35 @@ const ICONS: Record<string, Draw> = {
     ctx.fillStyle = '#4c3020'; ctx.fillRect(-9, -126, 18, 136); disc(ctx, '#4c3020', 0, 0, 20); shape(ctx, '#8c2c1c', [[-17, 10], [17, 10], [0, -92]]);
   },
 };
+/** Rótulo de taller: el dibujo se modela con luz y pinceladas, y se asienta sobre tablas viejas. */
 const poster = (name: string) => print(`oeste-cartel-${name}`, 896, 576, (ctx) => {
-  ctx.fillStyle = name === 'back' ? '#8c6c4c' : '#dccfae';
+  const back = name === 'back';
+  ctx.fillStyle = back ? '#80634a' : '#cfc09c';
   ctx.fillRect(0, 0, 896, 576);
-  ctx.fillStyle = 'rgb(60 40 26 / .5)';
-  for (const y of [143, 287, 431]) ctx.fillRect(0, y, 896, 5);
-  ctx.save(); ctx.translate(448, 292); ICONS[name]!(ctx); ctx.restore();
-  wear(ctx, 896, 576, 620);
+  for (let i = 0; i < 900; i++) { ctx.fillStyle = i % 3 ? 'rgb(92 66 42 / .07)' : 'rgb(250 238 208 / .1)'; ctx.fillRect(noise(i * 1.31, 4, 6) * 1300 - 200, noise(i * 2.17, 9, 6) * 860 - 140, 60 + (i % 11) * 26, 1.5 + (i % 3)); }
+  const layer = document.createElement('canvas');
+  Object.assign(layer, { width: 896, height: 576 });
+  const pen = layer.getContext('2d');
+  if (!pen) return;
+  pen.save(); pen.translate(448, 292); ICONS[name]!(pen); pen.restore();
+  pen.globalCompositeOperation = 'source-atop';
+  const light = pen.createLinearGradient(180, 40, 700, 560);
+  light.addColorStop(0, 'rgb(255 238 200 / .26)'); light.addColorStop(0.45, 'rgb(120 80 50 / 0)'); light.addColorStop(1, 'rgb(34 16 10 / .5)');
+  pen.fillStyle = light; pen.fillRect(0, 0, 896, 576);
+  pen.lineCap = 'round';
+  for (let i = 0; i < 1500; i++) {
+    const [x, y, a] = [noise(i * 1.9, 2, 7) * 1200 - 150, noise(i * 2.7, 6, 7) * 800 - 110, -0.35 + noise(i * 0.7, 5, 7) * 0.9];
+    pen.strokeStyle = i % 2 ? 'rgb(30 16 10 / .11)' : 'rgb(255 236 204 / .1)'; pen.lineWidth = 2 + (i % 5) * 1.4;
+    pen.beginPath(); pen.moveTo(x, y); pen.lineTo(x + Math.cos(a) * 46, y + Math.sin(a) * 46); pen.stroke();
+  }
+  // Borde oscuro abajo y a la derecha, como el volumen de los rótulos antiguos.
+  ctx.save(); ctx.shadowColor = 'rgb(40 24 16 / .85)'; ctx.shadowOffsetX = 7; ctx.shadowOffsetY = 9; ctx.shadowBlur = 5; ctx.drawImage(layer, 0, 0); ctx.restore();
+  for (const y of [143, 287, 431]) { ctx.fillStyle = 'rgb(34 20 12 / .75)'; ctx.fillRect(0, y, 896, 4); ctx.fillStyle = 'rgb(255 240 210 / .2)'; ctx.fillRect(0, y + 4, 896, 2); }
+  // Desconchones: asoma la tabla.
+  for (let i = 0; i < 260; i++) { const [x, y] = [noise(i * 3.1, 7, 9) * 1300 - 200, noise(i * 4.3, 2, 9) * 860 - 140]; ctx.fillStyle = i % 2 ? '#80684e' : '#94795c'; ctx.beginPath(); ctx.ellipse(x, y, 3 + (i % 9) * 2.2, 1.2 + (i % 4) * 0.8, 0, 0, 7); ctx.fill(); }
+  wear(ctx, 896, 576, 700);
+  const edge = ctx.createRadialGradient(448, 288, 260, 448, 288, 560);
+  edge.addColorStop(0, 'rgb(50 30 18 / 0)'); edge.addColorStop(1, 'rgb(50 30 18 / .5)'); ctx.fillStyle = edge; ctx.fillRect(0, 0, 896, 576);
 });
 
 /** Cuatro fachadas: falsa fachada escalonada, hotel con balcón, tejado a dos aguas y oficina. Miran a +z. */
@@ -197,52 +373,49 @@ export class Town extends StudioWorld {
   constructor() {
     super({ mood: MOODS[0]!, near: 22, far: 90, sun: [-6.5, 8.5, 7], shadow: 13, detail: 2048 });
     this.look = LOOKS[0]!;
+    this.contact = { reach: 0.42, power: 0.85 };
     this.surroundings = studio(dome('#8ca0b0', '#c0ac90', '#5c4430', 0.8), [[[-30, 32, 30], 20, 16, '#ffe8c8', 6], [[30, 20, 10], 10, 26, '#dce4e8', 1.6]]);
     const s = this.scene;
     s.add(this.heaven, ...this.lamps);
     this.lamps.forEach((lamp, i) => lamp.position.set(i ? 3.1 : -3.1, 2.7, i ? -6.4 : -0.6));
-    const [boards, beam, soil, rock] = [siding(), timber(), dirt(), rockSkin()];
+    const [boards, beam, soil, rock] = [siding(), timber(), dirt(), sandstone()];
     const wood = (color: string) => textured(beam, { color });
-    const arid = () => new MeshStandardMaterial({ map: rock.map, normalMap: rock.normalMap, roughness: 1, vertexColors: true });
     const iron = () => std('#3c3834', 0.5, 0.75);
     const half = Math.PI / 2;
     const picture = (name: string, back = false) => new Prop(s, [{ shadow: false, pieces: [piece(new PlaneGeometry(2.34, 1.5), { at: [0, 0, back ? -0.09 : 0.09], turn: [back ? Math.PI : 0, 0, 0] }, true)], material: new MeshStandardMaterial({ map: poster(name), roughness: 0.85, vertexColors: true }) }]);
     this.shops = [0, 1, 2, 3].map((kind) => {
       const { walls, trim, wood: planks, glass, iron: metal, sign } = store(kind);
       return new Prop(s, [
-        { tint: true, pieces: walls, material: textured(boards) }, { pieces: trim, material: std(['#c8b898', '#c0b49c', '#a8a090', '#3c3028'][kind]!, 0.9) }, { pieces: planks, material: wood('#b49878') }, { pieces: glass, material: this.panes }, { pieces: metal, material: std('#b08c48', 0.35, 0.9) },
+        { tint: true, pieces: walls, material: painted(textured(boards)) }, { pieces: trim.map(along), material: wood(['#ece0c8', '#e4dac4', '#d0ccc0', '#6c5a4c'][kind]!) }, { pieces: planks.map(along), material: wood('#c8b8a4') }, { pieces: glass, material: this.panes }, { pieces: metal, material: std('#b08c48', 0.35, 0.9) },
         { pieces: [sign], shadow: false, material: new MeshStandardMaterial({ map: shopSign(kind), roughness: 0.85, vertexColors: true }) },
       ], 3);
     });
-    const swirl = (r: number, h: number, y: number): Piece[] => Array.from({ length: 13 }, (_, i) => { const t = i / 12; const a = t * 11; const q = r * (1 - t * 0.86); return orb(r * (0.42 - t * 0.2), { at: [Math.cos(a) * q * 0.62, y + t * h, Math.sin(a) * q * 0.62], scale: [1, 0.8, 1] }, 14); });
     const pie = (crust: MeshStandardMaterial, cream: MeshPhysicalMaterial, tin: MeshStandardMaterial) => [
-      { pieces: [turned([[0, -0.005], [0.2, 0], [0.265, 0.075], [0.28, 0.08], [0.275, 0.085], [0.19, 0.012], [0, 0.01]], {}, 36)], material: tin },
-      { pieces: [turned([[0.2, 0.012], [0.255, 0.075], [0.235, 0.1], [0, 0.1]], {}, 36), ...Array.from({ length: 26 }, (_, i) => orb(0.032, { at: [Math.cos(i * 0.2417) * 0.25, 0.096, Math.sin(i * 0.2417) * 0.25], scale: [1, 0.8, 1], color: i % 2 ? '#ffffff' : '#d0b8a0' }, 10))], material: crust },
-      { pieces: [...swirl(0.2, 0.1, 0.13), stone(0.2, 0.1, 5, 3, { at: [0, 0.105, 0], scale: [1, 0.3, 1] })], material: cream },
-      { pieces: [orb(0.036, { at: [0, 0.27, 0] }, 14)], material: new MeshPhysicalMaterial({ color: '#8c1014', roughness: 0.15, clearcoat: 1, vertexColors: true }) },
+      { pieces: [piece(tinplate(), {}, true)], material: tin }, { pieces: [skinned(pastry(), true)], material: crust }, { pieces: [skinned(whipped(), false)], material: cream },
+      { pieces: [orb(0.027, { at: [0.004, 0.226, 0], scale: [1, 0.92, 1] }, 20), cable([[0.004, 0.245, 0], [0.012, 0.275, 0.004], [0.034, 0.3, 0.01]], 0.0022, { color: '#5c5030' })], material: new MeshPhysicalMaterial({ color: '#800c10', roughness: 0.2, clearcoat: 0.9, clearcoatRoughness: 0.12, vertexColors: true }) },
     ];
-    const cream = (color: string) => new MeshPhysicalMaterial({ color, roughness: 0.45, sheen: 0.3, vertexColors: true });
+    const cream = (color: string) => new MeshPhysicalMaterial({ color, roughness: 0.5, sheen: 0.25, sheenRoughness: 0.6, vertexColors: true });
     this.bits = {
       land: new Prop(s, [{ tint: true, pieces: [ground(150, 130, 50, 44, false).translate(0, -0.2, -32)], material: textured(soil) }]),
       road: new Prop(s, [{ tint: true, pieces: [ground(9.4, 60, 64, 110, true).translate(0, 0, -20)], material: textured(soil) }]),
       pebble: new Prop(s, [{ tint: true, pieces: [stone(0.08, 0.3, 4, 2, { scale: [1.2, 0.6, 1] })], material: std('#b0a090', 0.95) }], 60),
-      mesa: new Prop(s, [{ tint: true, pieces: butte(), material: arid() }], 8), boulder: new Prop(s, [{ tint: true, pieces: boulders(), material: arid() }], 16),
+      mesa: new Prop(s, [{ tint: true, pieces: butte(), material: rocky(rock, 0.062) }], 8), boulder: new Prop(s, [{ tint: true, pieces: boulders(), material: rocky(rock, 0.3) }], 16),
       cactus: new Prop(s, [{ tint: true, pieces: saguaro(), material: std('#5c6c40', 0.9) }], 14), grass: new Prop(s, [{ tint: true, pieces: tuft('grass'), material: foliage('grass') }], 40),
-      barrel: new Prop(s, [{ pieces: [turned([[0, 0], [0.27, 0], [0.33, 0.22], [0.35, 0.45], [0.33, 0.68], [0.27, 0.9], [0.24, 0.9], [0.24, 0.84], [0, 0.84]], {}, 20)], material: wood('#a07850') }, { pieces: [0.12, 0.3, 0.6, 0.78].map((y) => turned([[0.3 + Math.min(y, 0.9 - y) * 0.13, y - 0.03], [0.315 + Math.min(y, 0.9 - y) * 0.13, y], [0.3 + Math.min(y, 0.9 - y) * 0.13, y + 0.03]])), material: iron() }], 10),
-      crate: new Prop(s, [{ pieces: [slab(0.8, 0.66, 0.6, 0.02, { at: [0, 0.33, 0] }), ...[-1, 1].flatMap((k) => [slab(0.1, 0.7, 0.66, 0.01, { at: [k * 0.37, 0.34, 0], color: '#c0b09c' }), slab(0.84, 0.1, 0.66, 0.01, { at: [0, 0.34 + k * 0.29, 0], color: '#c0b09c' })])], material: wood('#b89468') }], 8),
-      trough: new Prop(s, [{ pieces: [slab(2, 0.08, 0.6, 0.01, { at: [0, 0.22, 0] }), ...[-1, 1].flatMap((k) => [slab(2, 0.4, 0.07, 0.01, { at: [0, 0.4, k * 0.28] }), slab(0.07, 0.44, 0.6, 0.01, { at: [k * 0.98, 0.4, 0] }), slab(0.14, 0.22, 0.7, 0.01, { at: [k * 0.7, 0.1, 0] })])], material: wood('#94785c') }, { pieces: [block(1.9, 0.02, 0.5, { at: [0, 0.52, 0] })], material: new MeshPhysicalMaterial({ color: '#2c3c3c', roughness: 0.05, metalness: 0.4, vertexColors: true }) }], 3),
-      hitch: new Prop(s, [{ pieces: [...[-1, 1].map((k) => rod(0.07, 0.08, 1.2, { at: [k * 0.95, 0.6, 0] }, 10)), rod(0.055, 0.06, 2.3, { at: [0, 1.05, 0], turn: [0, 0, half] }, 10)], material: wood('#8c7054') }], 6),
-      wheel: new Prop(s, [{ pieces: [ring(0.62, 0.045), ...Array.from({ length: 6 }, (_, i) => rod(0.026, 0.026, 1.24, { turn: [0, 0, i * 0.5236] }, 8)), rod(0.12, 0.12, 0.2, { turn: [half, 0, 0] }, 14)], material: wood('#a08464') }, { pieces: [ring(0.665, 0.018)], material: iron() }], 4),
+      barrel: new Prop(s, [{ pieces: [turned([[0, 0], [0.27, 0], [0.33, 0.22], [0.35, 0.45], [0.33, 0.68], [0.27, 0.9], [0.24, 0.9], [0.24, 0.84], [0, 0.84]], {}, 20)], material: wood('#b4906c') }, { pieces: [0.12, 0.3, 0.6, 0.78].map((y) => turned([[0.3 + Math.min(y, 0.9 - y) * 0.13, y - 0.03], [0.315 + Math.min(y, 0.9 - y) * 0.13, y], [0.3 + Math.min(y, 0.9 - y) * 0.13, y + 0.03]])), material: iron() }], 10),
+      crate: new Prop(s, [{ pieces: [slab(0.8, 0.66, 0.6, 0.02, { at: [0, 0.33, 0] }), ...[-1, 1].flatMap((k) => [slab(0.1, 0.7, 0.66, 0.01, { at: [k * 0.37, 0.34, 0], color: '#c0b09c' }), slab(0.84, 0.1, 0.66, 0.01, { at: [0, 0.34 + k * 0.29, 0], color: '#c0b09c' })])].map(along), material: wood('#d0b898') }], 8),
+      trough: new Prop(s, [{ pieces: [slab(2, 0.08, 0.6, 0.01, { at: [0, 0.22, 0] }), ...[-1, 1].flatMap((k) => [slab(2, 0.4, 0.07, 0.01, { at: [0, 0.4, k * 0.28] }), slab(0.07, 0.44, 0.6, 0.01, { at: [k * 0.98, 0.4, 0] }), slab(0.14, 0.22, 0.7, 0.01, { at: [k * 0.7, 0.1, 0] })])].map(along), material: wood('#a89880') }, { pieces: [block(1.9, 0.02, 0.5, { at: [0, 0.52, 0] })], material: new MeshPhysicalMaterial({ color: '#2c3c3c', roughness: 0.05, metalness: 0.4, vertexColors: true }) }], 3),
+      hitch: new Prop(s, [{ pieces: [...[-1, 1].map((k) => rod(0.07, 0.08, 1.2, { at: [k * 0.95, 0.6, 0] }, 10)), rod(0.055, 0.06, 2.3, { at: [0, 1.05, 0], turn: [0, 0, half] }, 10)].map(along), material: wood('#a09078') }], 6),
+      wheel: new Prop(s, [{ pieces: [ring(0.62, 0.045), ...Array.from({ length: 6 }, (_, i) => rod(0.026, 0.026, 1.24, { turn: [0, 0, i * 0.5236] }, 8)), rod(0.12, 0.12, 0.2, { turn: [half, 0, 0] }, 14)], material: wood('#b4a084') }, { pieces: [ring(0.665, 0.018)], material: iron() }], 4),
       lantern: new Prop(s, [{ pieces: [turned([[0.05, 0.3], [0.11, 0.24], [0.12, 0.22], [0.07, 0.22]]), rod(0.1, 0.12, 0.05, { at: [0, -0.02, 0] }), ring(0.08, 0.009, { at: [0, 0.36, 0] }), ...[0, 1, 2, 3].map((i) => rod(0.007, 0.007, 0.24, { at: [Math.cos(i * half) * 0.095, 0.11, Math.sin(i * half) * 0.095] }, 6))], material: iron() }, { tint: true, shadow: false, pieces: [orb(0.065, { at: [0, 0.1, 0], scale: [1, 1.35, 1] }, 14)], material: bright(1) }], 10),
-      tower: new Prop(s, [{ pieces: [...[-1, 1].flatMap((a) => [-1, 1].flatMap((b) => [slab(0.2, 5, 0.2, 0.02, { at: [a * 1.05, 2.5, b * 1.05] })])), ...[0, 1, 2, 3].flatMap((i) => [1, -1].map((k) => slab(0.1, 3.4, 0.08, 0.01, { at: [0, 2.6, 0], turn: [0, 0, k * 0.72] }).translate(0, 0, 1.07).rotateY(i * half))), slab(2.9, 0.16, 2.9, 0.02, { at: [0, 5, 0] }), turned([[0, 5.08], [1.42, 5.08], [1.42, 7.3], [0, 7.3]], {}, 28), turned([[1.7, 7.25], [0, 8.4]], {}, 28)], material: wood('#94745a') }, { pieces: [5.4, 6.1, 6.9].map((y) => ring(1.44, 0.03, { at: [0, y, 0], turn: [half, 0, 0] })), material: iron() }]),
+      tower: new Prop(s, [{ pieces: [...[-1, 1].flatMap((a) => [-1, 1].flatMap((b) => [slab(0.2, 5, 0.2, 0.02, { at: [a * 1.05, 2.5, b * 1.05] })])), ...[0, 1, 2, 3].flatMap((i) => [1, -1].map((k) => slab(0.1, 3.4, 0.08, 0.01, { at: [0, 2.6, 0], turn: [0, 0, k * 0.72] }).translate(0, 0, 1.07).rotateY(i * half))), slab(2.9, 0.16, 2.9, 0.02, { at: [0, 5, 0] }), turned([[0, 5.08], [1.42, 5.08], [1.42, 7.3], [0, 7.3]], {}, 28), turned([[1.7, 7.25], [0, 8.4]], {}, 28)].map(along), material: wood('#a89480') }, { pieces: [5.4, 6.1, 6.9].map((y) => ring(1.44, 0.03, { at: [0, y, 0], turn: [half, 0, 0] })), material: iron() }]),
       // Castillete y vagoneta de la mina
-      mine: new Prop(s, [{ pieces: [...[-1, 1].flatMap((k) => [slab(0.24, 9, 0.24, 0.02, { at: [k * 1.3, 4.4, 0], turn: [0, 0, k * 0.13] }), slab(0.2, 10, 0.2, 0.02, { at: [k * 0.9, 4.2, 2.4], turn: [-0.5, 0, 0] })]), ...[1.6, 3.6, 5.6, 7.6].map((y) => slab(3.3 - y * 0.26, 0.16, 0.16, 0.02, { at: [0, y, 0] })), slab(1.8, 0.2, 1.2, 0.02, { at: [0, 8.8, 0] })], material: wood('#7c6450') }, { pieces: [ring(0.8, 0.07, { at: [0, 9.4, 0] }), ...[0, 1, 2].map((i) => rod(0.03, 0.03, 1.6, { at: [0, 9.4, 0], turn: [0, 0, i * 1.047] }, 6))], material: iron() }]),
+      mine: new Prop(s, [{ pieces: [...[-1, 1].flatMap((k) => [slab(0.24, 9, 0.24, 0.02, { at: [k * 1.3, 4.4, 0], turn: [0, 0, k * 0.13] }), slab(0.2, 10, 0.2, 0.02, { at: [k * 0.9, 4.2, 2.4], turn: [-0.5, 0, 0] })]), ...[1.6, 3.6, 5.6, 7.6].map((y) => slab(3.3 - y * 0.26, 0.16, 0.16, 0.02, { at: [0, y, 0] })), slab(1.8, 0.2, 1.2, 0.02, { at: [0, 8.8, 0] })].map(along), material: wood('#948474') }, { pieces: [ring(0.8, 0.07, { at: [0, 9.4, 0] }), ...[0, 1, 2].map((i) => rod(0.03, 0.03, 1.6, { at: [0, 9.4, 0], turn: [0, 0, i * 1.047] }, 6))], material: iron() }]),
       cart: new Prop(s, [{ pieces: [slab(1.5, 0.8, 1, 0.06, { at: [0, 0.85, 0] }), slab(1.6, 0.08, 1.1, 0.02, { at: [0, 1.25, 0] }), ...[-1, 1].flatMap((a) => [-1, 1].map((b) => rod(0.22, 0.22, 0.1, { at: [a * 0.45, 0.24, b * 0.42], turn: [half, 0, 0] }, 18))), ...[-1, 1].map((k) => slab(16, 0.08, 0.07, 0.01, { at: [4, 0.02, k * 0.42] }))], material: iron() }, { pieces: [stone(0.62, 0.3, 8, 3, { at: [0, 1.2, 0], scale: [1.1, 0.5, 0.75] })], material: std('#d0ccc0', 0.7) }]),
       weed: new Prop(s, [{ pieces: Array.from({ length: 26 }, (_, i) => cable(Array.from({ length: 6 }, (_v, j) => { const a = i * 2.4 + j * 0.9; const b = i * 1.1 + j * 0.5; const r = 0.42 + ((i * 7 + j * 3) % 5) * 0.03; return [Math.cos(a) * Math.cos(b) * r, Math.sin(b) * r, Math.sin(a) * Math.cos(b) * r] as const; }), 0.009)), material: std('#a08454', 1) }], 2),
-      gate: new Prop(s, [{ pieces: [...[-1, 1].flatMap((k) => [rod(0.17, 0.23, 5.5, { at: [k * 3.3, 2.7, 0] }, 14), rod(0.09, 0.1, 1.5, { at: [k * 2.82, 4.55, 0], turn: [0, 0, k * 0.75] }, 10)]), rod(0.15, 0.17, 7.8, { at: [0, 5.06, 0], turn: [0, 0, half] }, 14)], material: wood('#8c6c50') }, { pieces: [-1, 1].flatMap((k) => [...[0, 1, 2].map((i) => ring(0.055, 0.014, { at: [k * 0.98, 4.5 + i * 0.1 + 0.06, 0], turn: [0, i % 2 ? half : 0, 0] })), ...[-1, 1].map((d) => rod(0.2, 0.2, 0.07, { at: [k * 3.3, 5.06 + d * 0.22, 0] }, 14))]), material: iron() }]),
-      board: new Prop(s, [{ pieces: [slab(2.56, 1.72, 0.13, 0.02), ...[-1, 1].map((k) => slab(0.12, 1.76, 0.2, 0.02, { at: [k * 1.22, 0, 0], color: '#b8a490' }))], material: wood('#7c5c42') }]),
+      gate: new Prop(s, [{ pieces: [...[-1, 1].flatMap((k) => [rod(0.17, 0.23, 5.5, { at: [k * 3.3, 2.7, 0] }, 14), rod(0.09, 0.1, 1.5, { at: [k * 2.82, 4.55, 0], turn: [0, 0, k * 0.75] }, 10)]), rod(0.15, 0.17, 7.8, { at: [0, 5.06, 0], turn: [0, 0, half] }, 14)].map(along), material: wood('#a0907c') }, { pieces: [-1, 1].flatMap((k) => [...[0, 1, 2].map((i) => ring(0.055, 0.014, { at: [k * 0.98, 4.5 + i * 0.1 + 0.06, 0], turn: [0, i % 2 ? half : 0, 0] })), ...[-1, 1].map((d) => rod(0.2, 0.2, 0.07, { at: [k * 3.3, 5.06 + d * 0.22, 0] }, 14))]), material: iron() }]),
+      board: new Prop(s, [{ pieces: [slab(2.56, 1.72, 0.13, 0.02), ...[-1, 1].map((k) => slab(0.12, 1.76, 0.2, 0.02, { at: [k * 1.22, 0, 0], color: '#b8a490' }))].map(along), material: wood('#84705c') }]),
       back: picture('back', true), pie: picture('pie'), left: picture('left'), right: picture('right'), cactusSign: picture('cactus'), cow: picture('cow'), boot: picture('boot'),
-      tart: new Prop(s, pie(std('#b87c40', 0.7), cream('#ece4d4'), std('#a8a8a4', 0.35, 0.9)), 3), gold: new Prop(s, pie(std('#d8a038', 0.3, 0.9), cream('#f4dc98'), std('#c89030', 0.28, 0.95)), 2),
+      tart: new Prop(s, pie(std('#ffffff', 0.78), cream('#e6dfd0'), std('#8c8c88', 0.42, 0.9)), 3), gold: new Prop(s, pie(std('#d8a038', 0.3, 0.9), cream('#f4dc98'), std('#c89030', 0.28, 0.95)), 2),
     };
   }
   private get props() { return [...Object.values(this.bits), ...this.shops]; }

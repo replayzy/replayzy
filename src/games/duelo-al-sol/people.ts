@@ -1,8 +1,10 @@
 import { DoubleSide, LatheGeometry, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, Vector2, Vector3 } from 'three';
 import type { Object3D } from 'three';
 import { clamp } from '@/game-kit/math';
-import { Drag, egg, join, melt, noise, orb, Person, piece, pulse, rod, sculpt, smooth, Spring, stone, tube, turned, waver } from '@/game-kit/studio';
-import type { Piece, Print, Triple, Wear } from '@/game-kit/studio';
+import { blendMin, Drag, egg, join, melt, noise, orb, Person, piece, pulse, rod, sculpt, smooth, Spring, stone, tinted, tube, turned, waver } from '@/game-kit/studio';
+import type { Piece, Print, Triple } from '@/game-kit/studio';
+import { grained, tailor } from './figure';
+import type { Outfit } from './figure';
 
 type Pen = CanvasRenderingContext2D;
 type Line = readonly (readonly [number, number])[];
@@ -10,103 +12,91 @@ const fill = (ctx: Pen, color: string) => { ctx.fillStyle = color; ctx.fillRect(
 const area = (ctx: Pen, color: string, points: Line) => { ctx.fillStyle = color; ctx.beginPath(); points.forEach(([x, y]) => ctx.lineTo(x, y)); ctx.fill(); };
 const line = (ctx: Pen, color: string, width: number, points: Line) => { ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath(); points.forEach(([x, y]) => ctx.lineTo(x, y)); ctx.stroke(); };
 const dot = (ctx: Pen, color: string, x: number, y: number, r: number) => { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); };
-const SEAM = 'rgb(0 0 0 / .42)';
-const belt = (ctx: Pen, back: boolean, below: string) => {
-  ctx.fillStyle = below;
-  ctx.fillRect(-0.32, 0.7, 0.64, 0.22);
-  area(ctx, '#3c2416', [[-0.3, 0.915], [0.3, 0.915], [0.3, 0.965], [-0.3, 0.965]]);
-  for (let x = -0.18; x < 0.2; x += 0.024) if (back || Math.abs(x) > 0.05) dot(ctx, '#a88848', x, 0.94, 0.0055);
-  if (!back) { area(ctx, '#b8924c', [[-0.034, 0.912], [0.034, 0.912], [0.034, 0.968], [-0.034, 0.968]]); area(ctx, '#3c2416', [[-0.022, 0.924], [0.022, 0.924], [0.022, 0.956], [-0.022, 0.956]]); }
+const SEAM = 'rgb(0 0 0 / .4)';
+/** Camisa de botones, lisa, a rayas o a cuadros. */
+const shirt = (color: string, { stripes = '', checks = '', button = '#cfc6b0' } = {}): Print => (ctx, back) => {
+  fill(ctx, color);
+  if (stripes) for (let x = -0.62; x < 0.62; x += 0.026) line(ctx, stripes, 0.0045, [[x, 0.7], [x, 1.5]]);
+  if (checks) { for (let x = -0.62; x < 0.62; x += 0.05) line(ctx, checks, 0.02, [[x, 0.7], [x, 1.5]]); for (let y = 0.7; y < 1.5; y += 0.05) line(ctx, checks, 0.02, [[-0.62, y], [0.62, y]]); }
+  if (back) { line(ctx, SEAM, 0.0025, [[-0.18, 1.33], [0.18, 1.33]]); return; }
+  for (const x of [-0.013, 0.013]) line(ctx, SEAM, 0.002, [[x, 0.8], [x, 1.45]]);
+  for (const y of [1.0, 1.08, 1.16, 1.24, 1.32, 1.39]) { dot(ctx, 'rgb(0 0 0 / .4)', 0.0006, y - 0.0012, 0.0062); dot(ctx, button, 0, y, 0.0054); }
 };
-/** Camisa, chaleco abierto y cinto. */
-const vest = (shirt: string, cloth: string, { stripes = '', badge = false, chain = false, checks = '' } = {}): Print => (ctx, back) => {
-  fill(ctx, shirt);
-  if (stripes) for (let x = -0.6; x < 0.6; x += 0.034) line(ctx, stripes, 0.007, [[x, 0.7], [x, 1.5]]);
-  if (checks) { for (let x = -0.6; x < 0.6; x += 0.06) line(ctx, checks, 0.022, [[x, 0.7], [x, 1.5]]); for (let y = 0.7; y < 1.5; y += 0.06) line(ctx, checks, 0.022, [[-0.6, y], [0.6, y]]); }
-  if (back) area(ctx, cloth, [[-0.17, 0.84], [0.17, 0.84], [0.185, 1.2], [0.15, 1.46], [-0.15, 1.46], [-0.185, 1.2]]);
-  else {
-    line(ctx, SEAM, 0.003, [[0, 0.8], [0, 1.45]]);
-    for (const y of [1.02, 1.12, 1.22, 1.32]) dot(ctx, '#d8d0bc', 0, y, 0.0075);
-    for (const k of [-1, 1]) {
-      area(ctx, cloth, [[k * 0.045, 0.84], [k * 0.2, 0.86], [k * 0.2, 1.2], [k * 0.155, 1.47], [k * 0.095, 1.46], [k * 0.05, 1.22]]);
-      line(ctx, 'rgb(0 0 0 / .45)', 0.005, [[k * 0.045, 0.84], [k * 0.05, 1.22], [k * 0.095, 1.46]]);
-      line(ctx, SEAM, 0.006, [[k * 0.09, 1.08], [k * 0.15, 1.085]]);
-      for (const y of [0.99, 1.08, 1.17]) dot(ctx, '#a88848', k * 0.06, y, 0.008);
-    }
-    if (chain) { ctx.strokeStyle = '#d0a850'; ctx.lineWidth = 0.007; ctx.beginPath(); ctx.moveTo(0.055, 1.08); ctx.quadraticCurveTo(0.09, 1.0, 0.125, 1.08); ctx.stroke(); }
-    if (badge) { ctx.fillStyle = '#c8a050'; ctx.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.014 : 0.034; ctx.lineTo(-0.105 + Math.sin(i * 0.628) * r, 1.24 + Math.cos(i * 0.628) * r); } ctx.fill(); }
-  }
-  belt(ctx, back, cloth);
-};
-/** Guardapolvo largo con solapas. */
-const duster = (base: string, dark: string, shirt: string): Print => (ctx, back) => {
-  fill(ctx, base);
-  if (back) { line(ctx, SEAM, 0.004, [[0, 0.76], [0, 1.2]]); area(ctx, dark, [[-0.2, 1.24], [0.2, 1.24], [0.2, 1.255], [-0.2, 1.255]]); return; }
-  area(ctx, shirt, [[-0.05, 0.78], [0.05, 0.78], [0.075, 1.47], [-0.075, 1.47]]);
-  line(ctx, SEAM, 0.003, [[0, 0.8], [0, 1.45]]);
-  area(ctx, '#3c2416', [[-0.06, 0.915], [0.06, 0.915], [0.06, 0.965], [-0.06, 0.965]]);
-  area(ctx, '#b8924c', [[-0.03, 0.912], [0.03, 0.912], [0.03, 0.968], [-0.03, 0.968]]);
-  for (const k of [-1, 1]) { area(ctx, dark, [[k * 0.055, 1.2], [k * 0.145, 1.34], [k * 0.12, 1.47], [k * 0.065, 1.47]]); line(ctx, 'rgb(0 0 0 / .5)', 0.006, [[k * 0.05, 0.76], [k * 0.056, 1.2]]); line(ctx, SEAM, 0.005, [[k * 0.09, 0.98], [k * 0.16, 1.0]]); }
-};
-/** Poncho de lana a franjas. */
-const poncho = (base: string, bands: readonly string[]): Print => (ctx, back) => {
-  fill(ctx, base);
-  bands.forEach((color, i) => { const y = 0.84 + i * 0.085; area(ctx, color, [[-0.7, y], [0.7, y], [0.7, y + 0.035], [-0.7, y + 0.035]]); });
-  for (let x = -0.6; x < 0.6; x += 0.045) area(ctx, bands[0]!, [[x, 1.31], [x + 0.022, 1.345], [x + 0.045, 1.31], [x + 0.022, 1.275]]);
-  if (!back) line(ctx, 'rgb(0 0 0 / .4)', 0.007, [[0, 1.3], [0, 1.47]]);
-};
-/** Casaca blanca de obrador, cruzada y con botones. */
-const baker = (base: string, dark: string, button: string, apron: string): Print => (ctx, back) => {
-  fill(ctx, base);
-  area(ctx, apron, [[-0.3, 0.7], [0.3, 0.7], [0.3, 0.96], [-0.3, 0.96]]);
-  line(ctx, dark, 0.018, [[-0.3, 0.965], [0.3, 0.965]]);
-  if (back) { line(ctx, dark, 0.014, [[0, 0.96], [0.05, 0.86]]); return; }
-  line(ctx, SEAM, 0.004, [[0.075, 0.97], [0.085, 1.4], [0.02, 1.47]]);
-  for (const y of [1.04, 1.14, 1.24, 1.34]) for (const k of [-1, 1]) dot(ctx, button, k * 0.055, y, 0.012);
-};
-const jeans = (base: string, chaps = ''): Print => (ctx) => {
-  fill(ctx, base);
+const cloth = (color: string, { chain = false, badge = false, dark = 'rgb(0 0 0 / .45)', trim = '' } = {}): Print => (ctx, back) => {
+  fill(ctx, color);
+  if (back) { line(ctx, dark, 0.003, [[0, 0.8], [0, 1.45]]); if (trim) line(ctx, trim, 0.012, [[-0.2, 0.95], [0.2, 0.95]]); area(ctx, dark, [[-0.055, 1.02], [0.055, 1.02], [0.055, 1.028], [-0.055, 1.028]]); return; }
   for (const k of [-1, 1]) {
-    if (chaps) { area(ctx, chaps, [[k * 0.05, 0.84], [k * 0.3, 0.9], [k * 0.3, 0.06], [k * 0.12, 0.06]]); for (let y = 0.16; y < 0.8; y += 0.1) dot(ctx, '#a88848', k * (0.2 - y * 0.04), y, 0.008); }
-    line(ctx, SEAM, 0.004, [[k * 0.055, 0.8], [k * 0.125, 0.1]]);
+    line(ctx, dark, 0.0026, [[k * 0.05, 1.0], [k * 0.045, 1.45]]);
+    for (const y of [1.03, 1.2]) { line(ctx, dark, 0.007, [[k * 0.066, y], [k * 0.12, y + 0.006]]); line(ctx, 'rgb(255 240 210 / .14)', 0.002, [[k * 0.066, y + 0.006], [k * 0.12, y + 0.012]]); }
+    if (trim) line(ctx, trim, 0.008, [[k * 0.022, 0.94], [k * 0.022, 1.12], [k * 0.11, 1.4]]);
   }
+  for (const y of [0.97, 1.02, 1.07, 1.12]) { dot(ctx, 'rgb(0 0 0 / .5)', -0.021, y - 0.0015, 0.0074); dot(ctx, '#b0904c', -0.02, y, 0.0064); }
+  if (chain) { ctx.strokeStyle = '#d0a850'; ctx.lineWidth = 0.0046; ctx.setLineDash([0.006, 0.0024]); ctx.beginPath(); ctx.moveTo(-0.02, 1.07); ctx.quadraticCurveTo(0.05, 0.99, 0.095, 1.035); ctx.stroke(); ctx.setLineDash([]); }
+  if (badge) { ctx.fillStyle = '#d0b070'; ctx.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.012 : 0.029; ctx.lineTo(-0.094 + Math.sin(i * 0.628) * r, 1.275 + Math.cos(i * 0.628) * r); } ctx.fill(); dot(ctx, '#8c6c34', -0.094, 1.275, 0.006); }
 };
-const base = { boots: '#4c2c1a', wellies: true, gloves: '#8c6040', trousers: jeans('#38404c') } as const;
+/** Mandil: pespunte, bolsillo y manchas de harina y mermelada. */
+const apron = (color: string, dark: string): Print => (ctx, back) => {
+  fill(ctx, color);
+  if (back) return;
+  line(ctx, dark, 0.003, [[-0.097, 1.02], [-0.097, 1.238], [0.097, 1.238], [0.097, 1.02]]);
+  line(ctx, dark, 0.004, [[-0.1, 0.86], [-0.1, 0.72], [0.1, 0.72], [0.1, 0.86], [-0.1, 0.86]]); line(ctx, dark, 0.003, [[0, 0.72], [0, 0.86]]);
+  for (let i = 0; i < 40; i++) { const [x, y] = [(noise(i * 2.3, 1, 4) - 0.5) * 0.5, 0.52 + noise(i * 1.7, 5, 4) * 0.7]; const r = 0.012 + (i % 5) * 0.009; const smudge = ctx.createRadialGradient(x, y, 0, x, y, r); smudge.addColorStop(0, 'rgb(104 70 40 / .2)'); smudge.addColorStop(1, 'rgb(104 70 40 / 0)'); ctx.fillStyle = smudge; ctx.fillRect(x - r, y - r, r * 2, r * 2); }
+};
+const duster = (color: string, dark: string): Print => (ctx, back) => {
+  fill(ctx, color);
+  line(ctx, dark, 0.004, back ? [[0, 0.4], [0, 1.2]] : [[-0.09, 0.4], [-0.07, 1.1]]);
+  if (back) { area(ctx, dark, [[-0.2, 1.2], [0.2, 1.2], [0.2, 1.207], [-0.2, 1.207]]); return; }
+  for (const k of [-1, 1]) { area(ctx, 'rgb(0 0 0 / .16)', [[k * 0.1, 0.8], [k * 0.2, 0.82], [k * 0.2, 0.86], [k * 0.1, 0.84]]); line(ctx, dark, 0.004, [[k * 0.1, 0.8], [k * 0.2, 0.82]]); }
+};
+/** Manta de telar: franjas y rombos. */
+const blanket = (base: string, bands: readonly string[]): Print => (ctx) => {
+  fill(ctx, base);
+  for (const [y, tall, i] of [[0.84, 0.03, 0], [0.885, 0.012, 1], [0.915, 0.022, 2], [1.0, 0.012, 1], [1.03, 0.03, 0], [1.24, 0.012, 1], [1.27, 0.026, 0]] as const) area(ctx, bands[i]!, [[-0.7, y], [0.7, y], [0.7, y + tall], [-0.7, y + tall]]);
+  for (let x = -0.65; x < 0.65; x += 0.06) { area(ctx, bands[0]!, [[x, 1.165], [x + 0.03, 1.2], [x + 0.06, 1.165], [x + 0.03, 1.13]]); area(ctx, bands[1]!, [[x + 0.015, 1.165], [x + 0.03, 1.183], [x + 0.045, 1.165], [x + 0.03, 1.147]]); }
+};
+const jeans = (color: string, seam = 'rgb(210 160 90 / .4)'): Print => (ctx, back) => {
+  fill(ctx, color);
+  // Rodillas y muslos gastados.
+  for (const k of [-1, 1]) for (const [x, y, r, a] of [[0.134, 0.44, 0.07, 0.17], [0.11, 0.66, 0.08, 0.12]] as const) { const glow = ctx.createRadialGradient(k * x, y, 0, k * x, y, r); glow.addColorStop(0, `rgb(225 210 185 / ${back ? a / 2 : a})`); glow.addColorStop(1, 'rgb(225 210 185 / 0)'); ctx.fillStyle = glow; ctx.fillRect(k * x - r, y - r, r * 2, r * 2); }
+  for (const k of [-1, 1]) { line(ctx, seam, 0.0022, [[k * 0.18, 0.92], [k * 0.215, 0.5], [k * 0.245, 0.08]]); if (back) line(ctx, seam, 0.0022, [[k * 0.03, 0.87], [k * 0.03, 0.77], [k * 0.075, 0.745], [k * 0.12, 0.77], [k * 0.12, 0.87], [k * 0.03, 0.87]]); else line(ctx, seam, 0.0022, [[k * 0.06, 0.925], [k * 0.1, 0.87], [k * 0.16, 0.86]]); }
+  if (!back) line(ctx, SEAM, 0.003, [[0, 0.93], [0.004, 0.8]]);
+};
 type Cut = { wide: number; tall: number; curl: number; color: string; band: string; pinch?: number };
-type Hat = Cut | 'toque' | 'lamp' | 'none';
-interface Part { wear: Wear; hat: Hat; left?: boolean; nerve?: number; yawn?: boolean }
-const bare = { head: 'bare', cap: '#000', trim: '#000' } as const;
+type Hat = Cut | 'toque' | 'lamp' | 'gorro';
+interface Part extends Outfit { hat: Hat; bulk?: number; nerve?: number; yawn?: boolean }
 const felt = (color: string, band: string, wide = 0.2, tall = 0.15, curl = 0.05): Cut => ({ wide, tall, curl, color, band });
+const plain = { boots: '#4c3020', belt: '#3c2416' } as const;
 
 /** Los diez del pueblo. La Zurda lanza con la izquierda; a Bruno se le escapa un bostezo. */
 export const OUTLAWS: readonly Part[] = [
-  { wear: { ...base, ...bare, id: 'duelo-paco', jacket: vest('#b8a888', '#5c4028'), trousers: jeans('#54483c'), skin: '#c88c70', hair: '#6c4428', buff: '#8c2c24', bulk: 1.12 }, hat: felt('#6c4830', '#2c1c14', 0.18, 0.13, 0.03) },
-  { wear: { ...base, ...bare, id: 'duelo-zurda', jacket: vest('#7c3038', '#1c1a20', { chain: true }), trousers: jeans('#242428'), skin: '#a87450', hair: '#14100e', tail: true, buff: '#1c1a20', gloves: '#28201c' }, hat: felt('#201c1e', '#8c7848'), left: true, nerve: 1.3 },
-  { wear: { ...base, ...bare, id: 'duelo-bigotes', jacket: vest('#d0c8b8', '#54382c', { stripes: '#8c3428', chain: true }), trousers: jeans('#4c4038'), skin: '#c08c70', hair: '#4c3020', beard: '#5c3824', buff: '#2c4454', bulk: 1.15 }, hat: felt('#a88454', '#4c3020', 0.2, 0.16) },
-  { wear: { ...base, ...bare, id: 'duelo-cactus', jacket: poncho('#54603c', ['#c0a868', '#8c4028', '#2c3824']), trousers: jeans('#5c5040'), skin: '#8c5c40', hair: '#a09c94', beard: '#b0aca4', buff: '#c0a868' }, hat: { ...felt('#b89c6c', '#54603c', 0.26, 0.14, 0.02) } },
-  { wear: { ...base, ...bare, id: 'duelo-merengue', jacket: baker('#dcd4c4', '#a03830', '#a03830', '#e4dccc'), trousers: jeans('#4c4448'), skin: '#cc9878', hair: '#3c2820', beard: '#3c2820', buff: '#a03830', bulk: 1.3, gloves: '#c89878' }, hat: 'toque', nerve: 0.7 },
-  { wear: { ...base, ...bare, id: 'duelo-rita', jacket: vest('#c0843c', '#6c4428'), trousers: jeans('#3c4c60', '#7c5434'), skin: '#d0a084', hair: '#a0481c', tail: true, buff: '#2c5c54' }, hat: felt('#c8b48c', '#6c4428', 0.19, 0.14, 0.07), nerve: 2.2 },
-  { wear: { ...base, ...bare, id: 'duelo-bruno', jacket: vest('#8c3428', '#4c4434', { checks: 'rgb(20 16 14 / .5)' }), trousers: jeans('#484c40'), skin: '#b88464', hair: '#38281c', beard: '#38281c', buff: '#4c4434', bulk: 1.22 }, hat: felt('#4c5040', '#28241c', 0.19, 0.12, 0.02), nerve: 0.45, yawn: true },
-  { wear: { ...base, ...bare, id: 'duelo-coyota', jacket: duster('#a87848', '#7c5430', '#d8ccb4'), trousers: jeans('#3c3430'), skin: '#94603c', hair: '#201814', tail: true, buff: '#a03c24' }, hat: felt('#8c5c34', '#d0b478', 0.21, 0.16, 0.06), nerve: 1.2 },
-  { wear: { ...base, ...bare, id: 'duelo-pepe', jacket: duster('#5c544c', '#403a34', '#8c2c24'), trousers: jeans('#3c3834'), skin: '#a06c4c', hair: '#28201c', beard: '#34281e', buff: '#b03024', bulk: 1.12 }, hat: felt('#38302c', '#b03024', 0.22, 0.15, 0.04) },
-  { wear: { ...base, ...bare, id: 'duelo-gran', jacket: baker('#201c20', '#c8a050', '#c8a050', '#d8d0c0'), trousers: jeans('#201c20'), skin: '#c08c70', hair: '#b0aca4', beard: '#c0bcb4', buff: '#c8a050', bulk: 1.36, gloves: '#e0d8c8' }, hat: 'toque', nerve: 0.8 },
+  { ...plain, id: 'duelo-paco', build: 'ancha', stubble: 1, bulk: 1.1, cuff: '#a89c84', shirt: shirt('#a89c84'), over: 'chaleco', coat: cloth('#54402c'), coatGrain: 'leather', legs: jeans('#54483a'), skin: '#b88464', hair: '#5c3c24', eyes: '#54402c', kerchief: '#80301f', gloves: '#80603c', hat: felt('#5c432e', '#241812', 0.18, 0.13, 0.035) },
+  { ...plain, id: 'duelo-zurda', build: 'fina', cuff: '#6c2c30', shirt: shirt('#6c2c30'), over: 'chaleco', coat: cloth('#242022', { chain: true }), legs: jeans('#403d42'), skin: '#a07050', hair: '#1c1512', eyes: '#3c2818', tail: true, kerchief: '#28242a', gloves: '#2c221c', boots: '#241a16', bulk: 0.92, hat: felt('#28231f', '#80704c'), left: true, nerve: 1.3 },
+  { ...plain, id: 'duelo-bigotes', build: 'ancha', stubble: 0.7, whiskers: 'bigote', bulk: 1.16, cuff: '#bcb09c', shirt: shirt('#bcb09c', { stripes: '#80443a' }), over: 'chaleco', coat: cloth('#4c382c', { chain: true }), legs: jeans('#4c4238'), skin: '#b48468', hair: '#442c1e', eyes: '#5c6858', kerchief: '#2c4048', hat: felt('#98784f', '#442e20', 0.2, 0.16) },
+  { ...plain, id: 'duelo-cactus', build: 'seca', whiskers: 'barba', stubble: 1, cuff: '#a09078', shirt: shirt('#a09078'), over: 'poncho', coat: blanket('#54583c', ['#b09c68', '#803c28', '#2c3424']), legs: jeans('#5c5242'), skin: '#8c6046', hair: '#6c685f', gray: '#7c776c', eyes: '#54646c', kerchief: '#a08c5c', hat: felt('#a88e64', '#4c4c34', 0.25, 0.14, 0.025) },
+  { ...plain, id: 'duelo-merengue', build: 'ancha', whiskers: 'bigote', bulk: 1.28, cuff: '#c0b8a8', shirt: shirt('#c0b8a8'), over: 'mandil', coat: apron('#cdc5b4', 'rgb(0 0 0 / .12)'), coatGrain: 'cotton', legs: jeans('#4c464a'), skin: '#c09074', hair: '#38281e', eyes: '#44301e', kerchief: '#8c342c', hat: 'toque', nerve: 0.7 },
+  { ...plain, id: 'duelo-rita', build: 'fina', cuff: '#b0a48c', shirt: shirt('#b0a48c'), over: 'chaleco', coat: cloth('#80542c'), coatGrain: 'leather', legs: jeans('#424c5c'), skin: '#c49a80', hair: '#603820', eyes: '#4c6450', tail: true, kerchief: '#2c5450', gloves: '#6c4c30', bulk: 0.92, hat: felt('#b8a47e', '#5c3c26', 0.19, 0.14, 0.07), nerve: 2.2 },
+  { ...plain, id: 'duelo-bruno', build: 'ancha', stubble: 1, whiskers: 'barba', bulk: 1.2, cuff: '#7c3228', shirt: shirt('#7c3228', { checks: 'rgb(20 16 14 / .42)' }), over: 'chaleco', coat: cloth('#4c4636'), legs: jeans('#464a40'), skin: '#ac7e60', hair: '#30231a', eyes: '#4c3420', kerchief: '#4c4434', hat: felt('#4c4e3e', '#28241c', 0.19, 0.12, 0.025), nerve: 0.45, yawn: true },
+  { ...plain, id: 'duelo-coyota', build: 'fina', cuff: '#c0b498', shirt: shirt('#c0b498'), over: 'guardapolvo', coat: duster('#93714c', '#5c4228'), legs: jeans('#3c3632'), skin: '#8c5e40', hair: '#241a15', eyes: '#6c4c24', tail: true, kerchief: '#8c3824', gloves: '#54392a', bulk: 0.94, hat: felt('#7c5636', '#b89c68', 0.21, 0.16, 0.06), nerve: 1.2 },
+  { ...plain, id: 'duelo-pepe', build: 'seca', stubble: 1, whiskers: 'perilla', bulk: 1.06, cuff: '#74302a', shirt: shirt('#74302a'), over: 'guardapolvo', coat: duster('#58504a', '#2c2824'), legs: jeans('#3c3936'), skin: '#987050', hair: '#241d19', eyes: '#54606c', kerchief: '#98301f', gloves: '#2c241e', hat: felt('#3a332e', '#8c2c20', 0.22, 0.15, 0.045) },
+  { ...plain, id: 'duelo-gran', build: 'seca', whiskers: 'barba', bulk: 1.3, cuff: '#28242a', shirt: shirt('#28242a', { button: '#c8a050' }), over: 'mandil', coat: apron('#c4bcac', 'rgb(0 0 0 / .12)'), coatGrain: 'cotton', legs: jeans('#403a40'), skin: '#b48468', hair: '#7c776e', gray: '#8c877c', eyes: '#54646c', kerchief: '#b08c48', boots: '#1c1614', hat: 'toque', nerve: 0.8 },
 ];
 /** Tito, con la ropa que lleve puesta. */
 const HEROES: Record<string, Part> = {
-  sheriff: { wear: { ...base, ...bare, id: 'duelo-sheriff', jacket: vest('#c0b498', '#5c3820', { badge: true }), skin: '#c89474', hair: '#5c3820', buff: '#a03424' }, hat: felt('#9c7044', '#4c2c1a') },
-  bandido: { wear: { ...base, ...bare, id: 'duelo-bandido', jacket: duster('#28262c', '#18161a', '#54505c'), trousers: jeans('#201e24'), skin: '#b88464', hair: '#18120e', beard: '#201814', buff: '#8c241c', gloves: '#201c1a' }, hat: felt('#1c1a1e', '#54505c') },
-  charro: { wear: { ...base, ...bare, id: 'duelo-charro', jacket: vest('#d8d0c0', '#6c1c20', { chain: true }), trousers: jeans('#28181a', '#6c1c20'), skin: '#a87048', hair: '#18120e', beard: '#201612', buff: '#c89c48' }, hat: { wide: 0.32, tall: 0.24, curl: 0.075, color: '#74241f', band: '#d0a850' } },
-  pastelero: { wear: { ...base, ...bare, id: 'duelo-pastelero', jacket: baker('#dcd8cc', '#34608c', '#34608c', '#e4e0d4'), trousers: jeans('#54606c'), skin: '#d0a084', hair: '#8c5c30', buff: '#34608c', gloves: '#d0a084' }, hat: 'toque' },
-  minero: { wear: { ...base, ...bare, id: 'duelo-minero', jacket: vest('#8c4030', '#3c4450', { checks: 'rgb(24 16 14 / .4)' }), trousers: jeans('#3c4450'), skin: '#8c5c40', hair: '#1c1410', tail: true, buff: '#c09040' }, hat: 'lamp' },
-  vikingo: { wear: { ...base, id: 'duelo-trampero', jacket: poncho('#7c6448', ['#3c2c20', '#a88c64', '#3c2c20']), trousers: jeans('#4c3c2c', '#6c5034'), skin: '#c89478', hair: '#a86c34', beard: '#b0743c', head: 'beanie', cap: '#6c4c34', trim: '#a88c6c', buff: '#a88c6c', bulk: 1.12 }, hat: 'none' },
-  fantasma: { wear: { ...base, ...bare, id: 'duelo-fantasma', jacket: duster('#8c9898', '#6c7878', '#2c3438'), trousers: jeans('#4c5458'), skin: '#b0a498', hair: '#d0d0c8', beard: '#d0d0c8', buff: '#2c3438', gloves: '#54605f' }, hat: felt('#a4b0ae', '#2c3438', 0.22, 0.16, 0.03) },
-  oro: { wear: { ...base, ...bare, id: 'duelo-oro', jacket: vest('#1c1a1c', '#a07c34', { chain: true, badge: true }), trousers: jeans('#1c1a1c', '#2c2824'), skin: '#9c6844', hair: '#28201c', buff: '#e0d8c8', gloves: '#201c1a', boots: '#1c1612' }, hat: felt('#dcd4c4', '#c09840', 0.21, 0.16, 0.06) },
+  sheriff: { ...plain, id: 'duelo-sheriff', build: 'ancha', stubble: 1, cuff: '#b0a48c', shirt: shirt('#b0a48c'), over: 'chaleco', coat: cloth('#5c3d26', { badge: true }), coatGrain: 'leather', legs: jeans('#3c4450'), skin: '#bc8a6c', hair: '#4c301e', eyes: '#54646c', kerchief: '#8c2f22', hat: felt('#8c6844', '#442818') },
+  bandido: { ...plain, id: 'duelo-bandido', build: 'seca', stubble: 1, whiskers: 'perilla', cuff: '#54505a', shirt: shirt('#54505a'), over: 'guardapolvo', coat: duster('#2c2a2d', '#141214'), legs: jeans('#403c42'), skin: '#ac7c5e', hair: '#1c1512', eyes: '#4c3420', kerchief: '#80241c', gloves: '#241e1b', boots: '#1c1614', hat: felt('#232022', '#54505a') },
+  charro: { ...plain, id: 'duelo-charro', build: 'ancha', whiskers: 'bigote', stubble: 0.6, cuff: '#ccc4b4', shirt: shirt('#ccc4b4'), over: 'chaleco', coat: cloth('#5c1e20', { chain: true, trim: '#b8944c' }), legs: jeans('#50343a', 'rgb(200 160 80 / .8)'), skin: '#9c6a48', hair: '#1c1512', eyes: '#38241a', kerchief: '#b08c44', hat: { wide: 0.31, tall: 0.24, curl: 0.075, color: '#662722', band: '#b8944c' } },
+  pastelero: { ...plain, id: 'duelo-pastelero', build: 'fina', cuff: '#ccc8bc', shirt: shirt('#ccc8bc', { button: '#34506c' }), over: 'mandil', coat: apron('#54687c', 'rgb(0 0 0 / .2)'), coatGrain: 'cotton', legs: jeans('#545c66'), skin: '#c49a80', hair: '#805430', eyes: '#54705c', kerchief: '#34506c', hat: 'toque' },
+  minero: { ...plain, id: 'duelo-minero', build: 'fina', cuff: '#80402f', shirt: shirt('#80402f', { checks: 'rgb(24 16 14 / .4)' }), over: 'chaleco', coat: cloth('#3c4248'), legs: jeans('#3c424c'), skin: '#80563c', hair: '#201712', eyes: '#38241a', tail: true, kerchief: '#a8803c', gloves: '#6c5034', bulk: 0.95, hat: 'lamp' },
+  vikingo: { ...plain, id: 'duelo-trampero', build: 'ancha', whiskers: 'barba', stubble: 1, bulk: 1.12, cuff: '#6c5c48', shirt: shirt('#6c5c48'), over: 'poncho', coat: blanket('#6c5840', ['#38281e', '#98805c', '#38281e']), legs: jeans('#54422f'), skin: '#bc8a70', hair: '#80502c', eyes: '#54646c', kerchief: '#98805c', gloves: '#54402c', hat: 'gorro' },
+  fantasma: { ...plain, id: 'duelo-fantasma', build: 'seca', whiskers: 'barba', cuff: '#343c40', shirt: shirt('#343c40'), over: 'guardapolvo', coat: duster('#8c9694', '#54605f'), legs: jeans('#4c5256'), skin: '#a8988a', hair: '#94948c', gray: '#9c9c94', eyes: '#80949c', kerchief: '#2c3438', gloves: '#545c5a', hat: felt('#9ca6a4', '#2c3438', 0.22, 0.16, 0.035) },
+  oro: { ...plain, id: 'duelo-oro', build: 'ancha', stubble: 0.8, cuff: '#262325', shirt: shirt('#262325'), over: 'chaleco', coat: cloth('#8c6c34', { chain: true, badge: true }), legs: jeans('#403c3e'), skin: '#90623f', hair: '#28201c', eyes: '#38241a', kerchief: '#c8c0b0', gloves: '#241e1b', boots: '#1c1614', hat: felt('#c8c0b0', '#a07c38', 0.21, 0.16, 0.06) },
 };
 
 /** Sombrero de fieltro: ala con vuelo y copa hundida por el centro. */
 function brimmed({ wide, tall, curl, pinch = 0.03 }: Cut): Piece {
-  const rim = Array.from({ length: 9 }, (_, i) => new Vector2(wide + (0.104 - wide) * (i / 8), 0));
-  const geometry = new LatheGeometry([...rim, ...[[0.102, 0.012], [0.101, tall * 0.4], [0.096, tall * 0.7], [0.086, tall * 0.9], [0.066, tall], [0.04, tall], [0.02, tall], [0, tall]].map(([x, y]) => new Vector2(x, y))], 48);
+  const under = Array.from({ length: 9 }, (_, i) => new Vector2(0.1 + (wide - 0.1) * (i / 8), -0.0045));
+  const rim = Array.from({ length: 9 }, (_, i) => new Vector2(wide + (0.104 - wide) * (i / 8), i ? 0 : -0.0015));
+  const geometry = new LatheGeometry([...under, ...rim, new Vector2(0.102, 0.012), new Vector2(0.101, tall * 0.4), ...Array.from({ length: 14 }, (_, i) => { const a = (i / 13) * 1.5708; return new Vector2(0.101 * Math.max(0, Math.cos(a)) ** 0.55, tall * (0.4 + 0.6 * Math.sin(a) ** 0.8)); })], 64);
   const spots = geometry.getAttribute('position');
   for (let i = 0; i < spots.count; i++) {
     let [x, y, z] = [spots.getX(i), spots.getY(i), spots.getZ(i)];
@@ -120,8 +110,18 @@ function brimmed({ wide, tall, curl, pinch = 0.03 }: Cut): Piece {
   return piece(geometry, { at: [0, 0.058, 0.014], turn: [0.06, 0, 0] }, true);
 }
 function dress(hat: Hat, on: Object3D) {
-  const add = (pieces: Piece[], color: string, roughness: number, metalness = 0) => { const mesh = new Mesh(join(pieces), new MeshStandardMaterial({ color, roughness, metalness, side: DoubleSide, vertexColors: true })); mesh.castShadow = mesh.receiveShadow = true; on.add(mesh); };
-  if (hat === 'none') return;
+  const add = (pieces: Piece[], color: string, roughness: number, metalness = 0) => { const material = new MeshStandardMaterial({ color, roughness, metalness, side: DoubleSide, vertexColors: true });
+    const mesh = new Mesh(join(pieces), metalness ? material : grained(material, 'felt')); mesh.castShadow = mesh.receiveShadow = true; on.add(mesh); };
+  if (hat === 'gorro') {
+    // Gorro de piel de trampero, con la cola colgando.
+    const pelt = egg([0, 0.045, 0.016], [0.103, 0.092, 0.118]);
+    const tail = tube([0.05, 0.03, 0.11], [0.075, -0.16, 0.13], 0.026, 0.018);
+    const fur = sculpt('gorro-trampero', (x, y, z) => blendMin(Math.max(pelt(x, y, z), 0.034 - z * 0.3 - y), tail(x, y, z), 0.02) - noise(x * 210, y * 120, z * 210) * 0.011, [-0.125, -0.2, -0.125], [0.125, 0.165, 0.17], 0.0056);
+    const mesh = new Mesh(tinted(fur, (x, y, z) => { const k = 0.5 + noise(x * 210, y * 120, z * 210) * 0.7; const c: Triple = y < 0.01 && Math.sin(y * 105) > 0.2 ? [0.16, 0.11, 0.08] : [0.46, 0.34, 0.24]; return [c[0] * k, c[1] * k, c[2] * k]; }), grained(new MeshStandardMaterial({ roughness: 0.95, vertexColors: true }), 'hair'));
+    mesh.castShadow = mesh.receiveShadow = true;
+    on.add(mesh);
+    return;
+  }
   if (hat === 'toque') {
     add([turned([[0.099, 0.03], [0.102, 0.03], [0.1, 0.13], [0.097, 0.13]], { scale: [1, 1, 1.13], at: [0, 0, 0.014] }), ...Array.from({ length: 9 }, (_, i) => stone(0.07, 0.16, i, 3, { at: [Math.sin(i * 0.698) * 0.066, 0.165 + (i % 3) * 0.008, 0.014 + Math.cos(i * 0.698) * 0.074] })), stone(0.088, 0.14, 12, 3, { at: [0.012, 0.2, 0.014], scale: [1, 0.6, 1.1] })], '#d8d4c8', 0.92);
     return;
@@ -169,10 +169,11 @@ export class Duelist {
   constructor(who: number | string, private readonly seed: number) {
     this.part = typeof who === 'number' ? OUTLAWS[who]! : (HEROES[who] ?? HEROES.sheriff!);
     this.k = this.part.left ? -1 : 1;
-    this.person = new Person(this.part.wear);
+    const { part } = this;
+    this.person = new Person({ id: part.id, jacket: part.shirt, trousers: part.legs, skin: part.skin, hair: part.hair, head: 'bare', cap: '#000', trim: '#000', gloves: '#000', boots: '#000', buff: '#000', bulk: part.bulk ?? 1, build: tailor(part) });
     this.group = this.person.group;
     this.hatHome = this.person.hat.parent!;
-    dress(this.part.hat, this.person.hat);
+    dress(part.hat, this.person.hat);
     this.cream = new Mesh(splash(), new MeshPhysicalMaterial({ color: '#ece6da', roughness: 0.42, sheen: 0.3 }));
     this.cream.castShadow = true;
     this.person.head.add(this.cream);
@@ -280,13 +281,15 @@ export class Duelist {
       hip: [sway * 0.03 + side * 0.1, (0.9 - crouch - Math.abs(Math.cos(this.walked)) * 0.03 * walk + breath) * up + (0.16 + bounce) * down, back + down * 0.4],
       lean: [lean * up - down * 1.28, twist * up, tilt * up], hands: held, feet, look: [nod * up + down * (0.2 + Math.sin(fallen * 1.3) * 0.05), gaze * up],
       elbows: [0.55 + Math.max(wipe, hello) * 0.4, 0.55 + Math.max(wipe, hello) * 0.4], knees: [0.14 + down * 0.5, 0.14 + down * 0.5], toes: down * 0.95,
-    }, [[1, 0, -0.1], [1, 0, -0.1]], walk * 0.4 + reel * 0.4 + 0.05);
+    }, k > 0 ? [[0.25, 0, -1], this.wrist(throwing)] : [this.wrist(throwing), [-0.25, 0, -1]], walk * 0.4 + reel * 0.4 + 0.05);
     this.group.rotation.y = body.face.to(heading, dt) + home;
     const mess = smooth(Math.min(1, this.mess * 2.6));
     this.cream.visible = mess > 0.02;
     this.cream.scale.set(0.5 + mess * 0.5, 0.45 + mess * 0.55, mess);
-    if (part.hat !== 'none' && fallen < LATE) this.toss(dt);
+    if (fallen < LATE) this.toss(dt);
     this.group.updateMatrix();
-    return out.set(...held[k > 0 ? 1 : 0]).applyMatrix4(this.group.matrix);
+    return person.palm(k > 0 ? 1 : 0, 0.03, 0.022, out).applyMatrix4(this.group.matrix);
   }
+  /** La palma mira arriba con la tarta, y hacia delante al soltarla. */
+  private wrist(throwing: number): Triple { return [this.k, 0, throwing * 0.2]; }
 }

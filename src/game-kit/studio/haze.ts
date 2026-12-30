@@ -89,7 +89,8 @@ export class HazePass extends Pass {
   });
   private readonly quad = new FullScreenQuad(this.march);
 
-  constructor() {
+  /** `before` es una pasada previa que ya ha cambiado de lienzo: la profundidad buena es la que ella leyó. */
+  constructor(private readonly before: { enabled: boolean; depth: DepthTexture | null }) {
     super();
     this.steps(14);
   }
@@ -105,7 +106,7 @@ export class HazePass extends Pass {
     const { haze, camera, march, quad } = this;
     if (!haze || !camera) return;
     const { uniforms } = march;
-    uniforms.depth!.value = read.depthTexture;
+    uniforms.depth!.value = this.before.enabled ? this.before.depth : read.depthTexture;
     (uniforms.back!.value as Matrix4).copy(camera.matrixWorld).multiply(camera.projectionMatrixInverse);
     (uniforms.eye!.value as Vector3).copy(camera.position);
     for (const key of ['color', 'sun', 'toSun', 'drift', 'density', 'start', 'height', 'level', 'count', 'spots', 'ways', 'tints'] as const) uniforms[key]!.value = haze[key];

@@ -1,17 +1,20 @@
 import { Vector3 } from 'three';
 import { BaseScene, clamp, damp } from '@/game-kit';
 import type { PointerInput, SceneApi, View } from '@/game-kit';
-import { Dust, label, Notes, smooth } from '@/game-kit/studio';
+import { chisel, Dust, foresee, label, Notes, smooth } from '@/game-kit/studio';
 import { prepare, smear } from './cream';
+import { wardrobe } from './figure';
 import { BOSS, Duel } from './duel';
 import type { DuelEvent, Move } from './duel';
-import { glow, LAND, PLACES, Town } from './models';
+import { glow, LAND, level, PLACES, Town } from './models';
 import { Duelist, OUTLAWS } from './people';
 
 const PLATE = 'rgb(28 19 14 / .84)';
 const CREAM = '#f0e4cc';
 const GOLD = '#e0b058';
 const TYPE = { family: "'Barlow Condensed'" };
+/** Tamaño de las tartas. */
+const PIE = 0.92;
 const FAR = -5;
 const GATE = -7.4;
 /** Tito y su sitio en la calle. */
@@ -58,6 +61,10 @@ export class DueloAlSolScene extends BaseScene {
     this.tito.group.position.set(HERE, 0, NEAR);
     this.world.scene.add(this.tito.group);
     this.meet();
+    // La nata de la cara no se ve hasta el primer tartazo.
+    this.world.soon.push(this.tito.group);
+    // La ropa de los demás rivales se va cortando mientras se juega.
+    foresee(wardrobe);
     prepare(SPLATS.map(({ seed }) => seed));
   }
 
@@ -78,6 +85,15 @@ export class DueloAlSolScene extends BaseScene {
     world.scene.add(this.rival.group);
     this.walk = 1;
     this.since = 0;
+  }
+
+  /** Viste al siguiente rival mientras se espera el cartel. */
+  private expect() {
+    const who = (this.duel.round + 1) % OUTLAWS.length;
+    if (this.known.has(who)) return;
+    const next = new Duelist(who, 11 + who * 3);
+    this.known.set(who, next);
+    this.world.soon.push(next.group);
   }
 
   protected pointer({ type, x }: PointerInput) {
@@ -249,6 +265,7 @@ export class DueloAlSolScene extends BaseScene {
   }
 
   protected draw(ctx: CanvasRenderingContext2D, view: View) {
+    if (chisel(3) && !this.pie && this.duel.phase === 'wait') this.expect();
     const { world, time, duel, tito, rival, palm, lean } = this;
     const { bits } = world;
     const dt = clamp(time - this.drawn, 0, 0.05);
@@ -264,11 +281,13 @@ export class DueloAlSolScene extends BaseScene {
     rival.group.position.x = 0.7 + walk ** 1.35 * 4;
     rival.pose(time, dt, { walk: pace, tense, heading: pace > 0.3 ? -Math.PI / 2 : 0, greet: this.since - 1.05, home: Math.PI }, palm.foe);
     tito.group.position.x = HERE + lean * 1.1;
+    for (const { position } of [tito.group, rival.group]) position.y = level(position.x, position.z) - 0.008;
+    tito.group.position.y -= 0.026; // pisa el borde de la rodada
     tito.pose(time, dt, { tense, side: lean, heading: -0.12 }, palm.me);
     const idle = (who: Duelist) => who.thrown > 0.95 && who.fallen > 9 && (who.struck > 0.9);
     const hold = (who: Duelist, at: Vector3, gold: boolean) => {
       const k = smooth((who.thrown - 0.95) / 0.25);
-      bits[gold ? 'gold' : 'tart'].put(at.x, at.y + 0.1 * who.group.scale.y, at.z, { s: 1.22 * k, rx: Math.sin(time * 1.7) * 0.05, ry: 1 });
+      bits[gold ? 'gold' : 'tart'].put(at.x, at.y + 0.012, at.z, { s: PIE * k, rx: Math.sin(time * 1.7) * 0.05, ry: 1 });
     };
     if (idle(tito) && phase !== 'over') hold(tito, palm.me, duel.golden && phase !== 'ko');
     if (idle(rival) && phase !== 'ko') hold(rival, palm.foe, false);
@@ -294,19 +313,19 @@ export class DueloAlSolScene extends BaseScene {
   private fly(pie: NonNullable<DueloAlSolScene['pie']>) {
     const { bits } = this.world;
     const { t, mine, gold, side, from } = pie;
-    const [who, foe, at] = mine ? [this.tito, this.rival, this.palm.me] : [this.rival, this.tito, this.palm.foe];
+    const [foe, at] = mine ? [this.rival, this.palm.me] : [this.tito, this.palm.foe];
     const kind = gold ? 'gold' : 'tart';
     const way = mine ? -1 : 1;
     if (t < 0.36) {
-      from.set(at.x, at.y + 0.1 * who.group.scale.y, at.z);
-      bits[kind].put(from.x, from.y, from.z, { s: 1.22, rx: way * smooth(t / 0.36) * 1.1 });
+      from.set(at.x, at.y + 0.012, at.z);
+      bits[kind].put(from.x, from.y, from.z, { s: PIE, rx: way * smooth(t / 0.36) * 1.1 });
       return;
     }
     const go = (t - 0.36) / 0.64;
     const goal = this.face(foe);
     const x = side ? HERE + side * 1.4 : goal.x;
     const z = side ? 4.4 : goal.z - way * 0.2;
-    bits[kind].put(from.x + (x - from.x) * go, from.y + (goal.y - from.y) * go + Math.sin(go * Math.PI) * 0.42, from.z + (z - from.z) * go, { s: 1.22, rx: way * (1.1 + go * 0.47), ry: go * 5 });
+    bits[kind].put(from.x + (x - from.x) * go, from.y + (goal.y - from.y) * go + Math.sin(go * Math.PI) * 0.42, from.z + (z - from.z) * go, { s: PIE, rx: way * (1.1 + go * 0.47), ry: go * 5 });
   }
 
   private overlay(ctx: CanvasRenderingContext2D, view: View) {
