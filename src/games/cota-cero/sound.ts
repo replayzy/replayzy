@@ -1,18 +1,11 @@
 import { audioContext } from '@/game-kit/audio';
+import { playScore } from './score';
 
 /** Lo que la partida cuenta a la cabina de sonido. Si está en silencio, nadie lo lee. */
 export const mix = { speed: 0, heat: 0, fight: 0, lock: 0 as 0 | 1 | 2 | 3, low: 0 };
 
 interface Desk { context: AudioContext; out: GainNode; hiss: AudioBuffer }
 let desk: Desk | null = null;
-
-const BPM = 114;
-const BAR = 16;
-/** Re menor. Cada compás, un acorde: bajo y tres voces, en semitonos desde re. */
-const CHORDS = [[0, 3, 7, 14], [0, 3, 7, 10], [-4, 0, 3, 8], [-4, 0, 5, 8], [-7, 0, 5, 9], [-7, -4, 0, 5], [-5, -1, 2, 7], [-5, 0, 2, 7]] as const;
-const LEAD = ['7..5..3.....2.3.', '5.......3.2.....', '0..2..3.....7...', '8.......7.......', '9..7..5.....3.5.', '7.......5.......', '2..3..5.....7.a.', 'c...............'] as const;
-const PITCH: Record<string, number> = { 0: 0, 2: 2, 3: 3, 5: 5, 7: 7, 8: 8, 9: 9, a: 10, c: 12 };
-const hertz = (semitones: number, octave: number) => 73.42 * 2 ** (octave + semitones / 12);
 
 function tone(d: Desk, wave: OscillatorType, from: number, at: number, length: number, gain: number, { to = from, cut = 0, attack = 0.008, detune = 0 } = {}) {
   const { context, out } = d;
@@ -56,11 +49,12 @@ function noise(d: Desk, at: number, length: number, gain: number, type: BiquadFi
   source.stop(at + length + 0.02);
 }
 
-/** Motor, viento, avisos y música. Devuelve cómo pararlo todo. */
+/** Motor, viento y avisos, con la música encima. Devuelve cómo pararlo todo. */
 export function playCockpit(): () => void {
   let mine: Desk | null = null;
   let parts: { roar: GainNode; cut: BiquadFilterNode; wind: GainNode; windCut: BiquadFilterNode; whine: OscillatorNode; whineGain: GainNode } | null = null;
-  let [step, next, beep] = [0, 0, 0];
+  let beep = 0;
+  const score = playScore();
 
   const open = (context: AudioContext) => {
     const hiss = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
@@ -95,24 +89,6 @@ export function playCockpit(): () => void {
     parts = { roar, cut, wind, windCut, whine, whineGain };
   };
 
-  const music = (d: Desk, at: number) => {
-    const bar = Math.floor(step / BAR) % 16;
-    const beat = step % BAR;
-    const chord = CHORDS[bar % 8]!;
-    const { fight } = mix;
-    const long = 60 / BPM / 4;
-    if (beat % 2 === 0) tone(d, 'sawtooth', hertz(chord[0], beat % 8 === 6 ? 1 : 0), at, long * 1.7, 0.1 + fight * 0.05, { cut: 420 + fight * 700 });
-    if (beat === 0) for (const [i, note] of chord.slice(1).entries()) for (const detune of [-7, 7]) tone(d, 'sawtooth', hertz(note, 2), at, long * 15, 0.016, { cut: 900 + fight * 500, attack: 0.25, detune: detune + i });
-    if (fight > 0.25) tone(d, 'triangle', hertz(chord[1 + ((step * 2 + (beat >> 2)) % 3)]!, 3), at, long * 1.2, 0.028 * fight);
-    if (fight > 0.15) {
-      if (beat % 8 === 0 || (beat === 10 && fight > 0.6)) tone(d, 'sine', 125, at, 0.16, 0.42 * Math.min(1, fight + 0.3), { to: 42 });
-      if (beat % 8 === 4) noise(d, at, 0.17, 0.13 * Math.min(1, fight + 0.3), 'bandpass', 1900, 1300, 0.6);
-      if (beat % 2 === 0) noise(d, at, 0.035, 0.04 * fight, 'highpass', 7500);
-    }
-    const note = LEAD[bar % 8]![beat]!;
-    if (bar >= 8 && note !== '.') for (const detune of [-5, 5]) tone(d, 'sawtooth', hertz(PITCH[note]!, 3), at, long * 5, 0.028, { cut: 2400, attack: 0.02, detune });
-  };
-
   const tick = () => {
     const context = audioContext();
     if (!context) return;
@@ -128,20 +104,16 @@ export function playCockpit(): () => void {
     whineGain.gain.setTargetAtTime(0.006, now, 0.2);
     // Aviso de misil: pitidos cada vez más seguidos.
     if (mix.lock && now > beep) {
-      tone(d, 'square', mix.lock === 3 ? 1480 : mix.lock === 2 ? 1180 : 880, now, mix.lock === 3 ? 0.07 : 0.05, mix.lock === 1 ? 0.018 : 0.035);
+      tone(d, 'square', mix.lock === 3 ? 1480 : mix.lock === 2 ? 1180 : 880, now, mix.lock === 3 ? 0.07 : 0.05, mix.lock === 1 ? 0.03 : 0.075);
       beep = now + [1, 0.34, 0.24, 0.13][mix.lock]!;
     }
-    if (next < now) next = now + 0.05;
-    while (next < now + 0.16) {
-      music(d, next);
-      next += 60 / BPM / 4;
-      step += 1;
-    }
+    score.follow(mix.fight, mix.lock >= 2);
   };
   tick();
   const timer = setInterval(tick, 50);
   return () => {
     clearInterval(timer);
+    score.stop();
     if (desk === mine) desk = null;
     const last = mine;
     if (!last) return;

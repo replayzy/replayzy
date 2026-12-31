@@ -8,6 +8,7 @@ import type { BattleEvent, Dir, Flyer, Foe } from './battle';
 import { floorAt, landOf } from './land';
 import { LEVELS } from './levels';
 import type { FoeKind, Speaker } from './levels';
+import { rewind } from './score';
 import { effects, mix } from './sound';
 import type { Jet } from './view/jets';
 import { SkyWorld } from './view/world';
@@ -55,6 +56,8 @@ export class CotaCeroScene extends BaseScene {
 
   constructor(api: SceneApi) {
     super(api);
+    rewind();
+    mix.fight = 0.3;
     const mission = LEVELS.find(({ id }) => id === api.level) ?? LEVELS[0]!;
     this.kind = api.skin in PAINTS ? api.skin : 'vencejo';
     this.paint = PAINTS[this.kind]!;
@@ -313,7 +316,7 @@ export class CotaCeroScene extends BaseScene {
       }
     }
     const { alarm } = battle;
-    const action = battle.foes.some((foe) => foe.air && Math.hypot(foe.x - me.x, foe.z - me.z) < 2600);
+    const action = !this.over && battle.foes.some((foe) => Math.hypot(foe.x - me.x, foe.z - me.z) < (foe.air ? 2600 : 1900));
     mix.speed = clamp(me.speed / 300, 0, 1);
     mix.heat = this.wreck ? 0 : me.heat;
     mix.low = clamp(1 - battle.altitude / 160, 0, 1);
