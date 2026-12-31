@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Sandcastle is tower defense on the beach. Crabs, seagulls and other critters march toward your flags, and you place toy towers on the sand to turn them back. You pay for towers with the shells they drop. There are twelve beaches, six kinds of toy and seven kinds of enemy, the crab king included."
+  ],
+  "tips": [
+    "Build where the path bends. A tower on a curve hits the same crab for longer.",
+    "A few upgraded towers usually do better than many basic ones; there is even a mission for winning with six or fewer.",
+    "Only the pistol and the jellyfish can reach seagulls, so have at least one of them ready.",
+    "Keep the wave for a big group and the ice cream for when something fast slips through."
+  ],
+  "faq": [
+    [
+      "Can I speed up a wave?",
+      "Yes. Press Space to call the next wave early and F to make time go faster."
+    ],
+    [
+      "What do the starfish do?",
+      "They buy permanent upgrades: more shells at the start, stronger or longer-range towers, faster powers and one extra flag to lose."
+    ]
+  ]
+}

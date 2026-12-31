@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Fábrica de Chicles es un juego de burbujas dentro de una máquina de bolas. Hay osos de gominola atrapados entre los chicles, y los liberas juntando tres o más del mismo color. Si revientas el que sujeta a otros, cae todo lo que había debajo. Cada pedido trae una colocación más enrevesada."
+  ],
+  "tips": [
+    "Mira arriba antes de disparar. Reventar un chicle cerca del techo vale más que cinco abajo.",
+    "Rebota en el cristal para llegar adonde no alcanzas en línea recta.",
+    "Cambia de chicle cuando el color no te sirva, en vez de pegarlo en cualquier sitio.",
+    "Guarda las bombas de regaliz para un nudo de colores mezclados alrededor de un oso."
+  ],
+  "faq": [
+    [
+      "¿Por qué baja el techo?",
+      "Por los fallos. Tras cinco tiros sin reventar nada, baja una fila. La mejora Techo firme te da más margen."
+    ],
+    [
+      "¿Cuándo se completa un pedido?",
+      "Cuando todos los osos están libres. No hace falta vaciar la máquina, así que ve directo a lo que los sujeta."
+    ]
+  ]
+}

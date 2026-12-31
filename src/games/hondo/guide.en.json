@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "In Deep Down you pilot a submarine through a cave with no end, using a single button. Hold to rise, let go to sink. The air is running out, so every bottle counts, and between you and the next one there are jellyfish, mines and barracudas. The cave goes from the reef to a shipwreck, the abyss and a sunken city."
+  ],
+  "tips": [
+    "Tap in short pulses to stay level. Long presses throw you against the ceiling.",
+    "The strings of pearls show a safe line through the cave. Follow them when you can’t see the way.",
+    "Go for the air bottle even if you lose some pearls.",
+    "Torpedoes fire by themselves at whatever is straight ahead. Line up with a mine from a distance and they’ll clear it."
+  ],
+  "faq": [
+    [
+      "How many hits can I take?",
+      "Three. The Double hull upgrade adds another one and can be bought twice."
+    ],
+    [
+      "Where do the torpedoes come from?",
+      "From the boxes you find on the way. Each one brings a few, and more if you improve them at the dock."
+    ]
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "intro": [
+    "En los juegos de física la protagonista es la gravedad. Eliges un ángulo, una fuerza o un momento, sueltas y miras qué pasa, que no siempre es lo que tenías pensado. Esa sorpresa es la razón de que cueste dejarlos: cada intento te enseña un poco cómo caen, se balancean y rebotan las cosas.",
+    "[Gallina Bala](/games/gallina-bala) es el que antes se entiende. [Minigolf Marciano](/games/minigolf-marciano) y [Chapas](/games/chapas) van de apuntar con cuidado y funcionan muy bien entre dos, y [Volcán](/games/volcan) es una mesa de pinball de las de antes, con sus luces y sus gomas."
+  ],
+  "tips": [
+    "Haz del primer intento una prueba: mira hasta dónde llega y corrige desde ahí.",
+    "Cambia el ángulo o la fuerza, pero no los dos a la vez.",
+    "Usa las paredes. Un rebote llega muchas veces adonde no llega un tiro recto.",
+    "Suelta un poco antes de lo que crees. Casi todo el mundo suelta tarde."
+  ],
+  "faq": [
+    [
+      "¿Hay suerte de por medio?",
+      "Muy poca. El mismo tiro en el mismo sitio hace lo mismo, así que lo que aprendes te sirve la próxima vez."
+    ],
+    [
+      "¿Cuáles van por niveles y cuáles no tienen final?",
+      "Minigolf Marciano, Alunizaje y Chapas van por niveles. En Gallina Bala, Botarín, Liana y Volcán juegas a batir tu récord."
+    ]
+  ]
+}

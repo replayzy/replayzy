@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Gum Factory is a bubble shooter inside a gumball machine. Gummy bears are trapped among the gum, and you set them free by joining three or more of the same color. When you burst the piece that holds others up, everything below falls at once. Every order brings a trickier arrangement."
+  ],
+  "tips": [
+    "Look up before you shoot. Bursting one piece near the top is worth more than five at the bottom.",
+    "Bounce off the glass to reach the spots you can’t hit in a straight line.",
+    "Swap the gumball when the color doesn’t help instead of sticking it anywhere.",
+    "Save the licorice bombs for a knot of mixed colors around a bear."
+  ],
+  "faq": [
+    [
+      "Why does the ceiling come down?",
+      "Because of misses. After five shots without a burst it drops one row. The Solid ceiling upgrade gives you more room before that happens."
+    ],
+    [
+      "When is an order finished?",
+      "When every bear is free. You don’t have to empty the machine, so go straight for what holds the bears."
+    ]
+  ]
+}

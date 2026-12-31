@@ -1,0 +1,41 @@
+{
+  "title": "Contact",
+  "lead": "A real person reads what you send.",
+  "sections": [
+    {
+      "title": "Write to us",
+      "text": [
+        "Our email address is {email}. You can write in English or Spanish."
+      ]
+    },
+    {
+      "title": "If a game doesn’t work",
+      "text": [
+        "Tell us what happened and we’ll try to reproduce it. These details help a lot:"
+      ],
+      "list": [
+        "The name of the game and the level or point where it failed.",
+        "Your phone or computer and the browser you use.",
+        "What you were doing just before, and a screenshot if you have one."
+      ]
+    },
+    {
+      "title": "Your data and your account",
+      "text": [
+        "You can delete your account yourself from [your profile](/profile), without writing to us. If you want to see or correct your data, or have a question about it, write to the same address. [Privacy](/privacy) explains what we store."
+      ]
+    },
+    {
+      "title": "Report someone or something",
+      "text": [
+        "If a player uses an offensive name, or you believe something on the website infringes your rights, send us the link and explain the problem. We’ll look into it and remove whatever shouldn’t be there."
+      ]
+    },
+    {
+      "title": "Ideas and collaborations",
+      "text": [
+        "Suggestions for games, corrections to translations and proposals to work together are welcome. We can’t promise to do everything, but we do take note of it."
+      ]
+    }
+  ]
+}

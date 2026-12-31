@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Matryoshka is a sliding puzzle in a doll shop. Each swipe moves every doll, and when two equal ones meet, one goes inside the other and the next size appears. While you do that, customers ask for a certain doll and pay well for it. The stall travels from a snowy market to a palace, and there are twelve dolls to discover."
+  ],
+  "tips": [
+    "Keep your biggest doll in a corner and build toward it.",
+    "Choose two directions for most of your moves. Swiping all four ways scatters everything.",
+    "Before selling the doll a customer wants, check that you don’t need it for a pair.",
+    "Nailed crates take up room. Join dolls right beside one and it opens."
+  ],
+  "faq": [
+    [
+      "What does the saw do?",
+      "It removes a doll that’s in the way. Every three orders you serve give you another one."
+    ],
+    [
+      "What is the last doll like?",
+      "It’s number twelve, and we would rather not spoil it. Getting doll 10 already takes a very tidy board."
+    ]
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "En Canoa Brava empuja el río y tú diriges. Baja retorciéndose desde el valle por un cañón y una jungla hasta el glaciar, con rocas, troncos, remolinos y cocodrilos de por medio. Lo que suma es pasar por las puertas, pescar truchas y saltar cascadas."
+  ],
+  "tips": [
+    "Mira el fondo del río, no la proa. Cuando la roca está cerca ya es tarde para girar.",
+    "Encadena las puertas una tras otra. Si fallas una, se corta la cadena.",
+    "Cada trucha vale tres puntos, pero una trucha junto a un remolino no vale una canoa.",
+    "Céntrate antes de una cascada para caer con sitio a los dos lados."
+  ],
+  "faq": [
+    [
+      "¿Cuántos golpes aguanta la canoa?",
+      "Unos pocos. Los flotadores del río te salvan de un golpe, y la mejora Canoa de roble añade un golpe más."
+    ],
+    [
+      "¿Cómo se dirige mejor en el ordenador?",
+      "Las flechas van bien para corregir poco. Si prefieres curvas suaves, mantén el botón del ratón y la canoa sigue al cursor."
+    ]
+  ]
+}

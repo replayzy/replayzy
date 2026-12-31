@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Slice & Roll is a sushi kitchen where the ingredients jump over the waves and you cut them in the air. Orders on the board ask for certain pieces, one stroke can catch several, and the pufferfish must never be touched. The scenery changes through four landscapes that look like Japanese prints."
+  ],
+  "tips": [
+    "Wait a moment so two or three pieces line up, then cut them with a single stroke.",
+    "Watch the top of the jump. That is when pieces are slowest and easiest to reach.",
+    "Look at the order board between waves and go for what it asks before cutting everything.",
+    "When a pufferfish jumps in the middle, use two short strokes, one on each side."
+  ],
+  "faq": [
+    [
+      "How do I lose?",
+      "By running out of lives. You have three, and you lose one for each piece you drop and each pufferfish you touch. The Patient customer upgrade adds another."
+    ],
+    [
+      "What are the special pieces?",
+      "Golden koi, wasabi and giant tuna. Wasabi doubles everything for a while, and the tuna needs many cuts, so keep slicing until it leaves."
+    ]
+  ]
+}

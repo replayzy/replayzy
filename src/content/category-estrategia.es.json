@@ -1,0 +1,22 @@
+{
+  "intro": [
+    "Estos son los juegos donde decidir bien importa más que ir deprisa. Algunos son de tablero, como el cuatro en línea o el reversi; en otros defiendes una playa, conquistas un bosque o llevas un puesto de tacos. Todos comparten algo: cuando pierdes, casi siempre sabes por qué.",
+    "Para un duelo tranquilo abre [Cuatro Lunas](/games/cuatro-lunas) o [Gato Blanco, Gato Negro](/games/gato-blanco-gato-negro), que también se juegan entre dos. Si te gusta planear, [Castillo de Arena](/games/castillo-de-arena) es defensa de torres de la de siempre. [Micelio](/games/micelio) es el más intenso, porque todo pasa en tiempo real."
+  ],
+  "tips": [
+    "Piensa en lo que quiere tu rival antes que en lo que quieres tú.",
+    "Un buen sitio vale más que una ganancia rápida: una esquina, una curva del camino, una seta madre.",
+    "Guarda algo de reserva, sea una moneda, un poder o un hueco libre.",
+    "Después de perder, cambia una sola cosa. Así sabrás si era esa la causa."
+  ],
+  "faq": [
+    [
+      "¿La máquina juega muy bien?",
+      "Depende del rival. Los primeros se equivocan a propósito para que aprendas, y los últimos te hacen pensar."
+    ],
+    [
+      "¿A cuál podemos jugar en un solo móvil?",
+      "Cuatro Lunas y Gato Blanco, Gato Negro tienen un modo Duelo en el que dos personas se turnan en la misma pantalla."
+    ]
+  ]
+}

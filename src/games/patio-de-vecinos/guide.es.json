@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Patio de Vecinos es un puzle de apagar luces en un patio de vecinos. Un búho sereno llama a las ventanas, y cada llamada cambia esa ventana y las de al lado. El objetivo es dejar a todos dormidos. Los treinta y seis portales se agrupan en seis bloques, y cada uno presenta vecinos con sus propias normas."
+  ],
+  "tips": [
+    "Trabaja de arriba abajo. Cada fila se arregla llamando en la de debajo.",
+    "Llamar dos veces a la misma ventana no hace nada, y el orden da igual. Piensa en qué ventanas, no en cuándo.",
+    "La persiana naranja cambia toda su planta y la verde toda su columna. Decide esas primero.",
+    "Las ventanas con un aspa no quieren que las molesten: duérmelas desde fuera."
+  ],
+  "faq": [
+    [
+      "¿Qué significan las otras persianas?",
+      "La morada cambia las cuatro diagonales. La beis es de un abuelo sordo que solo se oye a sí mismo. Dos ventanas unidas por un tendedero cambian a la vez."
+    ],
+    [
+      "¿Cuántas llamadas hacen falta para las tres estrellas?",
+      "Las mínimas, que salen arriba junto a las tuyas. Una mejora te da una llamada de margen."
+    ]
+  ]
+}

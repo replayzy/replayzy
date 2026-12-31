@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Taqueria puts you in charge of a taco stand for fifteen days, first in the neighborhood, then at the beach and finally at the fair. You heat tortillas, cook meat, add what each order says and serve before the customer gets tired. Grandmothers, mariachis, wrestlers and a very serious food critic all pass through."
+  ],
+  "tips": [
+    "Put meat on the griddle before anyone asks for it. It’s the slowest step.",
+    "Never fill the griddle completely: one free space saves you when a different order arrives.",
+    "Serve several customers in a row without a mistake to build a streak.",
+    "Pour the drinks while something is cooking."
+  ],
+  "faq": [
+    [
+      "I made the wrong taco. What do I do?",
+      "Tap it again to throw it away. It’s quicker than waiting for a customer who wants exactly that."
+    ],
+    [
+      "How many pesos do I need?",
+      "Each day has its own goal, shown before you open, with more pesos for two and three stars. Tips depend on how quickly you serve."
+    ]
+  ]
+}

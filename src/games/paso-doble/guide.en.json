@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Two-Step is a platform game where every jump changes the world. Camila the chameleon lives in blue and red at the same time: when she jumps, the blocks of one color vanish and the others appear. The twenty-four levels are divided into four acts and add springs, conveyor belts, magic hoops and colored spikes."
+  ],
+  "tips": [
+    "Before jumping, look at the color you’ll land on, not the one you’re standing on.",
+    "Jumping on the spot also changes the world. Use it to open a wall or make a floor appear.",
+    "Colored spikes hurt only when their color is on. Go through while they’re off.",
+    "Passing through a hoop is an extra change, so count it as another jump."
+  ],
+  "faq": [
+    [
+      "How do I get the three stars?",
+      "One for reaching the portal, another for the crystal and another for doing it in time."
+    ],
+    [
+      "Are there walls I can’t jump over?",
+      "Yes. Some can only be crossed with a spring, so if one jump isn’t enough, look for one nearby."
+    ]
+  ]
+}

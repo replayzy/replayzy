@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Rompehielos es un juego de romper bloques en un océano congelado. Tu barco es la pala, la boya es la bola y el hielo tiene capas. En los dieciséis mares hay bidones rojos que explotan, cañones de nieve que te disparan y dos icebergs gigantes. Las cajas naranjas sueltan mejoras, como cañones, redes y boyas incendiarias."
+  ],
+  "tips": [
+    "Pega con la punta del barco para que la boya salga con más ángulo.",
+    "Abre un hueco en un lado y cuela la boya por detrás del hielo. Allí arriba trabaja sola.",
+    "Busca los bidones rojos: un golpe bien puesto limpia una zona entera.",
+    "Si caen a la vez una caja y la boya, ve siempre a por la boya."
+  ],
+  "faq": [
+    [
+      "¿De qué dependen las estrellas?",
+      "De las boyas que pierdes. Abrir un mar sin perder ninguna da tres estrellas."
+    ],
+    [
+      "¿Cómo se vence a los icebergs gigantes?",
+      "Haz que la boya pegue siempre en el mismo lado y aléjate de la nieve. Si tienes cañones, es el momento."
+    ]
+  ]
+}

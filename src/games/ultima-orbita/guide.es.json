@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "En Última Órbita eres un cometa con un solo botón. Das vueltas a un planeta, te sueltas en el momento justo y vuelas al siguiente antes de que se cierre el anillo y se apague. El viaje tiene seis zonas, entre ellas los Anillos, el Cinturón helado y la Vía Láctea, y termina en la Última Frontera."
+  ],
+  "tips": [
+    "Los puntitos dicen hacia dónde saldrás. Toca cuando se pongan verdes.",
+    "Salta pronto cuando puedas: los saltos rápidos se encadenan y valen más.",
+    "Los planetas de lava dan más puntos pero se apagan antes. Aterriza ya pensando en el siguiente salto.",
+    "Las estrellas te lanzan más deprisa: mira qué hay detrás antes de ir."
+  ],
+  "faq": [
+    [
+      "¿Puedo saltarme un planeta?",
+      "Sí. Si los puntos llegan al que va después, puedes ir directo. Hasta hay una misión para eso."
+    ],
+    [
+      "¿Qué termina el viaje?",
+      "Fallar la siguiente órbita o quedarte hasta que se cierra el anillo. El Escudo de salida, que se compra con polvo estelar, te da un segundo intento."
+    ]
+  ]
+}

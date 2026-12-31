@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Goma Quemada es una carrera de coches de juguete contra cinco rivales. El coche acelera solo, así que todo depende de cómo tomas las curvas: si aguantas el derrape se carga el turbo y, al soltarlo a la salida, sale disparado. Hay ocho circuitos, de una playa al cráter de un volcán, y nueve coches."
+  ],
+  "tips": [
+    "Empieza el derrape antes de la curva, no en medio, y suéltalo cuando veas la salida.",
+    "Un derrape largo da mejor turbo, pero salirte de la pista cuesta más de lo que ganas.",
+    "Guarda un cohete para el final. Una ventaja temprana se pierde; una tardía, no.",
+    "Suelta el aceite en sitios estrechos, donde el de atrás no pueda rodearlo."
+  ],
+  "faq": [
+    [
+      "¿En qué gasto las primeras tuercas?",
+      "En Neumáticos si te sales mucho, en Motor si ya conduces limpio. Los dos tienen cinco niveles."
+    ],
+    [
+      "¿Cómo se mide el récord?",
+      "Por tiempo, así que menos es mejor. Las medallas están en 45, 35 y 28 segundos."
+    ]
+  ]
+}

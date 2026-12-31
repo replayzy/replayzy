@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Eco Estanque es un juego de memoria con un coro de ranas. El maestro Renato levanta la batuta, las ranas cantan y tú repites la melodía en el mismo orden. Cada ronda añade algo y cada uno de los seis estanques cambia una norma: niebla que tapa a las ranas, sitios que se intercambian o noches en que se canta al revés."
+  ],
+  "tips": [
+    "Recuerda la melodía y no las posiciones. Cada rana tiene su nota, y eso sirve incluso cuando cambian de sitio.",
+    "Parte las melodías largas en grupos de tres o cuatro notas.",
+    "En la niebla, guíate por el color de las notas. Cuando haya que cantar al revés, repítete las tres últimas notas mientras aún están frescas.",
+    "Usa el botón de repetir al empezar una ronda difícil, no cuando ya has dudado."
+  ],
+  "faq": [
+    [
+      "¿Se puede jugar sin sonido?",
+      "Sí, porque cada rana también se mueve al cantar. Con sonido es más fácil: tienes dos pistas en vez de una."
+    ],
+    [
+      "¿Para qué sirven las moscas?",
+      "Se cazan en los descansos entre estanques y compran mejoras, como un fallo más por partida o que las ranas canten más despacio."
+    ]
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "title": "Quiénes somos",
+  "lead": "Juegos originales que se abren al momento, hechos por un equipo pequeño.",
+  "sections": [
+    {
+      "title": "Qué es",
+      "text": [
+        "Replayzy es una colección de juegos para el navegador. Eliges uno, pulsas Jugar y empieza, en el móvil, la tableta o el ordenador. No hay que instalar nada y no necesitas cuenta.",
+        "Es un proyecto pequeño e independiente, llevado entre amigos. No hay ninguna empresa ni inversor detrás. Empezamos en diciembre de 2026 y seguimos añadiendo y mejorando juegos."
+      ]
+    },
+    {
+      "title": "Cómo hacemos los juegos",
+      "text": [
+        "Diseñamos y programamos todos los juegos que salen aquí. No insertamos juegos de otras webs ni publicamos copias de un catálogo, así que la mayoría no los encontrarás en otro sitio.",
+        "Algunos parten de una idea clásica, como la serpiente o el reversi, y la llevan a otro lado: un tren que crece vagón a vagón o unos gatos que cambian de bando en un tejado. A todos les pedimos lo mismo:"
+      ],
+      "list": [
+        "Que se entienda en menos de un minuto.",
+        "Que tenga su mundo, sus personajes, sus normas y una guía con trucos.",
+        "Que funcione igual de bien con el dedo que con el teclado.",
+        "Que sea apto para todas las edades, sin sangre ni palabrotas."
+      ]
+    },
+    {
+      "title": "Jugar con más gente",
+      "text": [
+        "Todos los juegos se pueden compartir. Una Party reúne a hasta ocho personas con un enlace, algunos juegos tienen Duelo para dos y el Reto del día es el mismo para todo el mundo. [Así funciona](/friends)."
+      ]
+    },
+    {
+      "title": "Por qué es gratis",
+      "text": [
+        "Todos los juegos son gratis, y también lo que hay en sus tiendas: las monedas se ganan jugando y no se pueden comprar. La web se mantiene con publicidad. En [Privacidad](/privacy) explicamos qué datos supone eso."
+      ]
+    },
+    {
+      "title": "Escríbenos",
+      "text": [
+        "Si algo no funciona o tienes una idea para un juego, queremos saberlo. En [Contacto](/contact) tienes cómo encontrarnos."
+      ]
+    }
+  ]
+}

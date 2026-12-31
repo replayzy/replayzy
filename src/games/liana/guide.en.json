@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Jungle Vine is about letting go at the right time. You hold to grab a vine, swing and release to fly to the next one over the river. The journey crosses the jungle, the ruins, the waterfalls and the jungle at night, with barrels that shoot you out and hippos you can bounce on."
+  ],
+  "tips": [
+    "Release while you’re rising forward, a little before the highest point. That’s where a perfect release is.",
+    "Don’t hang on for many swings. One good swing is usually enough.",
+    "In a barrel, wait until it points up and ahead before you tap.",
+    "If you fall short, look for a hippo: bouncing on one can save the trip."
+  ],
+  "faq": [
+    [
+      "What happens if I touch the water?",
+      "The trip ends, unless you have the Friendly log upgrade, which saves you from a dip."
+    ],
+    [
+      "What do the giant leaves do?",
+      "They let you glide for a while. Use them to cross the widest gaps or to line up with a row of mangoes."
+    ]
+  ]
+}

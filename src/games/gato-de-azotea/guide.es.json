@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Gato de Azotea es una carrera sin fin por los tejados de una ciudad. Hay tres carriles, chimeneas que se saltan, colada bajo la que agacharse y casetas a las que puedes subir. La luz cambia al avanzar: a los 550 metros se hace de noche, a los 1100 llega la nieve, a los 1650 el mediodía y a los 2200 has dado la vuelta al día."
+  ],
+  "tips": [
+    "Mira dos obstáculos más allá. Cambiar pronto de carril es más seguro que saltar en el último segundo.",
+    "Las casetas son una carretera alta. Arriba te ahorras buena parte del peligro y suele haber sardinas.",
+    "Puedes deslizar hacia abajo en el aire para caer antes y prepararte.",
+    "Coge los poderes con el camino despejado para no gastarlos esquivando."
+  ],
+  "faq": [
+    [
+      "¿Qué hacen los poderes?",
+      "El imán atrae sardinas, las alas te hacen volar por encima de todo, el doble multiplica puntos y sardinas y los muelles dan un supersalto."
+    ],
+    [
+      "¿Para qué son los nueve gatos?",
+      "Son nueve aspectos para tu corredor y se compran con sardinas. Las mejoras van aparte, así que elige si prefieres antes el estilo o llegar más lejos."
+    ]
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "title": "About Replayzy",
+  "lead": "Original games that open right away, made by a small team.",
+  "sections": [
+    {
+      "title": "What it is",
+      "text": [
+        "Replayzy is a collection of browser games. You choose one, press Play and it starts, on a phone, a tablet or a computer. There’s nothing to install, and you don’t need an account.",
+        "It’s a small, independent project run by friends. There’s no company or investor behind it. We began in December 2026 and keep adding and improving games."
+      ]
+    },
+    {
+      "title": "How we make the games",
+      "text": [
+        "We design and program every game that appears here. We don’t embed games from other sites or publish copies from a catalog, which is why you won’t find most of them anywhere else.",
+        "Some start from a classic idea, like the snake or reversi, and take it somewhere new: a train that grows car by car, or cats that change sides on a rooftop. We ask the same of each one:"
+      ],
+      "list": [
+        "You understand it in less than a minute.",
+        "It has its own world, characters and rules, and a guide with tips.",
+        "It works just as well with a finger as with a keyboard.",
+        "It’s suitable for all ages, with no blood and no strong language."
+      ]
+    },
+    {
+      "title": "Playing with others",
+      "text": [
+        "Every game can be shared. A Party brings together up to eight people with a link, a few games have a Duel for two, and the Daily gives everyone the same challenge. [Here’s how it works](/friends)."
+      ]
+    },
+    {
+      "title": "How it stays free",
+      "text": [
+        "All the games are free, and so is everything in their shops: the coins are earned by playing and can’t be bought. The website is supported by advertising. We explain which data that involves in [Privacy](/privacy)."
+      ]
+    },
+    {
+      "title": "Talk to us",
+      "text": [
+        "If something doesn’t work or you have an idea for a game, we’d like to hear from you. You’ll find how to reach us in [Contact](/contact)."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Torre Pastelera va de soltar pisos de tarta en el momento justo. Cada uno cuelga de un dirigible, tocas para soltarlo y lo que sobresale se corta, así que la tarta adelgaza cuando te descuidas. Crece del pueblo a las nubes, el atardecer y el espacio, y cada doce pisos entregas un pedido y empieza otra tarta encima."
+  ],
+  "tips": [
+    "Mira el borde del piso y no el centro. Se ve mejor cuándo coinciden.",
+    "Clava dos seguidos y la tarta vuelve a engordar. Así te recuperas de un mal corte.",
+    "Toca al ritmo del vaivén. El movimiento es regular, como una canción.",
+    "Cuando quede poca tarta, olvida la prisa y espera una vuelta más."
+  ],
+  "faq": [
+    [
+      "¿Cuándo se acaba la partida?",
+      "Cuando un piso cae del todo fuera. La mejora Red de azúcar salva el primero que se cae."
+    ],
+    [
+      "¿Qué mejora ayuda más al empezar?",
+      "Buen ojo, porque hace más fácil clavar un piso. Después, Molde grande te deja empezar con una tarta más ancha."
+    ]
+  ]
+}

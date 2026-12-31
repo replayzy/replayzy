@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Zero Altitude is air combat close to the ground. You fly with Mistral squadron against the Rooks through ten missions, from dawn to night, over mountains, a canyon, an archipelago and the towers of Port Alba. You have missiles for long range, a gun for short range, and flares and a barrel roll to stay alive."
+  ],
+  "tips": [
+    "Hold the enemy in front of you until the diamond turns red. Firing before that wastes the missile.",
+    "When the warning sounds, release flares and turn. Doing only one of the two is often not enough.",
+    "Brake to turn tighter when someone is on your tail, then use turbo to get out.",
+    "Flying low protects you, but look at the terrain and not only at the target."
+  ],
+  "faq": [
+    [
+      "Which controls are easier, mouse or keyboard?",
+      "The mouse makes aiming more precise, and the keyboard is enough to finish the missions. On a phone the gun fires by itself when you aim, so you only have to fly."
+    ],
+    [
+      "What are the wings I earn?",
+      "The currency for six jets and five upgrades: engine, wings, gun, missiles and armor."
+    ]
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "En Hondo pilotas un submarino por una cueva sin fin con un solo botón. Mantienes para subir y sueltas para bajar. El aire se acaba, así que cada botella cuenta, y entre tú y la siguiente hay medusas, minas y barracudas. La cueva va del arrecife al naufragio, el abismo y una ciudad hundida."
+  ],
+  "tips": [
+    "Da toques cortos para ir recto. Si mantienes mucho, acabas en el techo.",
+    "Las ristras de perlas marcan un paso seguro. Síguelas cuando no veas el camino.",
+    "Ve a por la botella de aire aunque pierdas unas perlas.",
+    "Los torpedos salen solos hacia lo que tengas justo delante. Ponte a la altura de una mina desde lejos y la quitarán."
+  ],
+  "faq": [
+    [
+      "¿Cuántos golpes aguanto?",
+      "Tres. La mejora Casco doble añade uno más y se puede comprar dos veces."
+    ],
+    [
+      "¿De dónde salen los torpedos?",
+      "De las cajas que encuentras por el camino. Cada una trae unos cuantos, y más si las mejoras en el dique."
+    ]
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "En Mosquito el que pica eres tú. Vuelas sobre camas, cocinas, pícnics y tiendas de campaña buscando la gota que marca dónde posarte, y la gente se defiende con palmadas, matamoscas, insecticida y raquetas eléctricas. Cuanto más cerca estés al escapar, más puntos."
+  ],
+  "tips": [
+    "El aro rojo es un reloj. Cuando se cierra del todo llegan las manos: sal un momento antes, no al principio.",
+    "El matamoscas cae donde ibas. Cambia de dirección en el último segundo.",
+    "El insecticida deja una nube que dura un rato: no vuelvas enseguida a ese sitio.",
+    "La raqueta barre toda la franja roja. Sal hacia un lado, nunca a lo largo."
+  ],
+  "faq": [
+    [
+      "¿Cuánto dura una noche?",
+      "Hasta que hayas picado las veces que pone arriba. Entonces empieza otra, en un sitio nuevo y con manos más rápidas."
+    ],
+    [
+      "¿Para qué sirve el acelerón?",
+      "Es una carrera corta para escapar. Tarda en recargarse, así que gastarlo en ir a por una gota te deja sin él cuando se cierra el aro."
+    ]
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Tessera is a nonogram with Roman mosaics. The numbers beside each row and column say how many tiles go together, and by crossing both you uncover a picture. Lina the lizard keeps you company through thirty-six mosaics in the rooms of a villa, from the workshop to the baths, and the last ones use numbers in color."
+  ],
+  "tips": [
+    "Start with the biggest numbers. In a row of ten, an 8 already tells you six tiles for certain.",
+    "Mark empty spaces with an X. They help as much as the tiles do.",
+    "When a row is finished, cross out what’s left and check the columns it touches.",
+    "If two numbers don’t fit in many ways, slide them mentally from one end to the other and keep what repeats."
+  ],
+  "faq": [
+    [
+      "How do the colored numbers work?",
+      "Each color makes its own group. Between two groups of the same color there is always a gap, but two different colors can touch."
+    ],
+    [
+      "What if I make a mistake?",
+      "The game tells you and counts it. No mistakes is worth three stars, one or two leave you with two stars and more than that with one."
+    ]
+  ]
+}

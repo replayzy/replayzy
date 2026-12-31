@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { Suspense, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { Share2 } from 'lucide-react';
 import { CATEGORIES } from '@/platform/registry/categories';
@@ -6,12 +6,14 @@ import { games, getGameBySlug } from '@/platform/registry/registry';
 import { relatedGames } from '@/platform/registry/recommend';
 import type { GameEntry } from '@/platform/registry/types';
 import { parseChallenge } from '@/platform/challenge/challenge';
+import { useGameGuide } from '@/platform/content/content';
 import { shareLink } from '@/platform/share';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { FavoriteButton } from '@/components/FavoriteButton';
 import { GameTile } from '@/components/GameTile';
 import { GameStage } from '@/components/GameStage';
 import { InstallButton } from '@/components/InstallButton';
+import { GuideText } from '@/components/GuideText';
 import { PlayerRecords } from '@/components/PlayerRecords';
 import { NotFoundPage } from './NotFoundPage';
 
@@ -78,6 +80,7 @@ export function GamePage() {
               {game.tags.map((tag) => <li key={tag}><Link to={`/games?q=${encodeURIComponent(tag)}`}>{tag}</Link></li>)}
             </ul>
           </section>
+          <Suspense><GameGuide game={game} /></Suspense>
         </div>
       </div>
       <aside className="game-page__more" aria-labelledby="more">
@@ -87,6 +90,11 @@ export function GamePage() {
       <ul className="tiles game-page__rest" aria-label="Todavía más juegos">{rest.map((item, i) => <GameTile key={item.id} game={item} size={i % 9 === 4 && i < rest.length - 9 ? 'm' : 's'} />)}</ul>
     </div>
   );
+}
+
+function GameGuide({ game }: { game: GameEntry }) {
+  const guide = useGameGuide(game.path);
+  return guide && <GuideText guide={guide} title={`Guía de ${game.title}`} />;
 }
 
 /** Todas las formas de jugar que tiene este juego. */

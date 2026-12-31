@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Drip is a plumbing puzzle. You turn glass pipes until the cold water reaches the glass and the hot water reaches the bathtub, without mixing them or leaving an open end. Its thirty plans go from the bathroom and the kitchen to the garden, a ship and a spa, with rusty pipes and gears that turn several pieces at once."
+  ],
+  "tips": [
+    "Begin at the exits and work back to the tap. An exit has only one way in; a tap may have several ways out.",
+    "Look at corners and edges first, where a pipe has fewer possible positions.",
+    "Decide which path belongs to hot and which to cold before turning anything in the middle.",
+    "Rusty pipes don’t turn, so they are free clues. Gears with the same number turn together: move them early."
+  ],
+  "faq": [
+    [
+      "What is the master wrench for?",
+      "It fixes a pipe for you when you’re stuck. There is a limit per plan, which grows with an upgrade."
+    ],
+    [
+      "How do I get three stars?",
+      "By solving the plan with few turns. If you know where each pipe goes before touching it, you’ll get them almost without trying."
+    ]
+  ]
+}

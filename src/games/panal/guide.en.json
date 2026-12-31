@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Honeycomb is a deduction game for people who enjoy minesweeper but hate guessing. Every number says how many wasps are around that cell, and each of the twenty-five hives can be solved by thinking. The shapes change, from flowers to hearts and stars, and later hives add signs that count whole rows and pollen that hides numbers."
+  ],
+  "tips": [
+    "Start with a number that touches exactly as many covered cells as it says. All of them are wasps.",
+    "Mark wasps with a leaf by holding your finger down. It avoids accidents.",
+    "When a number already has all its wasps marked, tap it and the rest around it opens.",
+    "Compare two neighboring numbers. What one knows and the other doesn’t usually solves the knot."
+  ],
+  "faq": [
+    [
+      "Do I ever have to guess?",
+      "Never. If you think you do, there’s a clue you haven’t used, often a sign on the edge that counts the entire row."
+    ],
+    [
+      "What do the stars depend on?",
+      "On the stings: none gives three stars, one gives two and more give one."
+    ]
+  ]
+}

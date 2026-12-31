@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Highway 84 is a race against the clock in five stages. The car accelerates by itself and you steer through traffic with an eighties sunset ahead. Each toll gives you more road and a choice, left or right, so two trips rarely cross the same scenery or reach the same ending."
+  ],
+  "tips": [
+    "Pass close to other cars. Near misses fill the nitro, and nitro is what beats the clock.",
+    "Save the nitro for straights. In a curve it pushes you toward the edge.",
+    "Aim for the ramp trucks: driving up one clears the traffic in front of you.",
+    "After a crash, look for an empty lane before chasing near misses again."
+  ],
+  "faq": [
+    [
+      "What are the tapes for?",
+      "They buy eight cars and five upgrades: engine, tires, nitro canister, a wristwatch that adds a few seconds, and a tape deck that puts more tapes on the road."
+    ],
+    [
+      "Does it matter which way I go at the toll?",
+      "Yes. There are six landscapes and each fork leads to a different one, so choosing the other side is how you find new endings."
+    ]
+  ]
+}

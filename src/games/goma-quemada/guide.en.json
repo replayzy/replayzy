@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Burnt Rubber is a toy-car race against five rivals. The car accelerates by itself, so everything depends on how you take the curves: hold a drift and the turbo charges, let go on the way out and it fires. There are eight tracks, from a beach to the crater of a volcano, and nine cars."
+  ],
+  "tips": [
+    "Start the drift before the curve, not in the middle, and release it when you see the exit.",
+    "A long drift gives a better turbo, but going off the track costs more than it gains.",
+    "Keep a rocket for the last lap. An early lead disappears; a late one doesn’t.",
+    "Drop oil in narrow places, where the car behind can’t go around it."
+  ],
+  "faq": [
+    [
+      "What should I spend my first nuts on?",
+      "Tires if you run off the road a lot, Engine if you already drive cleanly. Both have five levels."
+    ],
+    [
+      "How is the record measured?",
+      "By time, so less is better. The medals are at 45, 35 and 28 seconds."
+    ]
+  ]
+}

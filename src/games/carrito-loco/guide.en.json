@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Crazy Cart is a shopping trip with no brakes. You run through three aisles, jump over puddles and boxes, dodge the grandmother and take only what’s written on the list. The supermarket goes from the fruit stand to the frozen section, the toys and the garden center."
+  ],
+  "tips": [
+    "Read the list first and the shelf second. Grabbing something that isn’t on it is a mistake.",
+    "Changing aisle is quicker than jumping. Leave the jump for when all three are blocked.",
+    "Boxes, puddles and cans eat up your patience. When it’s low, let a product go by.",
+    "Rocket sodas are best on a crowded stretch, where you would otherwise be dodging."
+  ],
+  "faq": [
+    [
+      "What ends the game?",
+      "Running out of patience. Every collision takes some away, and the Patience upgrade lets you take one more knock."
+    ],
+    [
+      "What can I buy with coupons?",
+      "Eight customers to push the cart and five upgrades, such as greased wheels to change aisle faster or a fridge magnet that lasts longer."
+    ]
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Nobody jumps in Upside Down. When you press the button gravity flips and you run along the ceiling. The game lasts fifteen nights in a crooked mansion with gears, ghosts, keys and mirrors that fling you around, and on some of them a creature named Purple chases you."
+  ],
+  "tips": [
+    "Flip early. You need a moment to fall to the other side, so decide before you reach the edge.",
+    "Lanterns save your progress. Touch every one, even if it means stepping back.",
+    "When Purple is after you, forget the candy: the exit comes first.",
+    "Mirrors throw you back with force. Watch where they point before you run in."
+  ],
+  "faq": [
+    [
+      "How do I get three stars on a night?",
+      "Apart from getting out, look for the giant candies hidden in the mansion. They are usually behind a gate, on the ceiling or on the path that looks wrong."
+    ],
+    [
+      "Can I flip twice in the air?",
+      "At first you can’t. The Somersault upgrade gives you one extra flip before touching the ground again."
+    ]
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Cuatro Lunas es un cuatro en línea con más miga. Sueltas soles en un tablero de pie e intentas alinear cuatro antes que tu rival. Algunos huecos guardan estrellas, y con ellas lanzas cometas que rompen una ficha o provocas eclipses que las cambian de bando. Tus rivales son los doce signos del zodiaco y, al final, cuatro lunas."
+  ],
+  "tips": [
+    "Empieza por el centro. Por las columnas de en medio pasan más líneas ganadoras que por los lados.",
+    "Antes de soltar una ficha, mira qué le regalas a tu rival en el hueco de encima.",
+    "Prepara dos amenazas a la vez. Una se tapa; dos, no.",
+    "No gastes la estrella en el primer cometa: vale más cuando deshace una fila de tres."
+  ],
+  "faq": [
+    [
+      "¿Todos los rivales juegan igual?",
+      "No. Son dieciséis y cada uno tiene su estilo: el plan que gana a Leo puede quedarse corto contra Capricornio o la Luna Llena."
+    ],
+    [
+      "¿Puedo jugar con un amigo?",
+      "Sí, en el modo Duelo. Dos personas pueden compartir pantalla o jugar en línea con un enlace."
+    ]
+  ]
+}

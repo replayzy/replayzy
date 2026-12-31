@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "In Garden Siege a scarecrow defends a vegetable patch with a slingshot full of peas. The peas fire by themselves and you decide where. Snails, rabbits, crows and moles come in waves, and after each one you pick an upgrade card. Every few waves there’s a boss, and the worst is the Mole King."
+  ],
+  "tips": [
+    "Aim at whatever is closest to the vegetables, not at whatever is biggest.",
+    "Crows arrive from the air and quickly. Take care of them before going back to the snails.",
+    "Pick cards that go together. Three that improve the same thing do more than three different ones.",
+    "Spike the Hedgehog is one of the cards. Once he’s with you, he rolls across the garden every few seconds without being asked."
+  ],
+  "faq": [
+    [
+      "When does the game end?",
+      "When the critters finish the vegetables. There are six. Each fence stops one bite, and with an upgrade you start with some already up."
+    ],
+    [
+      "What changes from one game to the next?",
+      "The cards you’re offered. The seeds you earn also buy permanent upgrades, like stronger peas or an extra card to choose from."
+    ]
+  ]
+}

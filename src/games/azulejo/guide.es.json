@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "En Azulejo revistes fachadas antiguas con piezas pintadas. Las arrastras al paño y cada fila o columna completa desaparece y se cobra. Además, cada encargo pide unos dibujos, como soles, peces o gallos, así que importa tanto dónde completas la línea como completarla."
+  ],
+  "tips": [
+    "Deja siempre una zona grande libre para las piezas grandes. Las pequeñas caben en cualquier parte; las otras, no.",
+    "Coloca los dibujos del encargo en líneas casi llenas y los recogerás con la siguiente pieza.",
+    "Quitar dos o tres líneas a la vez da más que hacerlas de una en una.",
+    "Usa el martillo en la tesela suelta que estropea una línea, no en el primer hueco que veas."
+  ],
+  "faq": [
+    [
+      "¿Cuándo termina la partida?",
+      "Cuando no cabe ninguna de tus piezas. Antes tienes tres ayudas: un martillo que rompe un azulejo, un giro para rotar una pieza y un cambio para pedir otra."
+    ],
+    [
+      "¿Hay límite de tiempo?",
+      "No. Puedes mirar el paño todo lo que quieras, así que va bien para un rato tranquilo."
+    ]
+  ]
+}

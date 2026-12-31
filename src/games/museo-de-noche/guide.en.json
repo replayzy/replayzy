@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Night Museum is a stealth game by turns. Mapi wants to photograph every painting and leave without being seen, and the guards move only when she does. That turns each room into a puzzle you can study calmly. There are thirty-six, in six exhibitions: portraits, Egypt, dinosaurs, space, the ocean and a last one."
+  ],
+  "tips": [
+    "Spend a turn waiting. Letting a guard go past is often better than going around.",
+    "Orange corners warn you which tiles will be lit next.",
+    "Lasers follow a count: two turns on, two turns off. Arrive on the first one off.",
+    "A plant hides you completely, even with the light right on top."
+  ],
+  "faq": [
+    [
+      "What happens if a guard sees me?",
+      "You go on, but you lose the chance of three stars. After too many times you have to leave the room and try again."
+    ],
+    [
+      "What do I need for three stars?",
+      "Not being seen and not taking much longer than the ideal number of turns, which is shown at the top."
+    ]
+  ]
+}

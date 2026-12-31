@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Rooftop Cat is an endless run over the roofs of a city. There are three lanes, chimneys to jump, laundry to duck under and sheds you can climb. The light changes as you advance: night falls at 550 meters, snow appears at 1100, midday at 1650, and at 2200 you have gone all the way around the clock."
+  ],
+  "tips": [
+    "Look two obstacles ahead. Switching lanes early is safer than a last-second jump.",
+    "The sheds are a high road. Up there you skip a good part of the danger and usually find sardines.",
+    "You can swipe down in the air to land sooner and be ready for what’s next.",
+    "Take a power-up when the way is clear so you don’t waste it dodging."
+  ],
+  "faq": [
+    [
+      "What do the power-ups do?",
+      "A magnet pulls in sardines, wings let you fly over everything, the double multiplies points and sardines, and springs give you a super jump."
+    ],
+    [
+      "What are the nine cats for?",
+      "They are nine looks for your runner, bought with sardines. Upgrades are separate, so choose whether you want style or a longer run first."
+    ]
+  ]
+}

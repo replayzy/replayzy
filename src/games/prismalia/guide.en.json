@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Prismalia is a puzzle about light. You turn mirrors on an optics table so each beam reaches its crystal, and a firefly called Lumi goes with you. Beams of red, green and blue mix when they meet, some mirrors split the light and colored glass lets only its own color through. There are forty-eight windows in six halls."
+  ],
+  "tips": [
+    "Begin with the crystal and follow the path back. Usually only one mirror can reach it.",
+    "The dots on a crystal are the colors it needs. Two dots mean two beams have to meet there.",
+    "A striped mirror sends half of the light on and half to the side. Look for a use for both.",
+    "Colored glass can clean a mixed beam before it gets to a picky crystal."
+  ],
+  "faq": [
+    [
+      "Which colors can I mix?",
+      "Red and green make yellow, green and blue make cyan, and red and blue make magenta. All three together give white. It’s the way light works in real life."
+    ],
+    [
+      "Are all the windows possible?",
+      "Yes. Every solution has been checked, and the minimum number of turns is shown at the top. Matching it gives three stars."
+    ]
+  ]
+}

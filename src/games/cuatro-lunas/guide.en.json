@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Four Moons is four in a row with extra rules. You drop suns into a standing board and try to line up four before your rival. Some spaces hold stars, and with stars you launch comets that break a piece or trigger eclipses that make pieces change sides. Your rivals are the twelve zodiac signs and, at the end, four moons."
+  ],
+  "tips": [
+    "Start in the center. More winning lines go through the middle columns than through the sides.",
+    "Before you drop a piece, check what the space above it gives your rival.",
+    "Build two threats at once. One can be blocked, two can’t.",
+    "Don’t spend your star on the first comet: it’s worth more when it undoes a row of three."
+  ],
+  "faq": [
+    [
+      "Do all rivals play the same way?",
+      "No. There are sixteen, each with a different style, so a plan that beats Leo may not be enough for Capricorn or the Full Moon."
+    ],
+    [
+      "Can I play with a friend?",
+      "Yes, in Duel mode. Two people can share the same screen or play online with a link."
+    ]
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "In Lisbon Tiles you cover old façades with painted pieces. Drag them onto the wall, and any full row or column is cleared and paid. Each order also asks for certain drawings, such as suns, fish or roosters, so where you complete a line matters as much as completing it."
+  ],
+  "tips": [
+    "Keep one large open area for the big pieces. Small ones fit anywhere, big ones don’t.",
+    "Put the drawings from the order on lines that are nearly full, so you collect them with the next piece.",
+    "Clearing two or three lines at once pays more than doing them one at a time.",
+    "Use the hammer on the single tile that ruins a line, not on the first gap you see."
+  ],
+  "faq": [
+    [
+      "When does a game end?",
+      "When none of your pieces fits. Before that you have three rescues: a hammer to break a tile, a turn to rotate a piece and a swap to change it."
+    ],
+    [
+      "Is there a time limit?",
+      "No. You can look at the wall for as long as you want, which makes it a good game for a quiet break."
+    ]
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Corta Rollo es una cocina de sushi donde los ingredientes saltan sobre las olas y los cortas en el aire. Las comandas de la tabla piden piezas concretas, un trazo puede llevarse varias y al pez globo no se le toca. El paisaje cambia por cuatro escenarios de estampa japonesa."
+  ],
+  "tips": [
+    "Espera un momento a que se junten dos o tres piezas y córtalas de un solo trazo.",
+    "Fíjate en lo alto del salto: ahí van más despacio y son más fáciles.",
+    "Entre salto y salto mira la comanda y ve primero a por lo que pide.",
+    "Si salta un pez globo en medio, haz dos trazos cortos, uno a cada lado."
+  ],
+  "faq": [
+    [
+      "¿Cómo se pierde?",
+      "Cuando te quedas sin vidas. Tienes tres, y pierdes una por cada pieza que cae y por cada pez globo que tocas. La mejora Cliente paciente añade otra."
+    ],
+    [
+      "¿Qué piezas especiales hay?",
+      "Koi dorado, wasabi y atún gigante. El wasabi lo dobla todo un rato, y el atún necesita muchos cortes: no pares hasta que se vaya."
+    ]
+  ]
+}

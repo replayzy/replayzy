@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "In Mosquito you are the one who bites. You fly over beds, kitchens, picnics and tents looking for the drop that marks where to land, and people defend themselves with claps, swatters, insect spray and electric rackets. The closer you are when you escape, the more points you get."
+  ],
+  "tips": [
+    "The red ring is a clock. When it closes completely, the hands arrive: leave a moment before, not at the start.",
+    "The swatter falls where you were heading. Change direction at the last second.",
+    "Spray leaves a cloud that stays for a while, so don’t go straight back to that spot.",
+    "The electric racket sweeps the whole red strip. Get out sideways, never along it."
+  ],
+  "faq": [
+    [
+      "How long is a night?",
+      "Until you’ve bitten the number of times shown at the top. Then the next night begins, with a new place and faster hands."
+    ],
+    [
+      "What is the burst for?",
+      "A short sprint to escape. It needs time to recharge, so using it to go after a drop often leaves you without it when the ring closes."
+    ]
+  ]
+}

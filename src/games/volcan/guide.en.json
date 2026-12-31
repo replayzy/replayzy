@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Volcano is a pinball table in the style of the seventies, with its wood, rubber and lights. You hit masks, knock down four totems and light three torches. With the torches burning, the ball that goes into the crater makes the volcano erupt: more balls come out and everything is worth double."
+  ],
+  "tips": [
+    "Don’t move both flippers at once. The one that has nothing to do leaves a gap in the middle.",
+    "Hold a flipper up to stop the ball, breathe and aim.",
+    "Light the torches first. Without them the crater doesn’t erupt.",
+    "Knock down the four totems before the eruption so the multiplier also counts in multiball."
+  ],
+  "faq": [
+    [
+      "What happens in multiball?",
+      "There are several balls on the table and points are doubled. As long as one is left you’re still playing, so don’t try to follow them all."
+    ],
+    [
+      "Can I save a ball that falls right away?",
+      "At the start there are a few seconds in which a lost ball comes back. The Ball saved upgrade makes that time longer."
+    ]
+  ]
+}

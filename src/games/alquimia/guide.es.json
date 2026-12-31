@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Alquimia es un puzle de ordenar líquidos. Cada matraz tiene capas mezcladas y queda listo cuando junta cuatro del mismo color. Las cuarenta recetas van de la botica al invernadero, el observatorio y la torre, y van añadiendo capas tapadas que no puedes ver y matraces sellados que hay que abrir."
+  ],
+  "tips": [
+    "Busca el color que ya está arriba en varios matraces. Si empiezas por ese, ganas sitio antes.",
+    "Cuida tu matraz vacío. Úsalo solo cuando sepas qué color vas a terminar ahí.",
+    "Si hay capas ocultas, destapa antes de ordenar: descubrir un color nuevo vale más que dejarlo todo bonito.",
+    "Si dos colores se bloquean, deshaz unos pasos en vez de empezar de cero. Casi siempre falla un vertido del principio."
+  ],
+  "faq": [
+    [
+      "¿El matraz de repuesto me quita una estrella?",
+      "Normalmente sí. Si compras la mejora Matraz de repuesto con tus gotas, el primero de cada receta sale gratis."
+    ],
+    [
+      "¿Qué gano al terminar recetas?",
+      "Gotas, que se gastan en mejoras y en ocho ayudantes. El tuyo se bebe cada poción que terminas, con resultados imprevisibles."
+    ]
+  ]
+}

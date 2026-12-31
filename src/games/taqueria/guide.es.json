@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "En Taquería llevas un puesto de tacos durante quince días: primero en el barrio, luego en la playa y al final en la feria. Calientas tortillas, haces la carne, añades lo que dice cada comanda y sirves antes de que el cliente se canse. Por la cola pasan abuelas, mariachis, luchadores y una crítica muy seria."
+  ],
+  "tips": [
+    "Pon carne en la plancha antes de que la pidan. Es lo que más tarda.",
+    "No llenes la plancha del todo: un hueco libre te salva cuando llega un pedido distinto.",
+    "Sirve a varios seguidos sin fallar para hacer racha.",
+    "Llena las bebidas mientras se hace algo en la plancha."
+  ],
+  "faq": [
+    [
+      "He montado mal un taco. ¿Qué hago?",
+      "Tócalo otra vez para tirarlo. Es más rápido que esperar a alguien que quiera justo eso."
+    ],
+    [
+      "¿Cuántos pesos necesito?",
+      "Cada día tiene su meta, que sale antes de abrir, y hacen falta más pesos para dos y tres estrellas. Servir rápido ayuda con las propinas."
+    ]
+  ]
+}

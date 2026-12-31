@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Cross, Duck! is a walk with a lot of traffic. You step forward one square at a time across roads, railway tracks and rivers, and if you stop for too long the seagull comes for you. The path goes through the city, the farm, the snow and the beach, and then starts around the world again."
+  ],
+  "tips": [
+    "Cross roads in two steps: get to the safe strip, look, and then go on.",
+    "Trains arrive with a warning. When it goes off, stay off the track however close the other side looks.",
+    "On the river you can only stand on logs and lily pads, and logs carry you sideways. Step off before the edge.",
+    "Going back a square is allowed and often saves the walk."
+  ],
+  "faq": [
+    [
+      "What do the cookies buy?",
+      "Ten animals to walk with, plus upgrades for the helmet, the wings, the magnet and the traffic officer who slows the cars down."
+    ],
+    [
+      "Why does the seagull appear?",
+      "Because you’re standing still. It’s the game’s way of keeping you moving, so take a step, even a sideways one."
+    ]
+  ]
+}

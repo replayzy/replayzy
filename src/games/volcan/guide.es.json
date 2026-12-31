@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Volcán es una mesa de pinball al estilo de los setenta, con su madera, sus gomas y sus luces. Golpeas máscaras, tumbas cuatro tótems y enciendes tres antorchas. Con las antorchas encendidas, la bola que entra en el cráter provoca la erupción: salen más bolas y todo vale el doble."
+  ],
+  "tips": [
+    "No muevas las dos palas a la vez. La que no hace falta deja un hueco en el centro.",
+    "Mantén una pala levantada para parar la bola, respira y apunta.",
+    "Enciende antes las antorchas. Sin ellas el cráter no entra en erupción.",
+    "Tumba los cuatro tótems antes de la erupción para que el multiplicador cuente también en la multibola."
+  ],
+  "faq": [
+    [
+      "¿Qué pasa en la multibola?",
+      "Hay varias bolas en la mesa y los puntos valen el doble. Mientras quede una sigues jugando, así que no intentes seguirlas todas."
+    ],
+    [
+      "¿Se salva una bola que cae enseguida?",
+      "Al principio hay unos segundos en los que la bola perdida vuelve. La mejora Bola a salvo alarga ese tiempo."
+    ]
+  ]
+}

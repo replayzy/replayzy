@@ -93,6 +93,9 @@ export function seoForPath(pathname: string): SeoData {
   if (path === '/favorites') return page(path, `Tus favoritos | ${BRAND}`, 'Los juegos que has guardado en Replayzy.', { index: false });
   if (path === '/profile') return page(path, `Tu perfil | ${BRAND}`, 'Tu nombre, tu avatar y tus récords en Replayzy.', { index: false });
   if (path === '/privacy') return page(path, `Privacidad | ${BRAND}`, 'Qué datos guarda Replayzy, para qué y cómo borrarlos.');
+  if (path === '/about') return page(path, `Quiénes somos | ${BRAND}`, 'Qué es Replayzy, cómo hacemos los juegos y cómo se mantiene gratis.');
+  if (path === '/contact') return page(path, `Contacto | ${BRAND}`, 'Escribe a Replayzy para avisar de un fallo, proponer un juego o preguntar por tus datos.');
+  if (path === '/terms') return page(path, `Condiciones de uso | ${BRAND}`, 'Las normas para jugar en Replayzy, tener una cuenta y compartir partidas.');
   return page(path, `Página no encontrada | ${BRAND}`, 'Esta página no existe en Replayzy.', { index: false });
 }
 
@@ -169,7 +172,7 @@ export function staticRoutes() {
     { path: '/friends', lastmod: undefined, sitemap: true },
     ...activeCategories().map(({ id }) => ({ path: `/categories/${id}`, lastmod: undefined, sitemap: true })),
     ...games.map((game) => ({ path: `/games/${game.slug}`, lastmod: game.publishedAt, sitemap: true })),
-    { path: '/privacy', lastmod: undefined, sitemap: true },
+    ...['/about', '/contact', '/terms', '/privacy'].map((path) => ({ path, lastmod: undefined, sitemap: true })),
     { path: '/favorites', lastmod: undefined, sitemap: false },
     { path: '/profile', lastmod: undefined, sitemap: false },
   ];

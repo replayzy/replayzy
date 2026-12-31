@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Gato Blanco, Gato Negro es un reversi de tejado. Colocas un gato negro y todos los blancos que queden en línea entre dos de los tuyos dan una voltereta y se vuelven negros. Hay tejados con chimeneas donde no cabe nadie, y sardinas que se cambian por ratones y cajas. Te esperan dieciséis rivales, hasta el Gato de la Luna."
+  ],
+  "tips": [
+    "Pelea por las esquinas. A un gato en una esquina no lo encierra nadie.",
+    "Evita las tejas pegadas a una esquina vacía, porque se la regalas a tu rival.",
+    "Al principio no pasa nada por cambiar a pocos. Tener muchos pronto le da al otro más sitios donde jugar.",
+    "Al final cuenta las tejas libres: quien coloca el último suele llevarse más."
+  ],
+  "faq": [
+    [
+      "¿Para qué son las cajas y los ratones?",
+      "Son trucos que se pagan con sardinas. Una caja protege a un gato para que no lo cambien, y un ratón se trae a tu bando el gato blanco que elijas."
+    ],
+    [
+      "¿Es lo mismo que el Othello?",
+      "La regla básica es la misma: encerrar y dar la vuelta. Las chimeneas, las sardinas y los tejados con formas raras son cosa nuestra y cambian qué tejas son buenas."
+    ]
+  ]
+}

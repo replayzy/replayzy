@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "¡Buuu! pasa en el cine Ideal, que está encantado. Recoges todas las palomitas de los pasillos mientras cuatro fantasmas, cada uno con sus manías, intentan asustarte. Se empieza en el vestíbulo, se sigue en el patio de butacas y se acaba en el sótano."
+  ],
+  "tips": [
+    "Aprende quién es quién. No todos los fantasmas persiguen igual, y reconocer al pesado ayuda mucho.",
+    "No cojas la linterna nada más verla. Espera a tener varios cerca y asústalos a todos con una.",
+    "Los túneles de los lados se conectan: entra por uno y sal por el otro para despistar a quien te siga.",
+    "Limpia las esquinas cuando los fantasmas estén lejos. Dejarlas para el final es como se pierden casi todas las partidas."
+  ],
+  "faq": [
+    [
+      "¿Qué son los aperitivos?",
+      "Premios que aparecen en el laberinto. Dan puntos, y con la mejora Carta del bar valen más."
+    ],
+    [
+      "¿Qué es un rollo?",
+      "Una ronda. Cuando recoges todas las palomitas termina el rollo y empieza el siguiente, algo más difícil."
+    ]
+  ]
+}

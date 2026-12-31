@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Paso Doble es un juego de plataformas donde cada salto cambia el mundo. Camila la camaleona vive a la vez en azul y en rojo: cuando salta, los bloques de un color desaparecen y salen los del otro. Los veinticuatro niveles se reparten en cuatro actos y añaden muelles, cintas, aros mágicos y espinas de color."
+  ],
+  "tips": [
+    "Antes de saltar mira el color donde vas a caer, no el que estás pisando.",
+    "Saltar en el sitio también cambia el mundo. Úsalo para abrir un muro o hacer aparecer un suelo.",
+    "Las espinas de color solo pinchan cuando toca su color. Pasa cuando estén apagadas.",
+    "Cruzar un aro es un cambio más, así que cuéntalo como otro salto."
+  ],
+  "faq": [
+    [
+      "¿Cómo se consiguen las tres estrellas?",
+      "Una por llegar al portal, otra por el cristal y otra por hacerlo a tiempo."
+    ],
+    [
+      "¿Hay muros que no se pueden saltar?",
+      "Sí. Algunos solo se pasan con un muelle, así que si no llegas de un salto, busca uno cerca."
+    ]
+  ]
+}

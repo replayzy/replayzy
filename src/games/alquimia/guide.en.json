@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Alchemy is a sorting puzzle with glass flasks. Each one holds layers of mixed-up liquid, and a flask is finished when it holds four layers of the same color. The forty recipes move from the shop to the greenhouse, the observatory and the tower, and they add covered layers you can’t see and sealed flasks you have to open."
+  ],
+  "tips": [
+    "Look for the color that already sits on top of several flasks. Gathering that one first frees space fastest.",
+    "Guard your empty flask. Pour into it only when you know which color you’re going to finish there.",
+    "With hidden layers, uncover before you tidy: a pour that reveals a new color is worth more than one that only looks neat.",
+    "If two colors block each other, undo a few steps rather than starting over. It’s usually one early pour that went wrong."
+  ],
+  "faq": [
+    [
+      "Does the spare flask cost me a star?",
+      "It normally does. Buy the Spare flask upgrade with your drops and the first one of each recipe is free."
+    ],
+    [
+      "What do I get for finishing recipes?",
+      "Drops, which you spend on upgrades and on eight helpers. Your helper drinks every potion you finish, with unpredictable results."
+    ]
+  ]
+}

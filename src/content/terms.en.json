@@ -1,0 +1,61 @@
+{
+  "title": "Terms of use",
+  "lead": "The rules for using Replayzy, in plain words.",
+  "sections": [
+    {
+      "title": "Using the website",
+      "text": [
+        "By playing on Replayzy you accept these terms. If you don’t agree with them, please don’t use the website. Playing is free and doesn’t require an account."
+      ]
+    },
+    {
+      "title": "Accounts",
+      "text": [
+        "Accounts are optional and are created with Google. You must be at least 14 years old to have one. You’re responsible for what is done with yours, and you can delete it whenever you like from [your profile](/profile)."
+      ]
+    },
+    {
+      "title": "What isn’t allowed",
+      "text": [
+        "We want everyone to be able to play in peace, so please don’t:"
+      ],
+      "list": [
+        "Use insulting names, names that impersonate someone or names that reveal personal details.",
+        "Cheat in shared games or alter scores with programs.",
+        "Attack the website, overload it or try to get into other people’s accounts.",
+        "Copy the games in order to publish them elsewhere without permission."
+      ]
+    },
+    {
+      "title": "Coins and shops",
+      "text": [
+        "The coins and items in the games have no monetary value. They can’t be bought, sold or exchanged for money, and we may change prices or balance to improve a game."
+      ]
+    },
+    {
+      "title": "Our content",
+      "text": [
+        "The games, drawings, texts, sounds and the Replayzy name belong to us or are used with a license that allows it. You may share links, record your games and publish the videos, even if you earn money with them."
+      ]
+    },
+    {
+      "title": "Advertising and links",
+      "text": [
+        "The website shows ads from third parties such as Google. We don’t choose each ad, and we aren’t responsible for the websites they lead to. In [Privacy](/privacy) you’ll see how to turn off personalized ads."
+      ]
+    },
+    {
+      "title": "Changes and guarantees",
+      "text": [
+        "We work to keep everything running, but the website is offered as it is: a game may fail, change or disappear, and progress saved only in your browser is lost if you clear it. This doesn’t affect the rights the law gives you as a consumer.",
+        "If we make an important change to these terms, we’ll publish it on this page. Last updated: December 31, 2026."
+      ]
+    },
+    {
+      "title": "Questions",
+      "text": [
+        "Write to us at {email} or see [Contact](/contact)."
+      ]
+    }
+  ]
+}

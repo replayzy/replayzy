@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Echo Pond is a memory game with a choir of frogs. Maestro Renato raises his baton, the frogs sing and you repeat the melody in the same order. Each round adds something, and each of the six ponds changes a rule: fog that hides the frogs, places that get swapped or nights when you have to sing backward."
+  ],
+  "tips": [
+    "Remember the tune, not the positions. Every frog has its own note, and that still helps when they change places.",
+    "Split long melodies into groups of three or four notes.",
+    "In the fog, go by the color of the notes. On the nights when you sing backward, say the last three notes to yourself while they are still fresh.",
+    "Use the repeat button at the start of a hard round, not after you have already doubted."
+  ],
+  "faq": [
+    [
+      "Can I play it without sound?",
+      "Yes, because each frog also moves when it sings. With sound it’s easier, since you have two clues instead of one."
+    ],
+    [
+      "What are the flies for?",
+      "You catch them in the breaks between ponds, and they buy upgrades such as one more mistake per game or slower singing."
+    ]
+  ]
+}

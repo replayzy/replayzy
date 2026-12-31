@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Cruza, Pato es un paseo con mucho tráfico. Avanzas casilla a casilla por calles, vías y ríos, y si te paras demasiado viene la gaviota a por ti. El camino pasa por la ciudad, la granja, la nieve y la playa, y después vuelve a empezar la vuelta al mundo."
+  ],
+  "tips": [
+    "Cruza las calles en dos tiempos: llega a la franja segura, mira y sigue.",
+    "Los trenes avisan. Cuando suene, no pises la vía por muy cerca que veas el otro lado.",
+    "En el río solo puedes estar sobre troncos y nenúfares, y los troncos te llevan de lado. Baja antes del borde.",
+    "Retroceder una casilla vale, y muchas veces salva el paseo."
+  ],
+  "faq": [
+    [
+      "¿Qué se compra con las galletas?",
+      "Diez animales para pasear, y mejoras para el casco, las alas, el imán y el agente que frena el tráfico."
+    ],
+    [
+      "¿Por qué aparece la gaviota?",
+      "Porque estás quieto. Es la forma del juego de que no te pares, así que da un paso, aunque sea de lado."
+    ]
+  ]
+}

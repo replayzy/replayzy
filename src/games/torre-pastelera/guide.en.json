@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Cake Tower is about dropping cake layers at the right moment. Each one swings from an airship, you tap to let go and whatever sticks out is cut off, so the cake gets thinner when you’re careless. It grows from the town to the clouds, the sunset and space, and every twelve layers you deliver an order and begin another cake on top."
+  ],
+  "tips": [
+    "Follow the edge of the layer, not its center. It’s easier to see when the edges line up.",
+    "Nail two in a row and the cake gets wider again. That’s how you recover from a bad drop.",
+    "Tap in time with the swing. The movement is regular, like a song.",
+    "When only a little cake is left, forget about speed and wait for one more swing."
+  ],
+  "faq": [
+    [
+      "When does the game end?",
+      "When a layer misses the cake completely. The Sugar net upgrade saves the first one that falls."
+    ],
+    [
+      "Which upgrade helps beginners most?",
+      "Good eye, because it makes a perfect drop easier. After that, Big tin starts you off with a wider cake."
+    ]
+  ]
+}

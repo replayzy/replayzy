@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Alunizaje va de caer despacio. La nave baja siempre, el motor es tu freno y solo te mueves de lado si la inclinas. En dieciséis rescates te posas junto a los astronautas perdidos, los recoges y los llevas a la base: primero en la Luna y después en Marte, Europa y Titán, donde se meten por medio el viento, los géiseres y los meteoritos."
+  ],
+  "tips": [
+    "Da toques cortos de motor en vez de mantenerlo. Gastas menos y no pierdes el control de la caída.",
+    "Quita la velocidad lateral cuando aún estás alto. Cerca del suelo solo quieres pensar en bajar.",
+    "Endereza la nave antes de tocar. Una toma suave pero torcida también hace daño.",
+    "Recoger a un astronauta te da algo de combustible, pero el rescate solo cuenta cuando la tripulación está en casa."
+  ],
+  "faq": [
+    [
+      "¿Qué mejora compro primero?",
+      "El Depósito, porque te da tiempo para aprender. Después, los Amortiguadores si aterrizas a lo bruto. Todo se paga con los créditos de los rescates."
+    ],
+    [
+      "¿Cómo se lleva la nave en el móvil?",
+      "Mantén el dedo en la pantalla para encender el motor. La nave se inclina hacia el lado donde lo pongas."
+    ]
+  ]
+}

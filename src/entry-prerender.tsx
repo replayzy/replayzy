@@ -2,11 +2,14 @@
 import { renderToString } from 'react-dom/server';
 import { StaticRouter } from 'react-router';
 import { App } from './app/App';
+import { loadAllContent } from './platform/content/content';
 import { BASE, LANG, localPath } from './i18n/lang';
 import { games, registryProblems } from './platform/registry/registry';
 import { absolute, renderHead, seoForPath, SITE_URL, staticRoutes } from './platform/seo/seo';
 
 export { absolute, BASE, LANG, localPath, registryProblems, SITE_URL, staticRoutes };
+
+await loadAllContent();
 
 export const renderPage = (path: string) => ({
   head: renderHead(seoForPath(path)),

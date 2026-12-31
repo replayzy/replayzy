@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Mailbox Express puts you in a sorting office with a truck about to leave. You look at the stamp and throw each envelope to the mailbox with the same picture. Every correct letter keeps the truck waiting a little longer. The route visits five towns, among them a harbor, a mountain village and a station on the Moon."
+  ],
+  "tips": [
+    "Read the next stamp while the current letter is still flying. Speed comes from looking ahead.",
+    "Throw flyers marked with a cross in the trash; they never go in a mailbox.",
+    "If the stamp is muddy, clean it first. Guessing costs more time than wiping.",
+    "Letters with a red ribbon are urgent and worth triple if you’re quick."
+  ],
+  "faq": [
+    [
+      "What does my carrier do?",
+      "Helps you sort. When you call for help, your carrier takes care of several letters; the Big bag upgrade makes that several more."
+    ],
+    [
+      "How are three mailboxes controlled on a keyboard?",
+      "The left and right arrows choose the side mailboxes, the up arrow the third one and the down arrow the trash. Space cleans the stamp."
+    ]
+  ]
+}

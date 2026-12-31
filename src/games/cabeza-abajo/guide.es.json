@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "En Cabeza Abajo nadie salta. Al pulsar el botón se da la vuelta la gravedad y corres por el techo. Son quince noches en una mansión torcida con engranajes, fantasmas, llaves y espejos que te lanzan, y en algunas te persigue un bicho llamado Morado."
+  ],
+  "tips": [
+    "Dale la vuelta pronto. Tardas un momento en caer al otro lado, así que decide antes de llegar al borde.",
+    "Los faroles guardan por dónde vas. Toca todos, aunque tengas que retroceder un paso.",
+    "Cuando te persiga Morado, olvida los caramelos: primero, la salida.",
+    "Los espejos te lanzan con fuerza. Mira hacia dónde apuntan antes de entrar."
+  ],
+  "faq": [
+    [
+      "¿Cómo consigo tres estrellas en una noche?",
+      "Además de salir, busca los caramelos gigantes escondidos. Suelen estar detrás de una reja, en el techo o en el camino que parece equivocado."
+    ],
+    [
+      "¿Puedo dar dos vueltas en el aire?",
+      "Al principio, no. La mejora Voltereta te da una vuelta extra antes de volver a tocar suelo."
+    ]
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Panal es un juego de deducción para quien disfruta del buscaminas pero odia adivinar. Cada número dice cuántas avispas hay alrededor de esa celda, y las veinticinco colmenas se resuelven pensando. Cambian las formas, de flores a corazones y estrellas, y más adelante llegan carteles que cuentan filas enteras y polen que tapa números."
+  ],
+  "tips": [
+    "Empieza por un número que toque justo tantas celdas tapadas como dice. Todas son avispas.",
+    "Marca las avispas con una hoja dejando el dedo pulsado. Evita accidentes.",
+    "Cuando un número tenga marcadas todas sus avispas, tócalo y se abre el resto.",
+    "Compara dos números vecinos. Lo que uno sabe y el otro no suele deshacer el nudo."
+  ],
+  "faq": [
+    [
+      "¿Alguna vez hay que adivinar?",
+      "Nunca. Si te lo parece, queda una pista sin usar, a menudo un cartel del borde que cuenta la fila entera."
+    ],
+    [
+      "¿De qué dependen las estrellas?",
+      "De los picotazos: sin ninguno son tres, con uno son dos y con más, una."
+    ]
+  ]
+}

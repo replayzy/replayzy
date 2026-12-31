@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "In Last Orbit you are a comet with one button. You go around a planet, let go at the right moment and fly to the next one before the ring closes and the planet goes dark. The trip has six zones, among them the Rings, the Frozen Belt and the Milky Way, and ends at the Final Frontier."
+  ],
+  "tips": [
+    "The little dots show where you’ll fly. Tap when they turn green.",
+    "Jump quickly when you can: fast jumps chain together and are worth more.",
+    "Lava planets give more points but go dark sooner. Land with your next jump in mind.",
+    "Stars launch you faster, so check what’s behind them before you go."
+  ],
+  "faq": [
+    [
+      "Can I skip a planet?",
+      "Yes. If the dots reach the one after it, you can jump straight there. There’s even a mission for it."
+    ],
+    [
+      "What ends a trip?",
+      "Missing the next orbit or staying until the ring closes. A starting shield, bought with stardust, gives you a second try."
+    ]
+  ]
+}

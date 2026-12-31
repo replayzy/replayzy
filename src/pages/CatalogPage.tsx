@@ -1,10 +1,13 @@
-import { useParams, useSearchParams } from 'react-router';
+import { Suspense } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { CATEGORIES, isCategoryId } from '@/platform/registry/categories';
 import type { CategoryId } from '@/platform/registry/categories';
-import { activeCategories, games, popularGames } from '@/platform/registry/registry';
+import { activeCategories, games, gamesInCategory, popularGames } from '@/platform/registry/registry';
 import { searchGames } from '@/platform/registry/search';
 import { CategoryBar } from '@/components/CategoryBar';
+import { GuideText } from '@/components/GuideText';
 import { GameGrid } from '@/components/GameGrid';
+import { useCategoryGuide } from '@/platform/content/content';
 import { NotFoundPage } from './NotFoundPage';
 import { LOCALE } from '@/i18n/lang';
 
@@ -88,6 +91,25 @@ export function CatalogPage() {
           <GameGrid games={popularGames().slice(0, 5)} />
         </div>
       )}
+      {category && <CategoryText id={category} />}
     </div>
   );
+}
+
+/** Los juegos de la categoría, uno a uno, y su guía. */
+function CategoryText({ id }: { id: CategoryId }) {
+  return (
+    <div className="category-text">
+      <Suspense><CategoryGuide id={id} /></Suspense>
+      <section aria-labelledby="one-by-one">
+        <h2 id="one-by-one">Los juegos, uno a uno</h2>
+        <dl>{gamesInCategory(id).map((game) => <div key={game.id}><dt><Link to={`/games/${game.slug}`}>{game.title}</Link></dt><dd>{game.description}</dd></div>)}</dl>
+      </section>
+    </div>
+  );
+}
+
+function CategoryGuide({ id }: { id: CategoryId }) {
+  const guide = useCategoryGuide(id);
+  return guide && <GuideText guide={guide} title={`Sobre los juegos de ${CATEGORIES[id].name.toLowerCase()}`} />;
 }

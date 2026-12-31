@@ -1,0 +1,41 @@
+{
+  "title": "Contacto",
+  "lead": "Lo que nos envías lo lee una persona.",
+  "sections": [
+    {
+      "title": "Escríbenos",
+      "text": [
+        "Nuestro correo es {email}. Puedes escribir en español o en inglés."
+      ]
+    },
+    {
+      "title": "Si un juego no funciona",
+      "text": [
+        "Cuéntanos qué ha pasado e intentaremos repetirlo. Estos datos ayudan mucho:"
+      ],
+      "list": [
+        "El nombre del juego y el nivel o el momento en que falló.",
+        "Tu móvil u ordenador y el navegador que usas.",
+        "Lo que hacías justo antes y, si la tienes, una captura."
+      ]
+    },
+    {
+      "title": "Tus datos y tu cuenta",
+      "text": [
+        "Puedes borrar tu cuenta desde [tu perfil](/profile), sin escribirnos. Si quieres ver o corregir tus datos, o tienes una duda sobre ellos, escribe al mismo correo. En [Privacidad](/privacy) explicamos qué guardamos."
+      ]
+    },
+    {
+      "title": "Avisar de alguien o de algo",
+      "text": [
+        "Si un jugador usa un nombre ofensivo o crees que algo de la web vulnera tus derechos, mándanos el enlace y explícanos el problema. Lo miraremos y quitaremos lo que no deba estar."
+      ]
+    },
+    {
+      "title": "Ideas y colaboraciones",
+      "text": [
+        "Las sugerencias de juegos, las correcciones y las propuestas para hacer algo juntos son bienvenidas. No podemos prometer hacerlo todo, pero lo apuntamos."
+      ]
+    }
+  ]
+}

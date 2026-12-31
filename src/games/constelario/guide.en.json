@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Constellary is an atlas of forty constellations to draw without lifting your finger. You have to go over every line once and never repeat one. Each space you close turns to crystal until the figure comes to life. Later skies, over the sea, the desert and the north, bring double lines, one-way lines and fog."
+  ],
+  "tips": [
+    "Count the lines that meet at each star. If a star has an odd number, it has to be the beginning or the end.",
+    "When no star is odd you can start anywhere, and you’ll finish where you began.",
+    "Don’t cross a line that leaves the rest of the drawing cut off behind you.",
+    "Double lines have to be crossed twice, and the green ones only go where the arrow points."
+  ],
+  "faq": [
+    [
+      "Why do some stars have a ring?",
+      "The ring marks a good place to start. On the hard charts, choosing the right first star is half the puzzle."
+    ],
+    [
+      "Do hints lower my stars?",
+      "Try without them first: there is a mission for solving charts with no hints. If you get stuck often, the Star chart upgrade adds one more hint to every chart."
+    ]
+  ]
+}

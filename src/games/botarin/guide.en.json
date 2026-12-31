@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Bounceling can’t fly, so you draw for him. Each line you trace in the notebook becomes a trampoline that throws him upward, and the ink rising from below keeps you from taking your time. As you climb, the pages change: a blackboard at 250 meters, colored card at 600 and the stars at 1000."
+  ],
+  "tips": [
+    "Draw short lines. They bounce harder than long ones.",
+    "Tilt the line toward the side where you want him to go. A flat one sends him straight up.",
+    "Draw a little ahead of his fall, not under his feet at the last moment.",
+    "Eight stars give you a bubble. Try to have it ready before a page full of sea urchins."
+  ],
+  "faq": [
+    [
+      "What makes me lose?",
+      "Touching a spiky urchin without protection or being caught by the ink. The Band-aid upgrade lets you survive one prick per game."
+    ],
+    [
+      "What do the rockets and erasers do?",
+      "They are items you pick up on the way: the rocket carries you up a good stretch and the eraser pops the sea urchins ahead. There is also a magnet that attracts stars."
+    ]
+  ]
+}

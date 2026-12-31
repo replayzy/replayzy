@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Tren de la Tarde coge el juego de la serpiente y lo pone sobre raíles. Cada viajero que recoges añade un vagón y, con el tren lleno, tienes que llegar a la estación sin cruzarte con tu cola. Las líneas pasan por trigales, la costa, la montaña nevada y la gran ciudad, con túneles, vacas en la vía y sacas de correo."
+  ],
+  "tips": [
+    "Deja siempre una salida libre para la cola. Antes de meterte en una esquina, piensa cómo saldrás.",
+    "Con el tren largo, ve por el borde y deja el centro libre.",
+    "Las vacas no se apartan. Rodéalas, o coge el quitapiedras y pasa.",
+    "Los túneles te cambian de sitio al momento, muy útil cuando la cola te encierra."
+  ],
+  "faq": [
+    [
+      "¿Qué son los silbatos?",
+      "Tus vidas. Un descarrilamiento gasta uno y empiezas con tres. La mejora Silbato de repuesto te da más."
+    ],
+    [
+      "¿Merece la pena el correo?",
+      "Sí, si pilla de paso. Las sacas desaparecen al rato, y con la mejora Saca grande esperan más y pagan más."
+    ]
+  ]
+}

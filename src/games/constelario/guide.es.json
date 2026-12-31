@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Constelario es un atlas de cuarenta constelaciones que se dibujan sin levantar el dedo. Hay que pasar una vez por cada línea y no repetir ninguna. Cada hueco que cierras se vuelve cristal hasta que la figura cobra vida. Los cielos del mar, del desierto y del norte traen líneas dobles, de un solo sentido y niebla."
+  ],
+  "tips": [
+    "Cuenta las líneas que llegan a cada estrella. Si son impares, tiene que ser el principio o el final.",
+    "Si ninguna es impar, puedes empezar donde quieras y acabarás donde empezaste.",
+    "No cruces una línea que deje el resto del dibujo aislado detrás de ti.",
+    "Por las líneas dobles se pasa dos veces, y las verdes solo van hacia donde apunta la flecha."
+  ],
+  "faq": [
+    [
+      "¿Por qué algunas estrellas tienen un aro?",
+      "El aro marca un buen comienzo. En las láminas difíciles, elegir bien la primera estrella es medio puzle."
+    ],
+    [
+      "¿Hacen falta las pistas?",
+      "Prueba antes sin ellas: hay una misión por resolver láminas así. Si te atascas a menudo, la mejora Carta estelar da una pista más por lámina."
+    ]
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "En Noche de Calabazas las armas trabajan solas y tú solo te mueves. Vienen monstruos por todos lados, sueltan caramelos al caer y con ellos subes de nivel. En cada nivel eliges una mejora. La noche dura hasta que amanece, con tres jefes por el camino: el Rey Calabaza, la Gran Bruja y el Conde."
+  ],
+  "tips": [
+    "Camina en círculos amplios. Los monstruos se juntan detrás y tus armas les dan a todos a la vez.",
+    "Un arma al máximo se transforma si llevas también su don. Elige la pareja pronto.",
+    "Dos armas fuertes valen más que cuatro flojas, al menos hasta el primer jefe.",
+    "Recoge los caramelos al dar la vuelta, no en medio del montón."
+  ],
+  "faq": [
+    [
+      "¿Qué me queda después de perder?",
+      "Las monedas de chocolate. Compran disfraces y mejoras fijas, como un corazón más, más daño o una segunda oportunidad por noche."
+    ],
+    [
+      "¿Cuántas armas hay?",
+      "Siete armas y siete dones, y cada arma tiene su transformación. Descubrir qué don va con cuál es parte de la gracia."
+    ]
+  ]
+}

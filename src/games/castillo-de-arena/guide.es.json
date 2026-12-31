@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Castillo de Arena es defensa de torres en la playa. Cangrejos, gaviotas y otros bichos van hacia tus banderas, y tú pones torres de juguete en la arena para echarlos. Las torres se pagan con las conchas que sueltan. Hay doce playas, seis clases de juguete y siete de enemigo, rey cangrejo incluido."
+  ],
+  "tips": [
+    "Construye donde el camino gira. Una torre en una curva le da más rato al mismo cangrejo.",
+    "Pocas torres mejoradas suelen rendir más que muchas básicas; hasta hay una misión por ganar con seis o menos.",
+    "A las gaviotas solo llegan la pistola y la medusa: ten lista al menos una.",
+    "Guarda la ola para un grupo grande y el helado para cuando se cuele algo rápido."
+  ],
+  "faq": [
+    [
+      "¿Puedo ir más deprisa?",
+      "Sí. Espacio adelanta la siguiente oleada y F hace que el tiempo corra más."
+    ],
+    [
+      "¿Para qué son las estrellas de mar?",
+      "Compran mejoras que se quedan: más conchas al empezar, torres más fuertes o con más alcance, poderes más frecuentes y una bandera extra."
+    ]
+  ]
+}

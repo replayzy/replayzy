@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Icebreaker is a brick breaker on a frozen ocean. Your ship is the paddle, the buoy is the ball and the ice has layers. The sixteen seas hide red drums that explode, snow cannons that shoot at you and two giant icebergs. Orange crates drop power-ups such as cannons, nets and burning buoys."
+  ],
+  "tips": [
+    "Hit the buoy with the tip of the ship to send it off at a sharper angle.",
+    "Open a gap at one side and slip the buoy in behind the ice. It’ll do the work up there.",
+    "Look for the red drums: one well-placed hit clears a whole area.",
+    "When a crate and the buoy fall at the same time, always go for the buoy."
+  ],
+  "faq": [
+    [
+      "What do stars depend on?",
+      "On the buoys you lose. Opening a sea without losing any gives three stars."
+    ],
+    [
+      "How do I beat the giant icebergs?",
+      "Keep the buoy hitting the same side and stay away from the snow. If you’ve got cannons, this is the moment for them."
+    ]
+  ]
+}

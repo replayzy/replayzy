@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Mudanza es un puzle de empujar. Berta lleva neveras, lavadoras y sofás de dos plazas hasta las marcas azules del suelo, y solo puede empujar, nunca tirar. Los treinta y seis pisos van de uno muy pequeño a un adosado, una casa vieja, un hotel, un museo y un palacio, con suelos mojados y puertas que se abren con peso."
+  ],
+  "tips": [
+    "Antes de dar un paso, busca el mueble que se quedaría atrapado más fácil y piensa primero en ese.",
+    "No empujes nada a una esquina, salvo que en la esquina haya una marca.",
+    "El sofá ocupa dos casillas y no gira: ponlo en línea con su sitio desde lejos.",
+    "En lo mojado los muebles resbalan hasta el final. Mira qué los va a parar."
+  ],
+  "faq": [
+    [
+      "Me he atascado. ¿Tengo que empezar de nuevo?",
+      "No. Deshaz todos los pasos que quieras, de uno en uno. Si aun así no lo ves, el manual te enseña el siguiente movimiento."
+    ],
+    [
+      "¿Cómo se dan las estrellas?",
+      "Por pasos. Arriba salen los tuyos y los ideales. Las tres estrellas dejan un pequeño margen, así que no hace falta la solución perfecta."
+    ]
+  ]
+}

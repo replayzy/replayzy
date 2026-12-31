@@ -10,6 +10,7 @@ import { FriendsPage } from '@/pages/FriendsPage';
 import { FavoritesPage } from '@/pages/FavoritesPage';
 import { ProfilePage } from '@/pages/ProfilePage';
 import { PrivacyPage } from '@/pages/PrivacyPage';
+import { TextPage } from '@/pages/TextPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { applyHead, cleanPath, seoForPath } from '@/platform/seo/seo';
 import { useAccountLifecycle } from '@/platform/account/account';
@@ -51,6 +52,9 @@ export function App() {
             <Route path="/favorites" element={<FavoritesPage />} />
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
+            <Route path="/about" element={<TextPage key="about" id="about" />} />
+            <Route path="/contact" element={<TextPage key="contact" id="contact" />} />
+            <Route path="/terms" element={<TextPage key="terms" id="terms" />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </ErrorBoundary>

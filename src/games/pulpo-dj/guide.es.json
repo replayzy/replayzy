@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Pulpo DJ es un juego de ritmo en el club más profundo del océano. Las burbujas bajan por cuatro carriles y tocas cada una cuando llega a su aro. Algunas tienen cola y hay que mantenerlas, y las medusas moradas no se tocan. Hay seis temas, cada uno más rápido que el anterior, y la melodía la tocas tú."
+  ],
+  "tips": [
+    "Escucha antes de mirar. Las burbujas caen al compás, así que el oído te avisa primero.",
+    "Usa las dos manos: dos carriles para cada una en el teclado, o los dos pulgares en el móvil.",
+    "No sueltes una burbuja larga hasta que acabe la cola, aunque venga otra.",
+    "Guarda la fiebre para un tramo lleno de notas. Mientras dura, todo vale el doble."
+  ],
+  "faq": [
+    [
+      "¿Qué teclas se usan?",
+      "D, F, J y K, una por carril, y el espacio para desatar la fiebre. También puedes hacer clic en los carriles."
+    ],
+    [
+      "¿Por qué se ha parado la sesión a medias?",
+      "Porque el club se ha quedado sin luz. Cada fallo gasta un poco; con la mejora Generador los fallos gastan menos."
+    ]
+  ]
+}

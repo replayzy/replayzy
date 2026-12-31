@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Tesela es un nonograma con mosaicos romanos. Los números de cada fila y columna dicen cuántas teselas van juntas y, cruzando los dos, aparece un dibujo. Lina la lagartija te acompaña por treinta y seis mosaicos en las estancias de una villa, del taller a las termas, y los últimos llevan números de colores."
+  ],
+  "tips": [
+    "Empieza por los números más grandes. En una fila de diez, un 8 ya te asegura seis teselas.",
+    "Marca con una equis lo vacío. Ayuda tanto como las teselas.",
+    "Cuando termines una fila, tacha lo que sobra y mira las columnas que toca.",
+    "Si un grupo cabe de pocas maneras, deslízalo con la mente de un extremo al otro y quédate con lo que se repite."
+  ],
+  "faq": [
+    [
+      "¿Cómo van los números de colores?",
+      "Cada color forma su grupo. Entre dos grupos del mismo color siempre hay un hueco, pero dos colores distintos pueden ir pegados."
+    ],
+    [
+      "¿Qué pasa si me equivoco?",
+      "El juego te avisa y lo cuenta. Sin fallos son tres estrellas, con uno o dos te quedan dos y con más, una."
+    ]
+  ]
+}

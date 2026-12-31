@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "The Big Catch gives you three casts per game, and each one has two halves. On the way down you dodge every fish to take the hook as deep as you dare. The moment you touch one the trip back begins, and then it’s the other way around: you want to catch them all. There are twelve species, chests, golden fish and a Leviathan that lives very far down."
+  ],
+  "tips": [
+    "Going down, stay near the center so that you always have two ways out.",
+    "The deeper you start going up, the better the fish. Patience pays more than speed.",
+    "Your basket has a limit. Let the small ones pass if you know there are better ones above.",
+    "Move in wide curves on the way up to sweep the whole width of the sea."
+  ],
+  "faq": [
+    [
+      "Which upgrade should come first?",
+      "The Basket, because a good trip is useless if nothing fits. After that, Strong line lets you brush a fish going down without starting the return."
+    ],
+    [
+      "How do I reach the Leviathan?",
+      "By going past the depths where the other species live. The Sinker upgrade makes you start lower, which saves a good part of the way."
+    ]
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "White Cat, Black Cat is reversi on a rooftop. You place a black cat, and every white cat trapped in a line between two of yours somersaults and becomes black. Some roofs have chimneys where nobody can stand, and there are sardines that you trade for mice and boxes. Sixteen rivals wait, up to the Moon Cat."
+  ],
+  "tips": [
+    "Fight for the corners. A cat in a corner can’t be trapped by anyone.",
+    "Avoid the spaces right next to an empty corner, because they hand it to your rival.",
+    "Turning few cats at the beginning is fine. Having many early gives the other side more places to play.",
+    "Count the empty tiles at the end: whoever places last usually takes the most."
+  ],
+  "faq": [
+    [
+      "What are the boxes and the mice for?",
+      "They are tricks paid for with sardines. A box keeps a cat safe from being turned, and a mouse brings the white cat you choose over to your side."
+    ],
+    [
+      "Is it the same as Othello?",
+      "The basic rule is the same: trap and turn. The chimneys, the sardines and the odd-shaped roofs are ours, and they change which spaces are strong."
+    ]
+  ]
+}

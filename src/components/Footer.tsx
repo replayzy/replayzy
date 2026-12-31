@@ -23,6 +23,14 @@ export function Footer() {
           <li><Link to="/friends">Amigos</Link></li>
           <li><Link to="/favorites">Favoritos</Link></li>
           <li><Link to="/profile">Tu perfil</Link></li>
+        </ul>
+      </nav>
+      <nav aria-label="Información">
+        <h2>Información</h2>
+        <ul>
+          <li><Link to="/about">Quiénes somos</Link></li>
+          <li><Link to="/contact">Contacto</Link></li>
+          <li><Link to="/terms">Condiciones de uso</Link></li>
           <li><Link to="/privacy">Privacidad</Link></li>
         </ul>
       </nav>

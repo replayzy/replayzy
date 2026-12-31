@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "In Wild Canoe the river does the pushing and you do the steering. It twists down from the valley through a canyon and a jungle to the glacier, with rocks, logs, whirlpools and crocodiles in between. Passing through gates, catching trout and jumping waterfalls is what adds up."
+  ],
+  "tips": [
+    "Look at the far end of the river, not at the bow. By the time a rock is close it’s late to turn.",
+    "Chain the gates one after another. Missing one breaks the chain.",
+    "Each trout is worth three points, but a trout next to a whirlpool isn’t worth the canoe.",
+    "Line up with the center before a waterfall so you land with room on both sides."
+  ],
+  "faq": [
+    [
+      "How many hits can the canoe take?",
+      "A few. Life rings along the river save you from a hit, and the Oak canoe upgrade adds one more hit."
+    ],
+    [
+      "What’s the best way to steer on a computer?",
+      "Arrow keys are good for small corrections. If you prefer smooth curves, hold the mouse button and the canoe follows the cursor."
+    ]
+  ]
+}

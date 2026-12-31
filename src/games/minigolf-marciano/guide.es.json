@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Minigolf Marciano tiene dieciocho hoyos en tres planetas. Marte es polvo rojo con cráteres que tiran de la bola, Europa es hielo donde nada quiere pararse y Venus es roca volcánica. Por el camino hay géiseres, molinos, portales y vacío por el que caerse."
+  ],
+  "tips": [
+    "En Europa golpea más flojo de lo que crees. El hielo hace el resto.",
+    "Aprovecha la atracción de los cráteres para curvar la bola hacia el hoyo en vez de pelearte con ella.",
+    "Mira una vuelta entera del molino antes de tirar. Su ritmo no cambia.",
+    "Prueba los portales con un primer golpe suave para saber por dónde sales y hacia dónde."
+  ],
+  "faq": [
+    [
+      "¿Qué es el par?",
+      "Los golpes para los que está pensado un hoyo. Acabar en el par o con menos da las mejores estrellas, y además hay tres cristales que recoger."
+    ],
+    [
+      "¿Pueden jugar dos personas?",
+      "Sí, en el modo Duelo, en la misma pantalla o en línea. También puedes crear una Party de hasta ocho."
+    ]
+  ]
+}

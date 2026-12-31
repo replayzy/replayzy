@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Autopista 84 es una carrera contra el reloj en cinco etapas. El coche acelera solo y tú lo llevas entre el tráfico, con un atardecer de los ochenta al fondo. Cada peaje te da más carretera y una elección, izquierda o derecha, así que casi nunca se repiten el paisaje ni el final del viaje."
+  ],
+  "tips": [
+    "Pasa cerca de los otros coches. Rozarlos llena el nitro, y el nitro es lo que gana al reloj.",
+    "Guarda el nitro para las rectas. En una curva te empuja hacia fuera.",
+    "Busca los camiones rampa: si te subes a uno, saltas por encima del tráfico.",
+    "Después de un choque, busca un carril vacío antes de volver a arriesgar."
+  ],
+  "faq": [
+    [
+      "¿Para qué sirven las cintas?",
+      "Compran ocho coches y cinco mejoras: motor, ruedas, bombona de nitro, un reloj de pulsera que regala unos segundos y un radiocasete que pone más cintas en la carretera."
+    ],
+    [
+      "¿Importa el camino que elija en el peaje?",
+      "Sí. Hay seis paisajes y cada desvío lleva a uno distinto: probar el otro lado es la manera de ver finales nuevos."
+    ]
+  ]
+}

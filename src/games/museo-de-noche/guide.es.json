@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Museo de Noche es un juego de sigilo por turnos. Mapi quiere fotografiar todos los cuadros y salir sin que la vean, y los vigilantes solo se mueven cuando se mueve ella. Así, cada sala es un puzle que puedes estudiar con calma. Son treinta y seis, en seis exposiciones: retratos, Egipto, dinosaurios, espacio, océano y una última."
+  ],
+  "tips": [
+    "Gasta un turno en esperar. Dejar pasar a un vigilante suele ser mejor que dar un rodeo.",
+    "Las esquinas naranjas avisan de las casillas que alumbrarán después.",
+    "Los láseres llevan una cuenta: dos turnos encendidos y dos apagados. Llega en el primero apagado.",
+    "Una planta te esconde del todo, aunque tengas la luz encima."
+  ],
+  "faq": [
+    [
+      "¿Qué pasa si me ve un vigilante?",
+      "Sigues, pero pierdes la opción de tres estrellas. Si te pillan demasiadas veces, sales de la sala y toca repetir."
+    ],
+    [
+      "¿Qué hace falta para las tres estrellas?",
+      "Que no te vean y no tardar mucho más que los turnos ideales, que salen arriba."
+    ]
+  ]
+}

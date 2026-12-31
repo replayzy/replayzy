@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Carrito Loco es hacer la compra sin frenos. Corres por tres pasillos, saltas charcos y cajas, esquivas a la abuela y coges solo lo que está en la lista. El súper va de la frutería a los congelados, la juguetería y el jardín."
+  ],
+  "tips": [
+    "Lee primero la lista y después la estantería. Coger algo que no toca es un error.",
+    "Cambiar de pasillo es más rápido que saltar. Guarda el salto para cuando los tres estén cortados.",
+    "Cajas, charcos y latas te quitan paciencia. Cuando quede poca, deja pasar algún producto.",
+    "Los refrescos cohete rinden más en un tramo lleno, justo donde tendrías que esquivar."
+  ],
+  "faq": [
+    [
+      "¿Cuándo se acaba la partida?",
+      "Cuando te quedas sin paciencia. Cada choque quita un poco, y la mejora Paciencia te deja aguantar un golpe más."
+    ],
+    [
+      "¿Qué se compra con los cupones?",
+      "Ocho clientes para empujar el carro y cinco mejoras, como ruedas engrasadas para cambiar antes de pasillo o un imán de nevera que dura más."
+    ]
+  ]
+}

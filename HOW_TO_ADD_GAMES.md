@@ -25,6 +25,7 @@ Eso crea un juego mínimo que ya se puede jugar en `http://localhost:5173/games/
 | `cover.svg` | Sí | Portada (también vale `.webp`, `.png`, `.jpg` o `.avif`). |
 | `logo.svg` | Recomendado | El título dibujado, con fondo transparente. Sin él se escribe con la tipografía de la web. |
 | `en.json` | Sí | Los textos en inglés. Mira «Los dos idiomas». |
+| `guide.es.json` y `guide.en.json` | Sí | La guía de la ficha: `intro`, `tips` y `faq` (parejas de pregunta y respuesta). Cuenta trucos de verdad, distintos de los de otros juegos. Copia el formato de `src/games/hondo/`. |
 | `logo.en.svg` | Si cambia el título | El título dibujado en inglés. |
 | `theme.css` | Recomendado | Tipografía, papel y botones propios de los menús. |
 | `scene.ts` | Recomendado | La partida: mover, dibujar y puntuar. |

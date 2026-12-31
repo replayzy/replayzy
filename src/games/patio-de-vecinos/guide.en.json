@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Noisy Neighbors is a lights-out puzzle in an apartment courtyard. An owl on night duty knocks on windows, and each knock changes that window and the ones next to it. The goal is to leave everybody asleep. The thirty-six buildings are grouped in six blocks, and each introduces neighbors with their own rules."
+  ],
+  "tips": [
+    "Work from top to bottom. Each row can be fixed by knocking on the one below.",
+    "Knocking twice on a window does nothing, and the order doesn’t matter. Think about which windows, not when.",
+    "An orange blind changes its whole floor and a green one its whole column. Decide on those first.",
+    "Windows marked with a cross don’t want to be disturbed: put them to sleep from the outside."
+  ],
+  "faq": [
+    [
+      "What do the other blinds mean?",
+      "The purple one changes the four diagonals. The beige one belongs to a deaf grandfather who only hears himself. Two windows joined by a clothesline change together."
+    ],
+    [
+      "How many knocks do I need for three stars?",
+      "The minimum, which appears at the top beside your own count. An upgrade gives you an extra knock."
+    ]
+  ]
+}

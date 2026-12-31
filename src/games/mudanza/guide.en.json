@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Moving Day is a pushing puzzle. Berta carries fridges, washing machines and two-seater sofas to the blue marks on the floor, and she can only push, never pull. The thirty-six homes go from a tiny flat to a townhouse, an old house, a hotel, a museum and a palace, with wet floors and doors that open with weight."
+  ],
+  "tips": [
+    "Before the first step, find the piece that would get trapped easily and plan for that one.",
+    "Never push anything into a corner unless the corner has a mark.",
+    "The sofa takes up two tiles and doesn’t turn, so line it up with its place from far away.",
+    "On wet floor furniture slides to the end. Look at what will stop it."
+  ],
+  "faq": [
+    [
+      "I’m stuck. Do I have to start over?",
+      "No. Undo as many steps as you like, one at a time. If you still can’t see it, the manual shows you the next move."
+    ],
+    [
+      "How are the stars given?",
+      "By steps. The top of the screen shows yours and the ideal number. Three stars allow a small margin, so you don’t need a perfect solution."
+    ]
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Buzón Express te pone a clasificar cartas con un camión a punto de salir. Miras el sello y lanzas cada sobre al buzón con el mismo dibujo. Cada acierto entretiene un poco más al camión. La ruta pasa por cinco pueblos, entre ellos un puerto, un pueblo de montaña y una estación en la Luna."
+  ],
+  "tips": [
+    "Mira el sello siguiente mientras la carta de ahora aún vuela. La velocidad está en adelantarse.",
+    "Los folletos con una cruz van a la papelera, nunca a un buzón.",
+    "Si el sello tiene barro, límpialo antes. Adivinar cuesta más tiempo que frotar.",
+    "Las de cinta roja son urgentes y valen el triple si vas rápido."
+  ],
+  "faq": [
+    [
+      "¿Qué hace mi cartero?",
+      "Ayudarte a clasificar. Cuando le pides ayuda se encarga de varias cartas; con la mejora Bolsa grande, de unas cuantas más."
+    ],
+    [
+      "¿Cómo se eligen tres buzones con el teclado?",
+      "Con las flechas izquierda y derecha, los de los lados; con la de arriba, el tercero, y con la de abajo, la papelera. Espacio limpia el sello."
+    ]
+  ]
+}

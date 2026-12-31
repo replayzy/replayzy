@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Gotera es un puzle de fontanería. Giras tubos de cristal hasta que el agua fría llega al vaso y la caliente a la bañera, sin mezclarlas ni dejar un extremo abierto. Sus treinta planos van del baño y la cocina al jardín, un barco y un balneario, con tubos oxidados y engranajes que giran varias piezas a la vez."
+  ],
+  "tips": [
+    "Empieza por las salidas y ve hacia el grifo. A una salida se llega de una sola forma; de un grifo se puede salir de varias.",
+    "Mira primero esquinas y bordes, donde un tubo tiene menos posiciones posibles.",
+    "Decide qué camino es del agua caliente y cuál de la fría antes de tocar el centro.",
+    "Los tubos oxidados no giran, así que son pistas gratis. Los engranajes con el mismo número giran a la vez: muévelos pronto."
+  ],
+  "faq": [
+    [
+      "¿Para qué sirve la llave maestra?",
+      "Arregla un tubo por ti cuando te atascas. Hay un límite por plano, que crece con una mejora."
+    ],
+    [
+      "¿Cómo consigo tres estrellas?",
+      "Resolviendo el plano con pocos giros. Si sabes dónde va cada tubo antes de tocarlo, salen casi solas."
+    ]
+  ]
+}

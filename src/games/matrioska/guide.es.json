@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Matrioska es un puzle deslizante en una tienda de muñecas. Cada gesto mueve todas, y cuando se juntan dos iguales, una se guarda dentro de la otra y aparece la siguiente. Mientras tanto, los clientes piden una muñeca concreta y la pagan bien. El puesto viaja de un mercado nevado a un palacio, y hay doce muñecas por descubrir."
+  ],
+  "tips": [
+    "Deja la muñeca más grande en una esquina y construye hacia ella.",
+    "Elige dos direcciones para casi todos los movimientos. Usar las cuatro lo desordena todo.",
+    "Antes de vender la muñeca que piden, mira si la necesitas para hacer pareja.",
+    "Las cajas clavadas quitan sitio. Junta muñecas a su lado y se abren."
+  ],
+  "faq": [
+    [
+      "¿Qué hace la sierra?",
+      "Quita una muñeca que estorba. Cada tres encargos que sirves te regalan otra."
+    ],
+    [
+      "¿Cómo es la última muñeca?",
+      "Es la número doce y preferimos no contarlo. Conseguir la 10 ya pide un tablero muy ordenado."
+    ]
+  ]
+}

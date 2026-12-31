@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Evening Train takes the classic snake game and puts it on rails. Each passenger you pick up adds a car, and with the train full you have to reach the station without crossing your own tail. The lines go through wheat fields, the coast, snowy mountains and the big city, with tunnels, cows on the track and bags of mail."
+  ],
+  "tips": [
+    "Always leave a way out for your tail. Before you turn into a corner, think how you’ll leave it.",
+    "Go around the edge while the train is long and keep the center free.",
+    "Cows don’t move for you. Go around them, or take the cowcatcher and push through.",
+    "Tunnels change your position at once, which is handy when the tail closes in."
+  ],
+  "faq": [
+    [
+      "What are the whistles?",
+      "Your lives. A derailment uses one and you start with three. The Spare whistle upgrade gives you more."
+    ],
+    [
+      "Is the mail worth it?",
+      "Yes, if it’s on the way. The bags disappear after a while, and the Big mailbag upgrade makes them wait longer and pay more."
+    ]
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Martian Minigolf has eighteen holes on three planets. Mars is red dust with craters that pull the ball in, Europa is ice where nothing wants to stop and Venus is volcanic rock. Along the way there are geysers, windmills, portals and empty space to fall into."
+  ],
+  "tips": [
+    "Hit softer than you think on Europa. Ice does the rest.",
+    "Use the crater’s pull to bend the ball toward the hole instead of fighting it.",
+    "Watch a windmill go around once before you shoot. Its rhythm doesn’t change.",
+    "Try a portal with a soft first shot to learn where it comes out and in which direction."
+  ],
+  "faq": [
+    [
+      "What does par mean?",
+      "The number of strokes a hole is designed for. Finishing in par or fewer gives you the best stars, and there are also three crystals to pick up."
+    ],
+    [
+      "Can two people play?",
+      "Yes, in Duel mode, on the same screen or online. You can also create a Party with up to eight players."
+    ]
+  ]
+}

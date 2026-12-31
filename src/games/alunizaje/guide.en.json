@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Moon Landing is about falling slowly. Your ship always drops, the engine is your brake and tilting is the only way to move sideways. In sixteen rescues you land next to stranded astronauts, pick them up and fly them back to base, first on the Moon and then on Mars, Europa and Titan, where wind, geysers and meteor showers get involved."
+  ],
+  "tips": [
+    "Use short bursts instead of holding the engine down. You save fuel and you never lose control of the fall.",
+    "Cancel your sideways speed high up. Near the ground you only want to think about the descent.",
+    "Before touching down, straighten the ship. A gentle but crooked landing can still hurt.",
+    "Picking up an astronaut gives you some fuel, but the rescue only counts when the crew is home."
+  ],
+  "faq": [
+    [
+      "Which upgrade should I buy first?",
+      "The Tank, because it gives you time to learn. Shock absorbers come next if your landings are rough. Everything is paid for with the credits you earn on rescues."
+    ],
+    [
+      "How do I control the ship on a phone?",
+      "Hold your finger on the screen to fire the engine. The ship leans toward the side where your finger is."
+    ]
+  ]
+}

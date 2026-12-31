@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Cannon Chicken is a one-button flight. The first tap sets the angle, the second sets the power and after that each tap is a flap of the wings. Balloons, rings of fire, cows, trampolines and flying saucers keep the chicken in the air on a trip from the circus to the Moon."
+  ],
+  "tips": [
+    "Tap for the power when the marker reaches the target zone: a perfect shot is worth more than any flap.",
+    "A medium angle carries further at first. A steeper one pays off when you have more flaps.",
+    "Don’t flap while you’re still rising. Save it for when the chicken starts to drop.",
+    "Aim your fall at trampolines and cows; they give you back the speed you lose."
+  ],
+  "faq": [
+    [
+      "Which upgrades matter most at the start?",
+      "More gunpowder and Rubber belly. One gets you far from the first shot and the other makes every bounce count."
+    ],
+    [
+      "What does the game measure?",
+      "Distance in meters. Height doesn’t count for the record, though there are missions for climbing to 30 and to 90 meters."
+    ]
+  ]
+}

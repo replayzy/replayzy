@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Mycelium is a strategy game with mushrooms. Yours produce spores all the time, and you drag from one to another to send them. If more arrive than there are inside, the mushroom changes hands. Over twenty-four forests you meet mothers that produce double, towers that shoot spores down and logs that block the way."
+  ],
+  "tips": [
+    "Attack from several mushrooms at once: slide through them before you let go.",
+    "Take neutral mushrooms near you first, starting with the big ones, which produce more.",
+    "Conquer the mother mushrooms as soon as you can. They decide long games.",
+    "Don’t send a trickle toward a tower. Either send a large wave or go around it."
+  ],
+  "faq": [
+    [
+      "When should I use the powers?",
+      "When a fight is even. There are three and they recharge with time, so using one early is better than finishing the forest without having used any."
+    ],
+    [
+      "How do I earn three stars?",
+      "By winning fast: each forest has a time to beat. If you only get one, come back with an upgrade such as Fertile soil and attack sooner."
+    ]
+  ]
+}

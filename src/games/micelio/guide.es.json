@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Micelio es estrategia con setas. Las tuyas producen esporas sin parar, y arrastras de una a otra para enviarlas. Si llegan más de las que hay dentro, la seta cambia de dueño. En veinticuatro bosques aparecen madres que producen el doble, torres que derriban esporas y troncos que cortan el paso."
+  ],
+  "tips": [
+    "Ataca desde varias setas a la vez: pasa por ellas antes de soltar.",
+    "Conquista primero las setas neutrales cercanas, empezando por las grandes, que producen más.",
+    "Hazte con las setas madre en cuanto puedas. Deciden las partidas largas.",
+    "No mandes un goteo hacia una torre. O envías una oleada grande o la rodeas."
+  ],
+  "faq": [
+    [
+      "¿Cuándo uso los poderes?",
+      "Cuando la pelea esté igualada. Hay tres y se recargan con el tiempo: es mejor gastar uno pronto que acabar el bosque sin usar ninguno."
+    ],
+    [
+      "¿Cómo consigo tres estrellas?",
+      "Ganando rápido: cada bosque tiene un tiempo que batir. Si solo sacas una, vuelve con una mejora como Tierra fértil y ataca antes."
+    ]
+  ]
+}

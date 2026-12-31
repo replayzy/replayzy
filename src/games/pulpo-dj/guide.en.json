@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "DJ Octopus is a rhythm game at the deepest club in the ocean. Bubbles come down four lanes and you touch each one when it reaches its ring. Some have a tail and must be held, and the purple jellyfish mustn’t be touched at all. There are six tracks, each faster than the one before, and your touches play the melody."
+  ],
+  "tips": [
+    "Listen before you look. The bubbles fall in time with the music, so your ear warns you first.",
+    "Use two hands: two lanes for each on the keyboard, or both thumbs on a phone.",
+    "Don’t release a long bubble until the tail ends, even if another one is arriving.",
+    "Save the fever for a stretch full of notes. It doubles everything while it lasts."
+  ],
+  "faq": [
+    [
+      "Which keys do I use?",
+      "D, F, J and K, one for each lane, and the space bar to unleash the fever. You can also click on the lanes."
+    ],
+    [
+      "Why did my session stop halfway through?",
+      "Because the club ran out of light. Each miss uses some up; the Generator upgrade makes misses cost less."
+    ]
+  ]
+}

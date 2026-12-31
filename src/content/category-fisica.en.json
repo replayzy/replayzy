@@ -1,0 +1,22 @@
+{
+  "intro": [
+    "In physics games gravity is the main character. You choose an angle, a force or a moment, let go and watch what happens, which isn’t always what you had planned. That surprise is the reason they’re so hard to put down: every attempt teaches you a bit about how things fall, swing and bounce.",
+    "[Cannon Chicken](/games/gallina-bala) is the quickest one to understand. [Martian Minigolf](/games/minigolf-marciano) and [Bottle Caps](/games/chapas) are about careful aim and work well for two people, while [Volcano](/games/volcan) is an old-school pinball table with its lights and rubber."
+  ],
+  "tips": [
+    "Make the first attempt a test: see how far it goes and correct from there.",
+    "Change the angle or the force, but not both at once.",
+    "Use the walls. A bounce often reaches places a straight shot can’t.",
+    "Let go a little earlier than you think. Almost everyone lets go late."
+  ],
+  "faq": [
+    [
+      "Is there any luck involved?",
+      "Very little. The same shot in the same place does the same thing, so what you learn is useful the next time."
+    ],
+    [
+      "Which ones have levels and which have no end?",
+      "Martian Minigolf, Moon Landing and Bottle Caps go by levels. In Cannon Chicken, Bounceling, Jungle Vine and Volcano you play for a record."
+    ]
+  ]
+}

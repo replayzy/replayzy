@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Prismalia es un puzle de luz. Giras espejos en una mesa de óptica para que cada rayo llegue a su cristal, acompañado por una luciérnaga llamada Lumi. Los rayos rojos, verdes y azules se mezclan al juntarse, algunos espejos parten la luz y los vidrios de color solo dejan pasar el suyo. Hay cuarenta y ocho vidrieras en seis salas."
+  ],
+  "tips": [
+    "Empieza por el cristal y sigue el camino hacia atrás. Normalmente solo llega a él un espejo.",
+    "Los puntos de un cristal son los colores que necesita. Dos puntos: ahí se tienen que juntar dos rayos.",
+    "El espejo de rayitas deja seguir media luz y manda la otra media a un lado. Busca un uso para las dos.",
+    "Un vidrio de color puede limpiar un rayo mezclado antes de llegar a un cristal exigente."
+  ],
+  "faq": [
+    [
+      "¿Qué colores se pueden mezclar?",
+      "Rojo y verde dan amarillo; verde y azul, cian; rojo y azul, magenta. Los tres juntos dan blanco. Es como funciona la luz de verdad."
+    ],
+    [
+      "¿Todas las vidrieras tienen solución?",
+      "Sí. Están todas comprobadas, y arriba sale el mínimo de giros. Si lo igualas, son tres estrellas."
+    ]
+  ]
+}

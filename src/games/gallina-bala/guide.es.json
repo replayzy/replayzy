@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "Gallina Bala es un vuelo con un solo botón. El primer toque fija el ángulo, el segundo la potencia y después cada toque es un aleteo. Globos, aros de fuego, vacas, camas elásticas y platillos volantes mantienen a la gallina en el aire en un viaje del circo a la Luna."
+  ],
+  "tips": [
+    "Toca la potencia justo al llegar al blanco: un cañonazo clavado vale más que cualquier aleteo.",
+    "Al principio llega más lejos un ángulo medio. Uno más alto compensa cuando tienes más aleteos.",
+    "No aletees mientras subes. Guárdalo para cuando la gallina empiece a caer.",
+    "Apunta la caída a las camas elásticas y a las vacas: te devuelven velocidad."
+  ],
+  "faq": [
+    [
+      "¿Qué mejoras importan más al empezar?",
+      "Más pólvora y Barriga de goma. Una te lleva lejos desde el cañonazo y la otra aprovecha cada bote."
+    ],
+    [
+      "¿Qué mide el juego?",
+      "La distancia en metros. La altura no cuenta para el récord, aunque hay misiones por subir a 30 y a 90 metros."
+    ]
+  ]
+}

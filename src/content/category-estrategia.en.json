@@ -1,0 +1,22 @@
+{
+  "intro": [
+    "These are the games where deciding well matters more than being fast. Some are board games for one or two players, such as four in a row or reversi; others are about defending a beach, conquering a forest or running a taco stand. They all share something: when you lose, you usually know why.",
+    "For a quiet duel, open [Four Moons](/games/cuatro-lunas) or [White Cat, Black Cat](/games/gato-blanco-gato-negro), which also let two people play. If you like planning, [Sandcastle](/games/castillo-de-arena) is classic tower defense. [Mycelium](/games/micelio) is the most intense, since everything happens in real time."
+  ],
+  "tips": [
+    "Think about what your rival wants before you think about what you want.",
+    "Good positions are worth more than quick gains: a corner, a curve in the path, a mother mushroom.",
+    "Keep something in reserve, whether it’s a coin, a power or a free space.",
+    "After losing, change one thing only. That way you’ll know if it was the cause."
+  ],
+  "faq": [
+    [
+      "Is the computer very good?",
+      "It depends on the rival. The first ones make mistakes on purpose so that you can learn, and the last ones make you think."
+    ],
+    [
+      "Which one can we play on a single phone?",
+      "Four Moons and White Cat, Black Cat have a Duel mode in which two people take turns on the same screen."
+    ]
+  ]
+}

@@ -97,6 +97,22 @@ select { min-height: 44px; padding: 0 12px; border: 2px solid var(--surface-3); 
 .game-info h2 { margin-bottom: 14px; font-size: 1.35rem; }
 .game-info .chips { margin-top: 16px; }
 .game-info .chips a { background: var(--bg); }
+.guide { max-width: none; }
+.guide > p { max-width: 78ch; line-height: 1.6; }
+.guide > p + p { margin-top: 12px; }
+.guide p a { color: var(--link); }
+.guide__columns { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 32px; margin-top: 22px; }
+.guide h3 { margin-bottom: 10px; font-size: 1.1rem; }
+.guide .bullets { gap: 10px; margin-top: 0; }
+.guide dl, .category-text dl { display: grid; gap: 14px; }
+.guide dt, .category-text dt { font-weight: 700; }
+.guide dd, .category-text dd { margin-top: 2px; color: var(--muted); }
+.game-info > .guide { grid-column: 1 / -1; }
+.category-text { display: grid; gap: 16px; margin-top: 40px; }
+.category-text > section { padding: 22px 24px 24px; border-radius: 20px; background: var(--surface); }
+.category-text h2 { margin-bottom: 14px; font-size: 1.35rem; }
+.category-text > section:last-child dl { grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 18px 32px; }
+.category-text dt a { color: var(--link); }
 .ways { display: grid; gap: 12px; }
 .ways dt { font-weight: 700; }
 .ways dd { color: var(--muted); }
@@ -108,7 +124,7 @@ select { min-height: 44px; padding: 0 12px; border: 2px solid var(--surface-3); 
 .controls-table dl { display: grid; gap: 8px; }
 .controls-table dt { font-weight: 700; }
 @media (max-width: 1240px) { .game-page { grid-template-columns: minmax(0, 1fr); } .game-page__more .tiles { --columns: 8; } }
-@media (max-width: 860px) { .game-info { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 860px) { .game-info, .guide__columns { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 760px) {
   main:has(> .game-page) { padding-top: 0; }
   .game-page .stage:not([data-expanded], :fullscreen) { height: calc(100svh - var(--header) - 66px - env(safe-area-inset-bottom)); margin-inline: calc(var(--gutter) * -1); border-radius: 0; }

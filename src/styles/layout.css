@@ -70,7 +70,7 @@ main { width: 100%; min-width: 0; max-width: 1720px; margin-inline: auto; paddin
 
 /* Pie */
 .footer {
-  display: grid; grid-template-columns: 1.4fr 1.6fr 1fr; gap: 32px 40px;
+  display: grid; grid-template-columns: 1.4fr 1.4fr .8fr .9fr; gap: 32px 40px;
   padding: 44px var(--gutter) 36px;
 }
 .footer .logo { width: 200px; margin-left: -4px; }
@@ -82,8 +82,8 @@ main { width: 100%; min-width: 0; max-width: 1720px; margin-inline: auto; paddin
 .footer__note { grid-column: 1 / -1; padding-top: 20px; border-top: 1px solid var(--surface-3); color: var(--muted); font-size: .9rem; }
 
 @media (max-width: 900px) {
-  .footer { grid-template-columns: 1.6fr 1fr; }
-  .footer__brand { grid-column: 1 / -1; }
+  .footer { grid-template-columns: 1fr 1fr; }
+  .footer__brand, .footer nav:first-of-type { grid-column: 1 / -1; }
 }
 
 @media (max-width: 760px) {

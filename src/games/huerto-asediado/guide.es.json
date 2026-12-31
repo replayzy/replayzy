@@ -1,0 +1,21 @@
+{
+  "intro": [
+    "En Huerto Asediado un espantapájaros defiende las hortalizas con un tirachinas lleno de guisantes. Los guisantes salen solos y tú decides hacia dónde. Caracoles, conejos, cuervos y topos vienen por oleadas, y tras cada una eliges una carta de mejora. Cada cierto tiempo llega un jefe, y el peor es el Topo Rey."
+  ],
+  "tips": [
+    "Apunta a lo que esté más cerca de las hortalizas, no a lo más grande.",
+    "Los cuervos vienen volando y deprisa. Ocúpate de ellos antes de volver a los caracoles.",
+    "Elige cartas que se ayuden. Tres que mejoran lo mismo hacen más que tres distintas.",
+    "El erizo Pinchos es una de las cartas. Cuando lo tienes, rueda por el huerto cada pocos segundos sin que hagas nada."
+  ],
+  "faq": [
+    [
+      "¿Cuándo termina la partida?",
+      "Cuando los bichos acaban con las hortalizas. Hay seis. Cada valla para un mordisco, y con una mejora empiezas con varias puestas."
+    ],
+    [
+      "¿Qué cambia de una partida a otra?",
+      "Las cartas que te ofrecen. Además, las semillas que ganas compran mejoras fijas, como guisantes más fuertes o una carta más para elegir."
+    ]
+  ]
+}
