@@ -2,9 +2,12 @@ import { createCanvasGame } from '@/game-kit';
 import { BAG } from './bag';
 import { LEVELS } from './levels';
 import { CotaCeroScene, HangarShowcase } from './scene';
+import { fetchScore } from './score';
 import { playCockpit } from './sound';
 import { createSkyStage } from './view/stage';
 import './theme.css';
+
+if (typeof window !== 'undefined') void fetchScore();
 
 export default createCanvasGame({
   view: { landscape: { width: 860, height: 540 }, portrait: { width: 440, height: 760 } },
